@@ -704,7 +704,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-05 13:15">v1.96</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-05 14:21">v1.97</span></h1></div></div>
   <div class="top-stats" id="topStats"></div>
 </header>
 
@@ -4450,7 +4450,9 @@ const ACQUIRE_ITEMS = (() => {
   /* Cooking: the backend cooks raw fish only if it can buy them, and its fish shop (Frankie's Fishing
      Emporium, Port Piscarilius) has shrimps, tuna, bass and swordfish but no trout or salmon (Death
      Plateau's cooked trout stopped it): those two are left to the quest (NOT_BUYABLE) */
-  add('Shrimps', 'COO:1'); add('Tuna', 'COO:30'); add('Bass', 'COO:43'); add('Swordfish', 'COO:45');
+  add('Shrimps', 'COO:1'); add('Tuna', 'COO:30'); add('Bass', 'COO:43');
+  /* swordfish (food for fights): bought cooked at the Shrimp and Parrot in Brimhaven, any Cooking level */
+  add('Swordfish');
   add('Raw shrimps|Raw herring');   /* Frankie's Fishing Emporium (raw cod, sardine and others are listed with the shop items) */
   return m;
 })();
@@ -4543,7 +4545,7 @@ const GATHER_XP = {
   'Unpowered orb':['CRAFTING',52.5], 'Lantern lens':['CRAFTING',55], 'Empty light orb':['CRAFTING',70],
   /* cooked fish: the backend buys the raw fish from a shop and cooks it (XP per fish that comes out cooked) */
   'Shrimps':['COOKING',30], 'Sardine':['COOKING',40], 'Herring':['COOKING',50], 'Mackerel':['COOKING',60], 'Cod':['COOKING',75],
-  'Tuna':['COOKING',100], 'Bass':['COOKING',130], 'Swordfish':['COOKING',140]
+  'Tuna':['COOKING',100], 'Bass':['COOKING',130]
 };
 /* Ironman Cooking 1 to 35 (then the Mess hall): raw fish bought at Frankie's Fishing Emporium (Port
    Piscarilius, OSRS Wiki) with ACQUIRE, then cooked with SKILL:COOKING:<level>:BANK (cooks the raw food in
@@ -4581,6 +4583,8 @@ function acquireMinutes(S, raw){
     /* chopping the logs and fletching them: about 4,000 arrow shafts or 250 unstrung bows an hour */
     else if(id === 'arrow shaft') t += (max - have) / 4000 * 60;
     else if(FLETCH_BOW_IDS.has(id)) t += (max - have) / 250 * 60;
+    /* swordfish: the trip to Brimhaven, then 2 a world (hopping) */
+    else if(id === 'swordfish') t += 5 + (max - have) / 4;
   });
   return t;
 }
@@ -4641,6 +4645,8 @@ function consumeQuestItems(S, entry){
     const id = acquireName(it.name).toLowerCase();
     if(S.items[id]) S.items[id] = Math.max(0, S.items[id] - it.qty);
   }
+  /* a quest that fights eats banked swordfish */
+  if(S.items.swordfish && fightsIn(entry)) S.items.swordfish = Math.max(0, S.items.swordfish - FOOD_PER_FIGHT);
 }
 /* Training a skill that uses supplies uses up banked ones: gain / XP-each of them. Items worth the
    same XP each are used together (herb + secondary + vial); otherwise the best go first (willow logs
@@ -4953,28 +4959,29 @@ function addAcquires(list, start, o){
     }
   };
   /* Doing a quest: pay its coin costs, gather its items, collect its coin reward */
-  let foodLeft = 0;   /* swordfish left from the last batch bought */
   const busy = new Set();   /* quests being placed right now: never started again from inside */
   const doQuest = (t, p) => {
     if(busy.has(p.key) || S.done.has(p.key)) return;
     busy.add(p.key);
     const cost = (QUEST_ITEMS[p.entry.id] || []).filter(it => it.name === 'Coins').reduce((a, it) => a + it.qty, 0)
       + (QUEST_ITEMS[p.entry.id] || []).filter(it => SHOP_PRICE[it.name] && !canAcquire(it.name, S)).reduce((a, it) => a + SHOP_PRICE[it.name] * it.qty, 0);
-    /* swordfish: a batch of 30 when what is left won't cover this fight */
-    const fights = fightsIn(p.entry);
-    const food = fights && foodLeft < FOOD_PER_FIGHT ? FOOD_BATCH * FOOD_PRICE : 0;
+    /* swordfish: a batch of 30 bought before a fight the bank's swordfish won't cover (coins earned
+       first: coin quests, Sailing port tasks...) */
+    const fishHave = Math.floor(stock('Swordfish'));
+    if(fightsIn(p.entry) && fishHave < FOOD_PER_FIGHT){
+      const food = FOOD_BATCH * FOOD_PRICE;
+      if(food > coins) earnCoins(food, `swordfish for ${p.entry.name} (${FOOD_BATCH}, about ${food.toLocaleString()} coins)`);
+      pushGather(`ACQUIRE:Swordfish,${fishHave + 1}-${fishHave + FOOD_BATCH}`,
+        `${ACQUIRE_WHY}${p.entry.name}: food, ${FOOD_BATCH} swordfish bought cooked at the Shrimp and Parrot (Brimhaven, about ${food.toLocaleString()} coins; about ${FOOD_PER_FIGHT} eaten a fight)`);
+      coins -= food;
+    }
     questGather(p);
     /* a quest that costs nothing never sends the plan off to make money (even if earlier costs left the
        balance below zero) */
-    if(cost + food > 0 && cost + food > coins){
-      const what = [cost ? `${cost.toLocaleString()} coins` : '', food ? 'food' : ''].filter(Boolean).join(' and ');
-      earnCoins(cost + food, what ? `${p.entry.name} (${what})` : `food and coins for the quests ahead`);
-    }
+    if(cost > 0 && cost > coins) earnCoins(cost, `${p.entry.name} (${cost.toLocaleString()} coins)`);
     out.push(t);
     applyTask(S, p);
-    coins += (COIN_REWARDS[p.entry.id] || 0) - cost - food;
-    if(food) foodLeft += FOOD_BATCH;
-    if(fights) foodLeft = Math.max(0, foodLeft - FOOD_PER_FIGHT);
+    coins += (COIN_REWARDS[p.entry.id] || 0) - cost;
     busy.delete(p.key);
   };
   const valuablesOn = () => S.done.has('QUEST:CHILDREN_OF_THE_SUN') && lvl(S, 'THIEVING') >= 50;
@@ -5254,6 +5261,7 @@ function addAcquires(list, start, o){
     const m = raw.match(/^ACQUIRE:([^,&]+),(\d+)-(\d+)$/i);
     if(!m) return false;
     const id = m[1].trim().toLowerCase();
+    if(id === 'swordfish') return false;   /* food batches: bought when the last one runs low, never merged */
     const wiki = Object.keys(SHOP_PRICE).find(k => acquireName(k).toLowerCase() === id);
     const tool = [...TOOL_ITEMS].some(k => acquireName(k).toLowerCase() === id);
     const have = +m[2] - 1, add = +m[3] - have;
@@ -5350,6 +5358,7 @@ function addAcquires(list, start, o){
         continue;
       }
       const id = m[1].trim().toLowerCase();
+      if(id === 'swordfish') continue;   /* food batches stay apart */
       const e = first.get(id);
       if(e === undefined || (/^raw /.test(id) && out.slice(e + 1, i).some(x => /^SKILL:COOKING:\d+:BANK/i.test(x.raw)))){ first.set(id, i); continue; }
       const tool = [...TOOL_ITEMS].some(k => acquireName(k).toLowerCase() === id);
