@@ -210,6 +210,8 @@ const COIN_REWARDS = {ERNEST_THE_CHICKEN:300, X_MARKS_THE_SPOT:200, DORICS_QUEST
   HAZEEL_CULT:2000, THE_QUEEN_OF_THIEVES:2000, FIGHT_ARENA:1000, CLOCK_TOWER:500, MURDER_MYSTERY:2000, PIRATES_TREASURE:450,
   SHIELD_OF_ARRAV:600, A_PORCINE_OF_INTEREST:5000, RECRUITMENT_DRIVE:3000};
 const COIN_QUESTS = ['ERNEST_THE_CHICKEN', 'X_MARKS_THE_SPOT', 'SHEEP_HERDER'];
+/* coins the bot wants banked before it starts a quest (it spends less: Sheep Herder's clothing is 100) */
+const COINS_HELD = {SHEEP_HERDER:1250};
 /* Approximate shop prices for what an ironman buys (ACQUIRE from NPC shops); items not listed are
    counted as free */
 const SHOP_PRICE = {'Air rune':5, 'Water rune':5, 'Earth rune':5, 'Fire rune':5, 'Mind rune':3, 'Chaos rune':90, 'Death rune':180,
@@ -886,7 +888,7 @@ function addAcquires(list, start, o){
      Steel tools are the best value upgrade for an ironman (usable at 6). Coins are tracked through the
      list: a fresh account starts with 25, the iron starter leaves plenty, quests pay their rewards.
      When a tool is due and coins are short, quick coin quests go first: Ernest the Chicken (300, Draynor)
-     and X Marks the Spot (200, Lumbridge), then Sheep Herder (3,100, needs 100 coins up front). */
+     and X Marks the Spot (200, Lumbridge), then Sheep Herder (3,100; the bot wants 1,250 coins banked to start it). */
   let coins = o.startCoins === undefined ? 25 : o.startCoins;
   const coinKeys = new Set(base.filter(t => isCoinWhy(t.why)).map(t => parseRaw(t.raw).key));
   /* the same item for the next few quests in the list, so one gathering trip covers them; stops at
@@ -960,6 +962,8 @@ function addAcquires(list, start, o){
       + (QUEST_ITEMS[p.entry.id] || []).filter(it => SHOP_PRICE[it.name] && !canAcquire(it.name, S)).reduce((a, it) => a + SHOP_PRICE[it.name] * it.qty, 0);
     /* swordfish: a batch of 30 bought before a fight the bank's swordfish won't cover (coins earned
        first: coin quests, Sailing port tasks...) */
+    const held = COINS_HELD[p.entry.id] || 0;
+    if(held > coins) earnCoins(held, `${p.entry.name} (the bot wants ${held.toLocaleString()} coins banked)`);
     const fishHave = Math.floor(stock('Swordfish'));
     if(fightsIn(p.entry) && fishHave < FOOD_PER_FIGHT){
       const food = FOOD_BATCH * FOOD_PRICE;
@@ -998,7 +1002,13 @@ function addAcquires(list, start, o){
       const key = 'QUEST:' + id;
       if(S.done.has(key) || busy.has(key) || o.defPure && pureBlocked(key, S)) continue;
       const cost = (QUEST_ITEMS[id] || []).filter(it => it.name === 'Coins').reduce((a, it) => a + it.qty, 0);
-      if(coins < cost) continue;
+      /* a coin quest that needs food comes only once the food can be paid for (Ernest the Chicken) */
+      if(fightsIn(DB[key]) && Math.floor(stock('Swordfish')) < FOOD_PER_FIGHT && coins < FOOD_BATCH * FOOD_PRICE) continue;
+      /* coins it wants banked first (Sheep Herder's 1,250): Sailing port tasks make them before stealing
+         valuables is unlocked */
+      const held = Math.max(cost, COINS_HELD[id] || 0);
+      if(coins < held && reason && !valuablesOn()) sailCoinTask(held, `${DB[key].name} (the bot wants ${held.toLocaleString()} coins banked)`);
+      if(coins < held) continue;
       coinKeys.add(key);
       const raw = lampFor(key);
       doQuest({raw, why:`${COIN_WHY}: ${COIN_REWARDS[id].toLocaleString()} coin reward for ${reason || 'steel tools'}`}, parseRaw(raw));
@@ -1293,7 +1303,6 @@ function addAcquires(list, start, o){
       coins += Math.round((xpFor(p.level) - Math.max(S.xp.THIEVING, XP[50])) * GP_PER_THIEVING_XP);
     if(p.skill && p.level && STEEL_TOOL[p.skill] && (p.kind === 'SKILL' || p.kind === 'ACTIVITY') && lvl(S, p.skill) < p.level) ensureSteel(p.skill);
     if(p.methodId === 'WT' && lvl(S, 'WOODCUTTING') >= 50 && lvl(S, 'FIREMAKING') < (p.level || 0)) wtWithWc = true;
-    if(p.kind === 'QUEST' && p.key === 'QUEST:SHEEP_HERDER' && !S.done.has(p.key) && coins < 100) earnCoins(100, 'Sheep Herder (100 coins)');
     if(p.kind === 'QUEST' && p.entry && !S.done.has(p.key)){ const m = taskMinutes(S, p, o); doQuest(t, p); placed(p, m); if(!unlockChunk()) coinChunk(); continue; }
     /* birdhouse seeds (hops and allotment seeds from shops) before the runs start */
     if(p.kind === 'ACTIVITY' && p.key === 'REPEATING:BIRDHOUSES' && !birdSeeds){
