@@ -265,9 +265,10 @@ function valuablesShards(S, target){
    then stealing valuables if the plan needs a lot (earnCoins). */
 const FOOD_PER_FIGHT = 5, FOOD_BATCH = 30, FOOD_PRICE = 105;
 const COMBAT_REQ = new Set(['ATTACK', 'STRENGTH', 'DEFENCE', 'RANGED', 'HITPOINTS', 'CB', 'ATTSTR']);
-/* quests with a fight that their requirements don't show (Client of Kourend: the bot takes swordfish, so the
-   first batch of food is bought right at the start of an ironman list) */
-const FIGHT_QUESTS = new Set(['CLIENT_OF_KOUREND', 'WITCHS_HOUSE', 'DEMON_SLAYER', 'VAMPYRE_SLAYER', 'DRAGON_SLAYER_I', 'MONKEY_MADNESS_I', 'MONKEY_MADNESS_II',
+/* quests with a fight that their requirements don't show, or that the bot won't start without food (Ernest
+   the Chicken and Client of Kourend: the bot takes swordfish, so the first batch of food is bought right at
+   the start of an ironman list, after Sheep Herder pays for it) */
+const FIGHT_QUESTS = new Set(['ERNEST_THE_CHICKEN', 'CLIENT_OF_KOUREND', 'WITCHS_HOUSE', 'DEMON_SLAYER', 'VAMPYRE_SLAYER', 'DRAGON_SLAYER_I', 'MONKEY_MADNESS_I', 'MONKEY_MADNESS_II',
   'THE_GRAND_TREE', 'LOST_CITY', 'MERLINS_CRYSTAL', 'HOLY_GRAIL', 'HEROES_QUEST', 'FAMILY_CREST', 'DESERT_TREASURE_I', 'HORROR_FROM_THE_DEEP',
   'THE_FREMENNIK_TRIALS', 'REGICIDE', 'UNDERGROUND_PASS', 'HAUNTED_MINE', 'RFD_CULINAROMANCER', 'RFD_EVIL_DAVE', 'RFD_MONKEY', 'RFD_AMIK_VARZE',
   'SONG_OF_THE_ELVES', 'MOURNINGS_END_PART_I', 'ROVING_ELVES', 'SHILO_VILLAGE', 'KINGS_RANSOM', 'GRIM_TALES', 'FAIRYTALE_I', 'NATURE_SPIRIT']);

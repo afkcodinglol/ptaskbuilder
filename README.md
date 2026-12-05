@@ -196,7 +196,8 @@ Buttons sink slightly when pressed. The page makes no sounds.
 - **Ironman coins**: coins are tracked through the list (quest costs, approximate shop prices, steel tools,
   coin rewards, and food: swordfish from the Shrimp and Parrot in Brimhaven, about 105 coins each, bought 30
   at a time (about 3,150 coins) with an `ACQUIRE:Swordfish,1-30` gather right before the first fight the bank's
-  swordfish won't cover (Client of Kourend, early in an ironman list), about 5 eaten per quest that fights, so one
+  swordfish won't cover (Ernest the Chicken, which the bot won't start without food: X Marks the Spot pays for
+  Sheep Herder, whose 3,100 coins buy the batch), about 5 eaten per quest that fights, so one
   batch covers an early list's fights; coins for it are earned before the gather). Sailing counts too: the backend's cargo tasks (Sailing
   17 to 34) pay port coin bags, about 1.6 coins per Sailing XP (about 27,000 coins from 17 to 34); sea charting
   and Barracuda Trials pay none. Coin quests go first, then Sailing cargo tasks for the shortfall while stealing
