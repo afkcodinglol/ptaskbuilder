@@ -197,8 +197,9 @@ Buttons sink slightly when pressed. The page makes no sounds.
   coin rewards, and food: swordfish from the Shrimp and Parrot in Brimhaven, about 105 coins each, bought 30
   at a time (about 3,150 coins) with an `ACQUIRE:Swordfish,1-30` gather right before the first fight the bank's
   swordfish won't cover (Ernest the Chicken and Client of Kourend, which the bot won't start without food). The
-  bot wants 1,250 coins banked before Sheep Herder, so an ironman list opens X Marks the Spot, Pandemonium, Sailing
-  to about 19 (port tasks, about 1,350 coins), Sheep Herder (3,100 coins), then the swordfish, about 5 eaten per quest that fights, so one
+  coins come from Pandemonium and Sailing port tasks only (no coin quests: Sheep Herder got bot accounts banned and
+  Ernest the Chicken needs food itself), so an ironman list opens X Marks the Spot, Pandemonium, Sailing to about 21,
+  then the swordfish, about 5 eaten per quest that fights, so one
   batch covers an early list's fights; coins for it are earned before the gather). Sailing counts too: the backend's cargo tasks (Sailing
   17 to 34) pay port coin bags, about 1.6 coins per Sailing XP (about 27,000 coins from 17 to 34); sea charting
   and Barracuda Trials pay none. Coin quests go first, then Sailing cargo tasks for the shortfall while stealing
@@ -225,9 +226,10 @@ Buttons sink slightly when pressed. The page makes no sounds.
   herbs reach wait while other goals are done, and any wait left is filled with useful gp-free
   training (Wintertodt, Agility, Woodcutting, Fishing, Mining, Hunter).
 - **Ironman opener and Kharedst's memoirs**: an ironman or hardcore plan opens with X Marks the Spot,
-  Client of Kourend (Kharedst's memoirs; its lamps take Magic to 9), Sheep Herder and the Natural History
-  Quiz (1,000 Hunter XP each: 12 Hunter for The Ascent of Arceuus, so every other lamp follows your lamp
-  settings), Witch's House, Waterfall Quest (with the combat route on: 30 Attack and Strength before any
+  Client of Kourend (Kharedst's memoirs; its lamps take Magic to 9) and the Natural History
+  Quiz (1,000 Hunter XP toward 12 Hunter for The Ascent of Arceuus; the earliest lamps cover the rest. No Sheep
+  Herder: it got bot accounts banned, so it's never picked for coins, quest points, XP or unlocks, only done when a
+  goal needs it, like Mourning's End Part I), Witch's House, Waterfall Quest (with the combat route on: 30 Attack and Strength before any
   combat training) and The Forsaken Tower (a memoirs page worth 20 teleport charges), with no combat
   training (24 Hitpoints from Witch's House).
   The other page quests (The Queen of Thieves, The Depths of Despair, Tale of the Righteous, The Ascent

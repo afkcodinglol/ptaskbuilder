@@ -1215,7 +1215,6 @@ function emitOpener(P, starter = false, route = false){
   if(!starter){
     P.achieve([{key:'QUEST:X_MARKS_THE_SPOT', why:W + 'needed for Client of Kourend'}]);
     P.achieve([{key:'QUEST:CLIENT_OF_KOUREND', why:W + "Kharedst's memoirs (Kourend teleports); lamps take Magic to 9"}]);
-    P.achieve([{key:'QUEST:SHEEP_HERDER', why:W + '1,000 Hunter XP toward 12 for The Ascent of Arceuus (and 3,100 coins)'}]);
     P.achieve([{key:'QUEST:NATURAL_HISTORY_QUIZ', why:W + '1,000 Hunter XP: Hunter 12 for The Ascent of Arceuus, no Hunter training'}]);
   }
   if(!starter || isHardcore()){

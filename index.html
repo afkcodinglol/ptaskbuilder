@@ -704,7 +704,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-05 15:06">v1.99</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-06 11:11">v1.100</span></h1></div></div>
   <div class="top-stats" id="topStats"></div>
 </header>
 
@@ -716,7 +716,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
   </div>
   <div class="tb-sep"></div>
   <div class="tb-group"><span class="tb-label">Account</span>
-    <div class="seg" id="modeSeg"><button data-mode="iron" title="Ironman: every plan starts with X Marks the Spot, Client of Kourend (Kharedst's memoirs), Sheep Herder, Natural History Quiz, Witch's House, Waterfall Quest (combat route) and The Forsaken Tower"><img src="https://oldschool.runescape.wiki/images/Ironman_chat_badge.png" alt="" class="mode-ic">Ironman</button><button data-mode="hcim" title="Hardcore ironman: the ironman opener (Kharedst's memoirs, Witch's House) first, recommended levels always trained, no deep Wilderness quests"><img src="https://oldschool.runescape.wiki/images/Hardcore_ironman_chat_badge.png" alt="" class="mode-ic">Hardcore</button><button data-mode="main"><img src="https://oldschool.runescape.wiki/images/Infernal_cape.png" alt="" class="mode-ic">Main</button><span class="seg-sep"></span><button id="pureBtn" aria-pressed="false" title="Pure: zero Defence XP. Never trains Defence, never puts lamps on Defence, never adds quests that give or need Defence (or anything that depends on them). A main account with no Defence."><img src="https://oldschool.runescape.wiki/images/Robin_Hood_hat.png" alt="" class="mode-ic">Pure</button></div>
+    <div class="seg" id="modeSeg"><button data-mode="iron" title="Ironman: every plan starts with X Marks the Spot, Client of Kourend (Kharedst's memoirs), Natural History Quiz, Witch's House, Waterfall Quest (combat route) and The Forsaken Tower"><img src="https://oldschool.runescape.wiki/images/Ironman_chat_badge.png" alt="" class="mode-ic">Ironman</button><button data-mode="hcim" title="Hardcore ironman: the ironman opener (Kharedst's memoirs, Witch's House) first, recommended levels always trained, no deep Wilderness quests"><img src="https://oldschool.runescape.wiki/images/Hardcore_ironman_chat_badge.png" alt="" class="mode-ic">Hardcore</button><button data-mode="main"><img src="https://oldschool.runescape.wiki/images/Infernal_cape.png" alt="" class="mode-ic">Main</button><span class="seg-sep"></span><button id="pureBtn" aria-pressed="false" title="Pure: zero Defence XP. Never trains Defence, never puts lamps on Defence, never adds quests that give or need Defence (or anything that depends on them). A main account with no Defence."><img src="https://oldschool.runescape.wiki/images/Robin_Hood_hat.png" alt="" class="mode-ic">Pure</button></div>
   </div>
   <div class="tb-group"><span class="tb-label">Max task</span>
     <select class="sel" id="capSel" title="How long a training task should run (a preference: a task can run a little over rather than leave a short piece, and same-skill tasks back to back merge). Changing it updates the list: longer training tasks are split and other skills woven between them.">
@@ -1640,6 +1640,9 @@ const DEFAULT_LAMP_CFG = {order:[{s:'PRAYER', until:43}, {s:'HERBLORE'}, {s:'SAI
 const PRAYER_VALUE = 3;
 const LAMP_NEED = 'lamps needed here';   /* reason text of lamps the account can't do without (kept by every lamp pass) */      /* ironmen: weight of Prayer XP from quests and lamps against training it */
 const SLAYER_QUESTS = ['NATURAL_HISTORY_QUIZ', 'A_PORCINE_OF_INTEREST', 'RFD_DWARF'];
+/* quests that got bot accounts banned: never picked as filler (quest points, XP, unlocks, coins), only done
+   when a goal needs them (Sheep Herder for Mourning's End Part I) */
+const BAN_RISK = new Set(['QUEST:SHEEP_HERDER']);
 function lampCfg(o){
   const c = o && o.lampCfg;
   if(!c || !Array.isArray(c.order)) return DEFAULT_LAMP_CFG;
@@ -2358,6 +2361,7 @@ function createPlanner(start, o){
     if(e.partner && !o.partner) return true;
     if(e.noIron && o.mode === 'iron') return true;
     if(o.hardcore && e.wild === 'deep') return true;   /* hardcore ironmen stay out of the deep Wilderness */
+    if(BAN_RISK.has(k)) return true;
     if(o.defPure && pureBad(e)) return true;
     if(o.capLevels && !ignoreCaps){
       const m = mergedReqs(e, o);
@@ -3234,7 +3238,7 @@ function weaveMemoir(list, start, o){
   list = list.slice();
   let lastT = 0, from = 0, changed = false;
   /* The Ascent of Arceuus needs 12 Hunter (1,584 XP) and no Hunter training goes into it: Hunter XP from
-     quests the list already has early (Sheep Herder's 1,000 on most ironman starts) counts first; short of
+     quests the list already has early counts first (not Sheep Herder: it got bot accounts banned); short of
      12, the Natural History Quiz (1,000 Hunter XP) goes in right after the opener, and if that is still
      short the earliest XP lamps cover the rest (X Marks the Spot's 300, Ernest the Chicken's 500).
      Client of Kourend's lamps stay on Magic (9 Magic for Witch's House). "Early": before the list's
@@ -3258,8 +3262,8 @@ function weaveMemoir(list, start, o){
       return {s, n, floor, need:xpFor(12) - got};
     };
     let E = early();
-    /* the opener's two Hunter quests, when the list has no opener */
-    for(const k of [NHQ, 'QUEST:SHEEP_HERDER']){
+    /* the opener's Hunter quest, when the list has no opener */
+    for(const k of [NHQ]){
       if(E.need <= 0 || !DB[k] || start.done.has(k) || list.slice(0, E.n).some(t => keyOf(t) === k)) continue;
       const j = list.findIndex(t => keyOf(t) === k);
       const q = j < 0 ? {raw:DB[k].raw, why:`Hunter XP (1,000) toward 12 for ${AQ_WHY}`} : list.splice(j, 1)[0];
@@ -4217,7 +4221,9 @@ const TOOL_PRICE = {'Steel pickaxe':500, 'Steel axe':200};
 const COIN_REWARDS = {ERNEST_THE_CHICKEN:300, X_MARKS_THE_SPOT:200, DORICS_QUEST:180, SHEEP_SHEARER:60, PRINCE_ALI_RESCUE:700, SHEEP_HERDER:3100,
   HAZEEL_CULT:2000, THE_QUEEN_OF_THIEVES:2000, FIGHT_ARENA:1000, CLOCK_TOWER:500, MURDER_MYSTERY:2000, PIRATES_TREASURE:450,
   SHIELD_OF_ARRAV:600, A_PORCINE_OF_INTEREST:5000, RECRUITMENT_DRIVE:3000};
-const COIN_QUESTS = ['ERNEST_THE_CHICKEN', 'X_MARKS_THE_SPOT', 'SHEEP_HERDER'];
+/* coin quests pulled in just for their reward: none. Coins come from Pandemonium and Sailing port tasks (Ernest
+   the Chicken needs food first, and Sheep Herder got bot accounts banned) */
+const COIN_QUESTS = [];
 /* coins the bot wants banked before it starts a quest (it spends less: Sheep Herder's clothing is 100) */
 const COINS_HELD = {SHEEP_HERDER:1250};
 /* Approximate shop prices for what an ironman buys (ACQUIRE from NPC shops); items not listed are
@@ -4277,7 +4283,7 @@ const FOOD_PER_FIGHT = 5, FOOD_BATCH = 30, FOOD_PRICE = 105;
 const COMBAT_REQ = new Set(['ATTACK', 'STRENGTH', 'DEFENCE', 'RANGED', 'HITPOINTS', 'CB', 'ATTSTR']);
 /* quests with a fight that their requirements don't show, or that the bot won't start without food (Ernest
    the Chicken and Client of Kourend: the bot takes swordfish, so the first batch of food is bought right at
-   the start of an ironman list, after Sheep Herder pays for it) */
+   the start of an ironman list, after Pandemonium and Sailing port tasks pay for it) */
 const FIGHT_QUESTS = new Set(['ERNEST_THE_CHICKEN', 'CLIENT_OF_KOUREND', 'WITCHS_HOUSE', 'DEMON_SLAYER', 'VAMPYRE_SLAYER', 'DRAGON_SLAYER_I', 'MONKEY_MADNESS_I', 'MONKEY_MADNESS_II',
   'THE_GRAND_TREE', 'LOST_CITY', 'MERLINS_CRYSTAL', 'HOLY_GRAIL', 'HEROES_QUEST', 'FAMILY_CREST', 'DESERT_TREASURE_I', 'HORROR_FROM_THE_DEEP',
   'THE_FREMENNIK_TRIALS', 'REGICIDE', 'UNDERGROUND_PASS', 'HAUNTED_MINE', 'RFD_CULINAROMANCER', 'RFD_EVIL_DAVE', 'RFD_MONKEY', 'RFD_AMIK_VARZE',
@@ -4896,7 +4902,8 @@ function addAcquires(list, start, o){
      Steel tools are the best value upgrade for an ironman (usable at 6). Coins are tracked through the
      list: a fresh account starts with 25, the iron starter leaves plenty, quests pay their rewards.
      When a tool is due and coins are short, quick coin quests go first: Ernest the Chicken (300, Draynor)
-     and X Marks the Spot (200, Lumbridge), then Sheep Herder (3,100; the bot wants 1,250 coins banked to start it). */
+     and X Marks the Spot (200, Lumbridge), then Sheep Herder (3,100; the bot wants 1,250 coins banked to start it).
+     None are pulled in for coins any more (COIN_QUESTS): Pandemonium and Sailing port tasks make them. */
   let coins = o.startCoins === undefined ? 25 : o.startCoins;
   const coinKeys = new Set(base.filter(t => isCoinWhy(t.why)).map(t => parseRaw(t.raw).key));
   /* the same item for the next few quests in the list, so one gathering trip covers them; stops at
@@ -6988,7 +6995,6 @@ function emitOpener(P, starter = false, route = false){
   if(!starter){
     P.achieve([{key:'QUEST:X_MARKS_THE_SPOT', why:W + 'needed for Client of Kourend'}]);
     P.achieve([{key:'QUEST:CLIENT_OF_KOUREND', why:W + "Kharedst's memoirs (Kourend teleports); lamps take Magic to 9"}]);
-    P.achieve([{key:'QUEST:SHEEP_HERDER', why:W + '1,000 Hunter XP toward 12 for The Ascent of Arceuus (and 3,100 coins)'}]);
     P.achieve([{key:'QUEST:NATURAL_HISTORY_QUIZ', why:W + '1,000 Hunter XP: Hunter 12 for The Ascent of Arceuus, no Hunter training'}]);
   }
   if(!starter || isHardcore()){

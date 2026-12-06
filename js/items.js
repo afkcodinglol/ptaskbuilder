@@ -209,7 +209,9 @@ const TOOL_PRICE = {'Steel pickaxe':500, 'Steel axe':200};
 const COIN_REWARDS = {ERNEST_THE_CHICKEN:300, X_MARKS_THE_SPOT:200, DORICS_QUEST:180, SHEEP_SHEARER:60, PRINCE_ALI_RESCUE:700, SHEEP_HERDER:3100,
   HAZEEL_CULT:2000, THE_QUEEN_OF_THIEVES:2000, FIGHT_ARENA:1000, CLOCK_TOWER:500, MURDER_MYSTERY:2000, PIRATES_TREASURE:450,
   SHIELD_OF_ARRAV:600, A_PORCINE_OF_INTEREST:5000, RECRUITMENT_DRIVE:3000};
-const COIN_QUESTS = ['ERNEST_THE_CHICKEN', 'X_MARKS_THE_SPOT', 'SHEEP_HERDER'];
+/* coin quests pulled in just for their reward: none. Coins come from Pandemonium and Sailing port tasks (Ernest
+   the Chicken needs food first, and Sheep Herder got bot accounts banned) */
+const COIN_QUESTS = [];
 /* coins the bot wants banked before it starts a quest (it spends less: Sheep Herder's clothing is 100) */
 const COINS_HELD = {SHEEP_HERDER:1250};
 /* Approximate shop prices for what an ironman buys (ACQUIRE from NPC shops); items not listed are
@@ -269,7 +271,7 @@ const FOOD_PER_FIGHT = 5, FOOD_BATCH = 30, FOOD_PRICE = 105;
 const COMBAT_REQ = new Set(['ATTACK', 'STRENGTH', 'DEFENCE', 'RANGED', 'HITPOINTS', 'CB', 'ATTSTR']);
 /* quests with a fight that their requirements don't show, or that the bot won't start without food (Ernest
    the Chicken and Client of Kourend: the bot takes swordfish, so the first batch of food is bought right at
-   the start of an ironman list, after Sheep Herder pays for it) */
+   the start of an ironman list, after Pandemonium and Sailing port tasks pay for it) */
 const FIGHT_QUESTS = new Set(['ERNEST_THE_CHICKEN', 'CLIENT_OF_KOUREND', 'WITCHS_HOUSE', 'DEMON_SLAYER', 'VAMPYRE_SLAYER', 'DRAGON_SLAYER_I', 'MONKEY_MADNESS_I', 'MONKEY_MADNESS_II',
   'THE_GRAND_TREE', 'LOST_CITY', 'MERLINS_CRYSTAL', 'HOLY_GRAIL', 'HEROES_QUEST', 'FAMILY_CREST', 'DESERT_TREASURE_I', 'HORROR_FROM_THE_DEEP',
   'THE_FREMENNIK_TRIALS', 'REGICIDE', 'UNDERGROUND_PASS', 'HAUNTED_MINE', 'RFD_CULINAROMANCER', 'RFD_EVIL_DAVE', 'RFD_MONKEY', 'RFD_AMIK_VARZE',
@@ -888,7 +890,8 @@ function addAcquires(list, start, o){
      Steel tools are the best value upgrade for an ironman (usable at 6). Coins are tracked through the
      list: a fresh account starts with 25, the iron starter leaves plenty, quests pay their rewards.
      When a tool is due and coins are short, quick coin quests go first: Ernest the Chicken (300, Draynor)
-     and X Marks the Spot (200, Lumbridge), then Sheep Herder (3,100; the bot wants 1,250 coins banked to start it). */
+     and X Marks the Spot (200, Lumbridge), then Sheep Herder (3,100; the bot wants 1,250 coins banked to start it).
+     None are pulled in for coins any more (COIN_QUESTS): Pandemonium and Sailing port tasks make them. */
   let coins = o.startCoins === undefined ? 25 : o.startCoins;
   const coinKeys = new Set(base.filter(t => isCoinWhy(t.why)).map(t => parseRaw(t.raw).key));
   /* the same item for the next few quests in the list, so one gathering trip covers them; stops at

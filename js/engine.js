@@ -61,6 +61,9 @@ const DEFAULT_LAMP_CFG = {order:[{s:'PRAYER', until:43}, {s:'HERBLORE'}, {s:'SAI
 const PRAYER_VALUE = 3;
 const LAMP_NEED = 'lamps needed here';   /* reason text of lamps the account can't do without (kept by every lamp pass) */      /* ironmen: weight of Prayer XP from quests and lamps against training it */
 const SLAYER_QUESTS = ['NATURAL_HISTORY_QUIZ', 'A_PORCINE_OF_INTEREST', 'RFD_DWARF'];
+/* quests that got bot accounts banned: never picked as filler (quest points, XP, unlocks, coins), only done
+   when a goal needs them (Sheep Herder for Mourning's End Part I) */
+const BAN_RISK = new Set(['QUEST:SHEEP_HERDER']);
 function lampCfg(o){
   const c = o && o.lampCfg;
   if(!c || !Array.isArray(c.order)) return DEFAULT_LAMP_CFG;
@@ -779,6 +782,7 @@ function createPlanner(start, o){
     if(e.partner && !o.partner) return true;
     if(e.noIron && o.mode === 'iron') return true;
     if(o.hardcore && e.wild === 'deep') return true;   /* hardcore ironmen stay out of the deep Wilderness */
+    if(BAN_RISK.has(k)) return true;
     if(o.defPure && pureBad(e)) return true;
     if(o.capLevels && !ignoreCaps){
       const m = mergedReqs(e, o);
@@ -1655,7 +1659,7 @@ function weaveMemoir(list, start, o){
   list = list.slice();
   let lastT = 0, from = 0, changed = false;
   /* The Ascent of Arceuus needs 12 Hunter (1,584 XP) and no Hunter training goes into it: Hunter XP from
-     quests the list already has early (Sheep Herder's 1,000 on most ironman starts) counts first; short of
+     quests the list already has early counts first (not Sheep Herder: it got bot accounts banned); short of
      12, the Natural History Quiz (1,000 Hunter XP) goes in right after the opener, and if that is still
      short the earliest XP lamps cover the rest (X Marks the Spot's 300, Ernest the Chicken's 500).
      Client of Kourend's lamps stay on Magic (9 Magic for Witch's House). "Early": before the list's
@@ -1679,8 +1683,8 @@ function weaveMemoir(list, start, o){
       return {s, n, floor, need:xpFor(12) - got};
     };
     let E = early();
-    /* the opener's two Hunter quests, when the list has no opener */
-    for(const k of [NHQ, 'QUEST:SHEEP_HERDER']){
+    /* the opener's Hunter quest, when the list has no opener */
+    for(const k of [NHQ]){
       if(E.need <= 0 || !DB[k] || start.done.has(k) || list.slice(0, E.n).some(t => keyOf(t) === k)) continue;
       const j = list.findIndex(t => keyOf(t) === k);
       const q = j < 0 ? {raw:DB[k].raw, why:`Hunter XP (1,000) toward 12 for ${AQ_WHY}`} : list.splice(j, 1)[0];
