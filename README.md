@@ -253,6 +253,12 @@ Buttons sink slightly when pressed. The page makes no sounds.
   fish; from 35 Cooking is the Mess hall. Cooking the bank cooks every raw food in it, so 1-35 comes
   before the first raw food bought for a quest (raw chicken, sardine, cod), and raw quest food is never
   moved into the gather-everything-first block.
+- **Ironman Smithing bars**: the bot mines the ores and smelts the bars an `ACQUIRE` asks for, so a bar gather
+  counts the ores' Mining XP (bronze: a tin and a copper ore, 35 XP a bar; iron about 2 ores a bar, as half the
+  smelts fail; steel an iron ore and 2 coal) and the smelting XP (6.2 a bronze bar), with its mining and smelting
+  time. Smithing training needs fewer bars for that: Smithing 1 to 20 takes about 240 bronze bars (smelting alone
+  reaches about 11 Smithing and 25 Mining), and bronze bars carry on past 15, where iron bars can't be smelted
+  yet. Smithing uses each bar in its level band, so the bars are counted as used up.
 - **Ironman Fletching to 20**: Vale Totems needs 20 Fletching, so ironmen train to 20 with the bot's
   `SKILL:FLETCHING`: `SKILL:FLETCHING:10` cuts arrow shafts from normal logs and feathers them into headless
   arrows. It stops when the feathers run out, so they are gathered at one per XP (about 1,150 from 1 to 10,
@@ -289,7 +295,7 @@ Buttons sink slightly when pressed. The page makes no sounds.
 - **Optimize, Shuffle and variety**: optimize rebuilds the list from the tasks you added (everything the planner
   added is planned again with your current settings) and shows a summary of the changes; shuffle
   reorders slightly without breaking requirements or adding time. Shuffle moves big shop buys first (an
-  ironman's ACQUIRE of 50 or more of an item an NPC shop sells: bronze bars, feathers, raw fish, molten glass),
+  ironman's ACQUIRE of 50 or more of an item an NPC shop sells: feathers, raw fish, molten glass),
   each to a random place 3 to 20 tasks away that keeps the list valid, so accounts running shuffled copies of
   one list reach the shop at different times and don't empty its stock for each other (new autofills do the
   same); the toast names the buys it moved. Variety is always on: every autofill picks

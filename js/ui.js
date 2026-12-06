@@ -647,6 +647,7 @@ function taskSkills(p){
     for(const [k, v] of Object.entries(ACQUIRE_ITEMS)) if(acquireName(k).toLowerCase() === n) Object.keys(v.req).forEach(s => { if(SKILLS.includes(s)) out.add(s); });
     const g = Object.keys(GATHER_XP).find(k => acquireName(k).toLowerCase() === n);
     if(g) out.add(GATHER_XP[g][0]);
+    if(typeof barOres === 'function' && barOres(n)) out.add('MINING');
   });
   return [...out].map(s => SKILL_LABEL(s)).join(' ');
 }
@@ -2573,8 +2574,8 @@ $('#toolsCopy').addEventListener('click', () => { if(shopData && shopData.toolAc
    and the ironman starter stays first. */
 /* Random safe moves inside list[from..to): returns {list, moved, m0, measure}. frac: share of the
    blocks to move; ms: time budget. */
-/* Big shop buys: an ironman's ACQUIRE of SHOP_BIG or more of an item an NPC shop sells (bronze bars, feathers,
-   raw fish, molten glass). Shop stock is shared by everyone on a world, so accounts running copies of one
+/* Big shop buys: an ironman's ACQUIRE of SHOP_BIG or more of an item an NPC shop sells (feathers, raw fish,
+   molten glass; bronze bars are mined and smelted). Shop stock is shared by everyone on a world, so accounts running copies of one
    list should reach the shop at different times. */
 const SHOP_BIG = 50;
 function isShopItem(name){

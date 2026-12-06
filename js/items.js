@@ -220,7 +220,7 @@ const SHOP_PRICE = {'Air rune':5, 'Water rune':5, 'Earth rune':5, 'Fire rune':5,
   'Law rune':240, 'Nature rune':180, 'Cosmic rune':100, 'Blood rune':400, 'Feather':3, 'Rope':18, 'Silk':30, 'Shantay pass':5,
   'Desert shirt':40, 'Desert robe':40, 'Desert boots':20, 'Bronze med helm':24, 'Iron chainbody':210, 'Karamjan rum':30,
   'Lobster pot':20, 'Saw':13, 'Knife':6, 'Rake':6, 'Seed dibber':6, 'Secateurs':5, 'Watering can':8, 'Gardening trowel':12,
-  'Plant cure':25, 'Cake tin':10, 'Steel nails':2, 'Bronze bar':9, 'Fishing rod':5, 'Small fishing net':5,
+  'Plant cure':25, 'Cake tin':10, 'Steel nails':2, 'Fishing rod':5, 'Small fishing net':5,
   /* molten glass: a bucket of sand and soda ash, 5 coins each at the charter ships; planks: the
      sawmill fee (OSRS Wiki), logs gathered */
   'Molten glass':10, 'Swamp paste':42, 'Plank':100, 'Raw shrimps':5, 'Raw herring':10,
@@ -350,7 +350,9 @@ const SUPPLIES = {
     ['Yew longbow (u)', 75, 70, 80], ['Magic shortbow (u)', 83.3, 80, 85], ['Magic longbow (u)', 91.5, 85, 99], ['Bow string', 70]]},
   'RUNECRAFT|Air tiaras': {items:[['Tiara', 25], ['Air talisman', 25]]},
   'SMITHING|Anvil smithing (Varrock west)': {items:[['Bronze bar', 12.5, 1, 15], ['Iron bar', 25, 15, 30], ['Steel bar', 37.5, 30, 50],
-    ['Mithril bar', 50, 50, 70], ['Adamantite bar', 62.5, 70, 85], ['Runite bar', 75, 85, 99]], tools:['Hammer']},
+    ['Mithril bar', 50, 50, 70], ['Adamantite bar', 62.5, 70, 85], ['Runite bar', 75, 85, 99]], tools:['Hammer'],
+    /* the gather smelts the bars first (smelting XP), so fewer bars reach the level */
+    made:{'Bronze bar':6.2, 'Iron bar':12.5, 'Steel bar':17.5, 'Mithril bar':30}},
   "SMITHING|Giant's Foundry": {items:[['Metal bars (steel and mithril, approx.)', 250]], tools:['Hammer']},
   'SMITHING|Steel bars (Blast Furnace)': {items:[['Iron ore', 17.5], ['Coal', 17.5]], hourly:[['Coins (coffer and foreman)', 72000]], tools:['Ice gloves', 'Coal bag']},
   'SMITHING|Gold bars (Blast Furnace)': {items:[['Gold ore', 56.2]], hourly:[['Coins (coffer and foreman)', 72000]], tools:['Goldsmith gauntlets', 'Ice gloves']},
@@ -413,9 +415,9 @@ const ACQUIRE_ITEMS = (() => {
   add('Granite', 'MIN:45');
   add('Uncut opal', 'MIN:40', 'SHILO_VILLAGE');
   /* Smelting and anvil smithing */
-  /* Bronze bars are bought (Shantay Pass shop: 8 coins, 10 in stock per world, +1% per bar bought):
-     Smithing 1 to 15 at the anvil runs on them */
-  add('Bronze bar');
+  /* the backend mines the ores and smelts the bars itself (bronze: a tin and a copper ore a bar);
+     Smithing 1 to 15 at the anvil runs on bronze bars */
+  add('Bronze bar', 'MIN:1');
   add('Iron bar', 'SMI:15,MIN:15');
   add('Silver bar', 'SMI:20,MIN:20');
   add('Steel bar', 'SMI:30,MIN:30');
@@ -531,7 +533,7 @@ const GATHER_XP = {
   'Yew logs':['WOODCUTTING',175], 'Magic logs':['WOODCUTTING',250], 'Redwood logs':['WOODCUTTING',380],
   'Clay':['MINING',5], 'Copper ore':['MINING',17.5], 'Tin ore':['MINING',17.5], 'Iron ore':['MINING',35], 'Coal':['MINING',50],
   'Gold ore':['MINING',65], 'Granite':['MINING',50],
-  'Iron bar':['SMITHING',12.5], 'Silver bar':['SMITHING',13.7], 'Steel bar':['SMITHING',17.5],
+  'Bronze bar':['SMITHING',6.2], 'Iron bar':['SMITHING',12.5], 'Silver bar':['SMITHING',13.7], 'Steel bar':['SMITHING',17.5],
   'Gold bar':['SMITHING',22.5], 'Mithril bar':['SMITHING',30],
   /* the backend makes molten glass from sand and soda ash at a furnace (it is sold in no shop), and
      glassblows items from banked molten glass */
@@ -544,6 +546,13 @@ const GATHER_XP = {
   'Shrimps':['COOKING',30], 'Sardine':['COOKING',40], 'Herring':['COOKING',50], 'Mackerel':['COOKING',60], 'Cod':['COOKING',75],
   'Tuna':['COOKING',100], 'Bass':['COOKING',130]
 };
+/* Bars the backend smelts from ores it mines itself: Mining XP per bar (on top of the smelting XP in
+   GATHER_XP) and minutes per bar (mining, smelting, banking). Bronze: a tin and a copper ore (17.5 each);
+   iron: about 2 iron ores a bar (half the smelts fail without a ring of forging); steel: an iron ore and
+   2 coal; mithril: a mithril ore and 4 coal. */
+const BAR_ORES = {'Bronze bar':[35, 0.2], 'Iron bar':[70, 0.25], 'Silver bar':[40, 0.2], 'Steel bar':[135, 0.4],
+  'Gold bar':[65, 0.2], 'Mithril bar':[280, 1]};
+const barOres = id => { const k = Object.keys(BAR_ORES).find(n => n.toLowerCase() === id); return k ? BAR_ORES[k] : null; };
 /* Ironman Cooking 1 to 35 (then the Mess hall): raw fish bought at Frankie's Fishing Emporium (Port
    Piscarilius, OSRS Wiki) with ACQUIRE, then cooked with SKILL:COOKING:<level>:BANK (cooks the raw food in
    the bank, stops at the level): [raw name, XP, Cooking from, to, price, stop-burn level on a fire].
@@ -575,6 +584,7 @@ function acquireMinutes(S, raw){
     const have = (S.items || {})[id] || 0;
     if(have >= min) return;
     if(id === 'molten glass') t += (max - have) / 1500 * 60;
+    else if(barOres(id)) t += (max - have) * barOres(id)[1];
     else if(GLASS_IDS.has(id)) t += (max - have) / 1750 * 60;
     else if(COOK_FISH_IDS.has(id)) t += (max - have) / 2000 * 60;   /* buying (cooking is the Cooking task's time) */
     /* chopping the logs and fletching them: about 4,000 arrow shafts or 250 unstrung bows an hour */
@@ -626,6 +636,8 @@ function acquireXp(S, raw){
     const have = S.items[id] || 0;
     if(have >= min) return;   /* enough banked: the task does nothing */
     S.items[id] = max;
+    /* bars: the ores are mined first */
+    if(barOres(id)) S.xp.MINING += (max - have) * barOres(id)[0];
     const name = Object.keys(GATHER_XP).find(k => acquireName(k).toLowerCase() === id);
     if(!name) return;
     const [s, x] = GATHER_XP[name];
@@ -713,6 +725,25 @@ function consumeTraining(S, skill, gain){
     use('feather', shafts); use('logs', shafts / 15 + bows / 10);
     ['arrow shaft', 'feather', 'logs'].forEach(id => delete m[id]);
     gain = part(XP[20], Infinity);
+  }
+  /* anvil smithing uses each bar in its level band (bronze 1-15, iron 15-30...), the way the gathers size
+     them: before, the bar tiers counted as one recipe (all of them banked or none used), so no bar was ever
+     used up */
+  if(skill === 'SMITHING'){
+    const x0 = S.xp.SMITHING, tiers = SUPPLIES['SMITHING|Anvil smithing (Varrock west)'].items;
+    tiers.forEach(([n]) => delete m[acquireName(n).toLowerCase()]);
+    let used = 0;
+    tiers.forEach(([, , a, b], ti) => {
+      let xp = Math.max(0, Math.min(x0 + gain, XP[b] || Infinity) - Math.max(x0, XP[a]));
+      /* the band's own bar, then lower bars still banked (bronze past 15 when no iron bars were smelted) */
+      for(let j = ti; j >= 0 && xp > 0; j--){
+        const id = acquireName(tiers[j][0]).toLowerCase(), per = tiers[j][1];
+        if(!(S.items[id] > 0)) continue;
+        const k = Math.min(S.items[id], Math.ceil(xp / per - 1e-9));
+        S.items[id] -= k; xp -= k * per; used += k * per;
+      }
+    });
+    gain = Math.max(0, gain - used);
   }
   /* gold bars give 56.2 XP only with goldsmith gauntlets (Family Crest) */
   if(skill === 'SMITHING' && m['gold ore'] && !S.done.has('QUEST:FAMILY_CREST')) m['gold ore'] = 22.5;
@@ -804,6 +835,12 @@ function trainingSupplies(S, p, o, bridge, all){
     if(!def) continue;
     (def.items || []).forEach(([n, per, a, b]) => {
       if(a !== undefined && !(l >= a && l < (b || 99))) return;
+      /* a bar the gather can't smelt yet (iron bars below 15 Smithing): the best lower bar it can (bronze
+         bars on to 20) */
+      if(!all && def.made && a !== undefined && !canAcquire(n, T)){
+        const lower = def.items.filter(x => x[2] !== undefined && x[2] < a && canAcquire(x[0], T)).pop();
+        if(lower){ n = lower[0]; per = lower[1]; }
+      }
       const made = (def.made || {})[n] || 0;
       if(made) madeXp.add(n);
       if(all || canAcquire(n, T)) add(n, gain / (per + made));
@@ -1254,7 +1291,7 @@ function addAcquires(list, start, o){
     const m = raw.slice(8).split('&')[0].match(/^(.*),\s*\d+(?:\s*-\s*(\d+))?$/);
     if(!m) return null;
     const name = Object.keys(GATHER_XP).find(k => acquireName(k).toLowerCase() === m[1].trim().toLowerCase());
-    const sk = name && GATHER_XP[name][0];
+    const sk = barOres(m[1].trim().toLowerCase()) ? 'MINING' : name && GATHER_XP[name][0];
     return sk && STEEL_TOOL[sk] ? sk : null;
   };
   /* One gather per item, always: a later need for an item an earlier single-item gather already gets is
