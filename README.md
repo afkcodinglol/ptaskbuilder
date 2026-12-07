@@ -256,9 +256,14 @@ Buttons sink slightly when pressed. The page makes no sounds.
 - **Ironman Smithing bars**: the bot mines the ores and smelts the bars an `ACQUIRE` asks for, so a bar gather
   counts the ores' Mining XP (bronze: a tin and a copper ore, 35 XP a bar; iron about 2 ores a bar, as half the
   smelts fail; steel an iron ore and 2 coal) and the smelting XP (6.2 a bronze bar), with its mining and smelting
-  time. Smithing training needs fewer bars for that: Smithing 1 to 20 takes about 240 bronze bars (smelting alone
-  reaches about 11 Smithing and 25 Mining), and bronze bars carry on past 15, where iron bars can't be smelted
-  yet. Smithing uses each bar in its level band, so the bars are counted as used up.
+  time. Smithing training needs fewer bars for that: Smithing 1 to 15 takes about 130 bronze bars (smelting alone
+  reaches about 8 Smithing and 20 Mining). Ironman anvil Smithing is one task per bar tier (bronze to 15, then
+  the next tier), never merged across one, so each gather smelts the bar its level allows; from 15 the planner
+  usually picks Giant's Foundry. Smithing uses each bar in its level band, so the bars are counted as used up.
+- **Quest XP that opens up partway**: training toward a level stops at the level a quest the plan does anyway
+  needs, when that quest gives the skill's XP (Smithing to 15, then Sleeping Giants' 6,000 Smithing XP, for
+  The Tourist Trap's 20), instead of training past it and doing the quest afterwards. A quest the plan doesn't
+  need isn't added just for that.
 - **Ironman Fletching to 20**: Vale Totems needs 20 Fletching, so ironmen train to 20 with the bot's
   `SKILL:FLETCHING`: `SKILL:FLETCHING:10` cuts arrow shafts from normal logs and feathers them into headless
   arrows. It stops when the feathers run out, so they are gathered at one per XP (about 1,150 from 1 to 10,
