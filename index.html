@@ -704,7 +704,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-06 23:16">v1.105</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-07 03:31">v1.106</span></h1></div></div>
   <div class="top-stats" id="topStats"></div>
 </header>
 
@@ -4367,6 +4367,19 @@ function fightsIn(e){
   return [e.req, e.rec, e.ireq, e.irec].some(r => Object.keys(r || {}).some(k => COMBAT_REQ.has(k)));
 }
 const foodCost = e => fightsIn(e) ? FOOD_PER_FIGHT * FOOD_PRICE : 0;
+/* Combat training at crabs (Attack, Strength, Defence, Ranged) eats swordfish too: about 70 an hour (the
+   user's safe figure for the bot, 2026-12), about 7,350 coins an hour of training. The hours come from the
+   crab rates, so Attack 30 to 40 (about an hour) eats about 70. */
+const COMBAT_FOOD_PER_HOUR = 70;
+function combatHours(skill, xp0, xp1){
+  let h = 0;
+  for(const m of METHODS[skill] || []){
+    const lo = Math.max(xp0, xpFor(m.from)), hi = Math.min(xp1, xpFor(m.to)), r = m.irate || m.rate;
+    if(hi > lo && r) h += (hi - lo) / r;
+  }
+  return h;
+}
+const combatFoodFor = (skill, xp0, xp1) => COMBAT_TRAIN.has(skill) && xp1 > xp0 ? Math.ceil(combatHours(skill, xp0, xp1) * COMBAT_FOOD_PER_HOUR) : 0;
 const GP_WHY = 'Coins: ';
 const UNLOCK_CHUNK_MIN = 30;
 /* Stealing valuables (Children of the Sun, Thieving 1 to 50: hours of work) is unlocked only when the
@@ -4755,6 +4768,9 @@ function consumesMap(){
 function consumesItem(skill, id){ const m = consumesMap()[skill]; return !!(m && m[id]); }
 function consumeTraining(S, skill, gain){
   if(!S.items || !(gain > 0)) return;
+  /* combat training eats banked swordfish (COMBAT_FOOD_PER_HOUR) */
+  if(COMBAT_TRAIN.has(skill) && S.items.swordfish > 0)
+    S.items.swordfish = Math.max(0, S.items.swordfish - combatFoodFor(skill, S.xp[skill], S.xp[skill] + gain));
   /* ironman Prayer uses up the banked blessed bone shards first (5 XP each): before, the shards were never
      used up, so 68,000 shards (about Prayer 59) looked like enough for :SHARDS tasks all the way to 85 */
   if(skill === 'PRAYER' && S.items['blessed bone shards'] > 0){
@@ -5545,8 +5561,18 @@ function addAcquires(list, start, o){
     if(lvl(S, 'CRAFTING') < to) raise(S, 'CRAFTING', to);
   }
   /* coins a training task's bought supplies cost (planks for Mahogany Homes, molten glass) */
+  /* swordfish to buy for combat training: what it eats, plus a batch for the fights after it (one trip, one
+     Sailing chunk, instead of a second one at the next quest), less what the bank has; none while the bank
+     covers the training and a fight after it */
+  function combatFoodBuy(S0, p){
+    if(o.mode !== 'iron' || p.kind !== 'SKILL' || p.mod || !COMBAT_TRAIN.has(p.skill) || !p.level || lvl(S0, p.skill) >= p.level) return 0;
+    const need = combatFoodFor(p.skill, S0.xp[p.skill], xpFor(p.level)), have = Math.floor(((S0.items || {}).swordfish) || 0);
+    return need && have < need + FOOD_PER_FIGHT ? need + FOOD_BATCH - have : 0;
+  }
   function supplyCoins(S0, p){
     if(p.kind !== 'SKILL' || !p.skill || !p.level || lvl(S0, p.skill) >= p.level) return 0;
+    const fish = combatFoodBuy(S0, p);
+    if(fish) return fish * FOOD_PRICE;
     if(p.skill === 'COOKING' && !p.mod && lvl(S0, 'COOKING') < COOK_TOP){
       let c = 0;
       for(const [, x, a, b, price, stop] of COOK_FISH){
@@ -5560,8 +5586,15 @@ function addAcquires(list, start, o){
   function paySupplies(p){
     const c = supplyCoins(S, p);
     if(!c) return;
-    if(c > coins) earnCoins(c, `${SKILL_LABEL(p.skill)} ${p.level} supplies`);
+    const fish = combatFoodBuy(S, p);
+    if(c > coins) earnCoins(c, fish ? `swordfish for ${SKILL_LABEL(p.skill)} ${p.level} training (${fish}, about ${c.toLocaleString()} coins)` : `${SKILL_LABEL(p.skill)} ${p.level} supplies`);
     coins -= c;
+    /* combat training: the swordfish it eats, bought after the coins are made */
+    if(fish){
+      const have = Math.floor(stock('Swordfish'));
+      pushGather(`ACQUIRE:Swordfish,${have + 1}-${have + fish}`,
+        `${ACQUIRE_WHY}${SKILL_LABEL(p.skill)} ${p.level}: food, ${fish} swordfish bought cooked at the Shrimp and Parrot (Brimhaven, about ${c.toLocaleString()} coins; about ${COMBAT_FOOD_PER_HOUR} eaten an hour of combat training, ${FOOD_BATCH} left for the fights after it)`);
+    }
   }
   /* SKILL:COOKING:<level>:BANK cooks every raw food in the bank, raw quest food included (its ACQUIRE would
      then buy it again, and the next bank cook cook it again). So on an ironman whose plan trains Cooking,

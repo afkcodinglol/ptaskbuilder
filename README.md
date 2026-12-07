@@ -200,7 +200,10 @@ Buttons sink slightly when pressed. The page makes no sounds.
   coins come from Pandemonium and Sailing port tasks only (no coin quests: Sheep Herder got bot accounts banned and
   Ernest the Chicken needs food itself), so an ironman list opens X Marks the Spot, Pandemonium, Sailing to about 21,
   then the swordfish, about 5 eaten per quest that fights, so one
-  batch covers an early list's fights; coins for it are earned before the gather). Sailing counts too: the backend's cargo tasks (Sailing
+  batch covers an early list's fights; coins for it are earned before the gather). Combat training at crabs
+  (`SKILL:ATTACK`, `STRENGTH`, `DEFENCE`, `RANGED`) eats swordfish too, about 70 an hour (about 7,350 coins an
+  hour): right before each chunk, the coins are made (Sailing port tasks, later stealing valuables) and a gather
+  buys what the chunk eats plus a batch of 30 for the fights after it, less what the bank already has. Sailing counts too: the backend's cargo tasks (Sailing
   17 to 34) pay port coin bags, about 4 coins per Sailing XP (about 68,000 coins from 17 to 34, measured from a bot account's
   leftover coins); sea charting
   and Barracuda Trials pay none. Coin quests go first, then Sailing cargo tasks for the shortfall while stealing
