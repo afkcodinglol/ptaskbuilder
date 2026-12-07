@@ -1133,8 +1133,11 @@ function createPlanner(start, o){
     }
     return need;
   };
+  /* no quest XP in place of Slayer tasks, nor of an ironman's Sailing: its port tasks are trained for their coins
+     (Prying Times' 800 Sailing XP, for a steel bar and a redberry pie, is no gain there) */
+  const noQuestXp = s => s === 'SLAYER' || (s === 'SAILING' && o.mode === 'iron');
   function questXpStep(s, cur){
-    if(!o.questXp || s === 'SLAYER') return null;
+    if(!o.questXp || noQuestXp(s)) return null;
     let best = null;
     for(const e of Object.values(DB)){
       if(!xpQuestOk(e, s) || gapFor(e, s) !== 0) continue;
@@ -1146,7 +1149,7 @@ function createPlanner(start, o){
   }
   /* the next level (above cur, up to b) where a quest giving skill s's XP opens up */
   function nextXpQuestLevel(s, cur, b){
-    if(!o.questXp || s === 'SLAYER') return 0;
+    if(!o.questXp || noQuestXp(s)) return 0;
     let L = 0;
     for(const e of Object.values(DB)){
       if(!xpQuestOk(e, s)) continue;

@@ -266,7 +266,9 @@ Buttons sink slightly when pressed. The page makes no sounds.
   then training goes on (Smithing to 15, then Sleeping Giants' 6,000 Smithing XP, for The Tourist Trap's 20,
   instead of training past it and doing the quest afterwards). This is on with "Quest XP before training" and
   doesn't weigh time: a quest that needs other quests or other skills first is only added when the plan needs
-  it anyway, or when its route is cheaper than the training it replaces.
+  it anyway, or when its route is cheaper than the training it replaces. Not for Slayer, nor for an ironman's
+  Sailing: its port tasks are trained for their coins, so Prying Times (800 Sailing XP, for a steel bar and a
+  redberry pie) isn't added for its XP.
 - **No time estimates**: the task list, stats, library and toasts don't show estimated times (they were often
   off). Optimize compares lists by training XP instead.
 - **Ironman Fletching to 20**: Vale Totems needs 20 Fletching, so ironmen train to 20 with the bot's
