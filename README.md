@@ -261,10 +261,14 @@ Buttons sink slightly when pressed. The page makes no sounds.
   reaches about 8 Smithing and 20 Mining). Ironman anvil Smithing is one task per bar tier (bronze to 15, then
   the next tier), never merged across one, so each gather smelts the bar its level allows; from 15 the planner
   usually picks Giant's Foundry. Smithing uses each bar in its level band, so the bars are counted as used up.
-- **Quest XP that opens up partway**: training toward a level stops at the level a quest the plan does anyway
-  needs, when that quest gives the skill's XP (Smithing to 15, then Sleeping Giants' 6,000 Smithing XP, for
-  The Tourist Trap's 20), instead of training past it and doing the quest afterwards. A quest the plan doesn't
-  need isn't added just for that.
+- **Quest XP that opens up partway**: skill training stops at each level where a quest that gives that skill's
+  XP opens up; that quest and every other quest the account can already do that gives the skill's XP are done,
+  then training goes on (Smithing to 15, then Sleeping Giants' 6,000 Smithing XP, for The Tourist Trap's 20,
+  instead of training past it and doing the quest afterwards). This is on with "Quest XP before training" and
+  doesn't weigh time: a quest that needs other quests or other skills first is only added when the plan needs
+  it anyway, or when its route is cheaper than the training it replaces.
+- **No time estimates**: the task list, stats, library and toasts don't show estimated times (they were often
+  off). Optimize compares lists by training XP instead.
 - **Ironman Fletching to 20**: Vale Totems needs 20 Fletching, so ironmen train to 20 with the bot's
   `SKILL:FLETCHING`: `SKILL:FLETCHING:10` cuts arrow shafts from normal logs and feathers them into headless
   arrows. It stops when the feathers run out, so they are gathered at one per XP (about 1,150 from 1 to 10,
@@ -299,8 +303,14 @@ Buttons sink slightly when pressed. The page makes no sounds.
   both. Switching back restores the list exactly as it was; tasks you added or removed in between are
   kept. The views form a tree with Ironman in the middle, so Hardcore to Main goes through Ironman.
 - **Optimize, Shuffle and variety**: optimize rebuilds the list from the tasks you added (everything the planner
-  added is planned again with your current settings) and shows a summary of the changes; shuffle
-  reorders slightly without breaking requirements or adding time. Shuffle moves big shop buys first (an
+  added is planned again with your current settings) and shows a summary of the changes. It never drops a diary
+  or milestone (even one the planner added), tries both the guide's quest order and your list's order and keeps
+  the one with less training, and never suggests a list that trains more XP than yours (your order can train
+  less: The Tourist Trap's Agility lamps before The Grand Tree's 25 Agility). Its summary shows tasks, quests,
+  training XP and unmet requirements. A lamp skill you chose that is still too low where the planner puts
+  the task stays yours, and the task moves to where the skill is high enough. Quests, diaries and milestones
+  match by name in the summary, so a changed lamp isn't shown as removed; shuffle
+  reorders slightly without breaking requirements or adding training. Shuffle moves big shop buys first (an
   ironman's ACQUIRE of 50 or more of an item an NPC shop sells: feathers, raw fish, molten glass),
   each to a random place 3 to 20 tasks away that keeps the list valid, so accounts running shuffled copies of
   one list reach the shop at different times and don't empty its stock for each other (new autofills do the

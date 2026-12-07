@@ -551,7 +551,6 @@ function renderBoard(){
         </div>
       </div>
       <div class="card-right">
-        ${row.minutes ? `<span class="time-chip" title="Estimated time">${ICON.clock}${fmtTime(row.minutes)}</span>` : ''}
         <button class="delete-btn" title="Remove this task">${ICON.x}</button>
       </div>
     </div>`;
@@ -766,8 +765,7 @@ function bindLampPrio(){
     void m.offsetWidth;
     m.classList.add('lamp-fade');
     setTimeout(() => { closeModal('#lampPrioModal'); m.classList.remove('lamp-fade', 'lamp-done'); lpBusy = false; }, 1300);
-    const extra = [dn ? `${Math.abs(dn)} training task${Math.abs(dn) === 1 ? '' : 's'} ${dn > 0 ? 'added' : 'removed'}` : '',
-      Math.abs(dt) >= 1 ? `${dt < 0 ? '-' : '+'}${fmtTime(Math.abs(dt))}` : ''].filter(Boolean).join(', ');
+    const extra = dn ? `${Math.abs(dn)} training task${Math.abs(dn) === 1 ? '' : 's'} ${dn > 0 ? 'added' : 'removed'}` : '';
     toast(changed ? `List updated: ${changed} lamp${changed === 1 ? '' : 's'} moved${extra ? ' (' + extra + ')' : ''}. Undo (Ctrl+Z) puts the old list back.` : 'Lamp priority saved (no lamps in your list change)');
   });
   $('#lampPrioModal').addEventListener('click', e => { if(e.target.id === 'lampPrioModal' && !lpBusy) closeModal('#lampPrioModal'); });
@@ -811,8 +809,6 @@ function renderStats(){
   const quests = tasks.filter((t, i) => sim.rows[i].p.kind === 'QUEST' && !sim.rows[i].redundant).length;
   $('#topStats').innerHTML = `
     <div class="stat"><span class="sv">${tasks.length}</span><span class="sl">tasks</span></div>
-    <div class="stat"><span class="sv">${fmtTime(sim.total)}</span><span class="sl">estimated</span></div>
-    <div class="stat"><span class="sv">${fmtTime(sim.training)}</span><span class="sl">training</span></div>
     <div class="stat"><span class="sv">${quests}</span><span class="sl">quests</span></div>
     <div class="stat"><span class="sv">${S.qp}</span><span class="sl">quest points</span></div>
     ${manualMode() ? `<div class="stat" title="XP from the quests, diaries and milestones in the list"><span class="sv">${fmtXp(questXpTotal())}</span><span class="sl">quest XP</span></div>`
@@ -1114,7 +1110,7 @@ function renderLibrary(){
       const e = it.entry;
       status = entryStatus(e, S);
       const bits = [];
-      if(e.type === 'QUEST'){ if(e.qp) bits.push(`${e.qp} QP`); bits.push(fmtTime(entryMinutes(e, o)));
+      if(e.type === 'QUEST'){ if(e.qp) bits.push(`${e.qp} QP`);
         if(settings.libSort === 'release'){ const r = QUEST_RELEASE[e.key.split(':')[1]]; if(r) bits.push(fmtRelease(r)); } }
       if(e.ban) bits.push('<span class="lib-ban">High ban risk: do 50 Firemaking yourself first</span>');
       if(e.type === 'ACTIVITY' && e.note) bits.push(esc(e.note));
@@ -1465,7 +1461,7 @@ function planAndInsertNow({targets = [], skills = [], acts = [], label, at = nul
   renderAll();
   const earlier = settings.autofill ? sim.rows.slice(0, pos).filter(r => r.issues.length).length : 0;
   toast((settings.autofill
-    ? `${label}: added ${newTasks.length} task${newTasks.length === 1 ? '' : 's'} (about ${fmtTime(mins)})`
+    ? `${label}: added ${newTasks.length} task${newTasks.length === 1 ? '' : 's'}`
  : `${label}: added`) + (dupOut ? `; ${dupOut} already in the list` : '') + (pureOut ? `; ${pureOut} Defence task${pureOut === 1 ? '' : 's'} left out (Pure)` : '') + (earlier ? `. ${earlier} earlier task${earlier === 1 ? ' is' : 's are'} still blocked: use Fix here on ${earlier === 1 ? 'it' : 'them'} or Optimize` : ''),
     earlier ? 'warn' : '');
 }
@@ -1786,7 +1782,10 @@ function buildOptimized(){
   items.forEach(({t, p}, i) => {
     /* a lamp picked with the lamp button stays: its quest is kept as your task, with its skill */
     const picked = (t.why || '').includes(LAMP_PICK);
-    if(p.kind === 'STARTER' || t.hc || (!userTask(t) && !picked)) return;
+    /* diaries and milestones always stay (even ones the planner added), except the planner's own coin ones
+       (the rogue outfit before stealing valuables), which are planned again */
+    const always = p.entry && (p.kind === 'DIARY' || p.kind === 'MILESTONE') && !(t.why || '').startsWith(GP_WHY);
+    if(p.kind === 'STARTER' || t.hc || (!userTask(t) && !picked && !always)) return;
     /* with Acquire on, ironman gathers are rebuilt from the list: imported ones (no reason) go too */
     if(p.key === 'ACQUIRE' && settings.acquire && settings.mode === 'iron' && !(t.why || '').startsWith('Goal')) return;
     if(p.entry && (p.kind === 'QUEST' || p.kind === 'DIARY' || p.kind === 'MILESTONE')){
@@ -1814,7 +1813,7 @@ function buildOptimized(){
   const cap = {};
   SKILLS.forEach(sk => cap[sk] = Math.max(goalMap[sk] || 0, lvl(sim.end, sk), lvl(start, sk)));
   const o = opts({variety:0, capLevels:cap, capCombat:combatLevel(newState(cap))});
-  const make = route => {
+  const make = (route, ordered) => {
     const flushed = new Set();
     const flush = (P, key) => anchors.forEach((a, ai) => { if(!flushed.has(ai) && a.after === key){ flushed.add(ai); P.out.push({raw:a.raw, why:a.why}); applyTask(P.S, parseRaw(a.raw)); } });
     const P = createPlanner(start, Object.assign({}, o, {onEmit:(p, P2) => { if(p.key) flush(P2, p.key); }}));
@@ -1824,7 +1823,10 @@ function buildOptimized(){
     flush(P, null);
     const xpQuests = settings.includeQuests && Object.keys(goalMap).length
       ? pickXpQuests(P, goalMap, o).filter(x => !goals.some(g => g.key === x.key)) : [];
-    P.achieve(goals.concat(xpQuests));
+    /* ordered: your goals one at a time in your list's order (The Tourist Trap's Agility lamps before The
+       Grand Tree's 25 Agility); otherwise all at once, in the guide's order */
+    if(ordered){ if(xpQuests.length) P.achieve(xpQuests); goals.forEach(g => P.achieve([g])); }
+    else P.achieve(goals.concat(xpQuests));
     const jobs = Object.values(maxPer).sort((a, b) => a.i - b.i).filter(g => lvl(P.S, g.skill) < g.level)
       .map(g => g.skill === 'HITPOINTS' ? {special:'hp', target:g.level, why:`Your goal: ${g.level} Hitpoints`}
         : {skill:g.skill, target:g.level, why:`Your goal: ${g.level} ${SKILL_LABEL(g.skill)}`, forced:g.methodId || undefined, bgOk:true});
@@ -1833,9 +1835,41 @@ function buildOptimized(){
     return P;
   };
   /* the combat route follows its setting (and is only kept when the plan needs combat or it is no slower) */
-  const P = withCombatRoute(make, o);
-  return spread(P.out, start, []);
+  /* both ways (the guide's order, and your list's order): the one with fewer unmet tasks, then less training */
+  const build = ordered => keepLampPicks(spread(withCombatRoute(route => make(route, ordered), o).out, start, []), items, start);
+  const a = build(false), b = build(true), oo = opts(), sa = simulate(a, start, oo), sb = simulate(b, start, oo);
+  return sb.issues < sa.issues || (sb.issues === sa.issues && trainingXp(b, sb) < trainingXp(a, sa)) ? b : a;
 }
+/* A quest or diary from your list whose lamp skill the plan dropped, because it put the task where the skill
+   is still below the lamp's minimum (Ardougne Easy's 30): it keeps your lamp skill and moves to just after the
+   skill reaches that minimum (The Tourist Trap's Agility lamps), as long as nothing becomes unmet. The task is
+   never dropped. */
+function keepLampPicks(list, items, start){
+  const o = opts();
+  items.forEach(({t, p}) => {
+    if(!p.entry || !p.lampSkill || !(p.entry.lamps || []).length) return;
+    const j = list.findIndex(x => parseRaw(x.raw).key === p.key);
+    if(j < 0 || parseRaw(list[j].raw).lampSkill) return;
+    const min = Math.max(...p.entry.lamps.map(l => l.min || 0));
+    const rest = list.slice(0, j).concat(list.slice(j + 1)), s = simulate(rest, start, o);
+    let k = j;
+    while(k < rest.length && lvl(s.states[k], p.lampSkill) < min) k++;
+    if(lvl(k < rest.length ? s.states[k] : s.end, p.lampSkill) < min) return;
+    const next = rest.slice(0, k).concat([Object.assign({}, list[j], {raw:t.raw, why:`${list[j].why || 'From your list'} | Lamp on ${SKILL_LABEL(p.lampSkill)} (yours): after ${SKILL_LABEL(p.lampSkill)} reaches ${min}`})], rest.slice(k));
+    if(simulate(next, start, o).issues <= simulate(list, start, o).issues) list = next;
+  });
+  return list;
+}
+/* XP the list gets from training (skill tasks and training minigames), not quests or lamps: what Optimize
+   cuts down by doing quests that give the same XP */
+function trainingXp(list, s){
+  s = s || simulate(list, startState(), opts());
+  let x = 0;
+  s.rows.forEach((r, i) => { const p = r.p; if(!levelTask(p) || !p.skill) return;
+    const b = s.states[i + 1] || s.end; x += Math.max(0, b.xp[p.skill] - s.states[i].xp[p.skill]); });
+  return Math.round(x);
+}
+const questCount = (list, s) => s.rows.filter((r, i) => r.p.kind === 'QUEST' && !r.redundant).length;
 function lisIndices(seq){
   const n = seq.length, tails = [], prev = new Array(n), tailIdx = [];
   for(let i = 0; i < n; i++){
@@ -1857,7 +1891,9 @@ function openOptimizeNow(){
   const before = sim;
   const newTasks = buildOptimized();
   const after = simulate(newTasks, startState(), opts());
-  const norm = r => r.trim().toUpperCase();
+  /* quests, diaries and milestones match by name, whatever their lamp skill (a lamp the plan changed is
+     not a removed task) */
+  const norm = r => { const p = parseRaw(r); return p.entry && (p.kind === 'QUEST' || p.kind === 'DIARY' || p.kind === 'MILESTONE') ? p.key : r.trim().toUpperCase(); };
   const pos = new Map();
   tasks.forEach((t, i) => { const k = norm(t.raw); if(!pos.has(k)) pos.set(k, []); pos.get(k).push(i); });
   const used = new Array(tasks.length).fill(false);
@@ -1892,15 +1928,19 @@ function openOptimizeNow(){
   const groupHtml = (title, cls, list, render) => list.length ? `<details class="chg-group" open><summary><span class="dot ${cls}"></span>${title}<span class="cnt">${list.length}</span></summary><div class="chg-list">${list.map(render).join('')}</div></details>` : '';
   const quests = list => list.filter(x => x.p.kind !== 'SKILL' && !(x.p.kind === 'ACTIVITY' && x.p.skill));
   const skillsL = list => list.filter(x => x.p.kind === 'SKILL' || (x.p.kind === 'ACTIVITY' && x.p.skill));
-  const nothing = !added.length && !removed.length && !moved.length;
-  const body = nothing ? `<div class="opt-empty">Your list already follows the optimal order. No changes suggested.</div>` : `
+  /* never more training: when the rebuild trains more XP than the list as it is (with no more of it met), the
+     list stays (your order can train less: The Tourist Trap's Agility lamps before The Grand Tree's 25 Agility) */
+  const txB = trainingXp(tasks, before), txA = trainingXp(newTasks, after);
+  const slower = after.issues >= before.issues && txA > txB;
+  const nothing = slower || (!added.length && !removed.length && !moved.length);
+  const body = slower ? `<div class="opt-empty">The planner's rebuild trains more than your list (${txA.toLocaleString()} XP of training against ${txB.toLocaleString()}), so your list stays as it is. No changes suggested.</div>`
+    : nothing ? `<div class="opt-empty">Your list already follows the optimal order. No changes suggested.</div>` : `
     <div class="metrics">
       ${metric('Tasks', before.rows.length, after.rows.length, id, null)}
-      ${metric('Estimated time', before.total, after.total, fmtTime, true, before.untimed > 0)}
-      ${metric('Training time', before.training, after.training, fmtTime, true, before.untimed > 0)}
+      ${metric('Quests', questCount(tasks, before), questCount(newTasks, after), id, false)}
+      ${metric('Training XP', txB, txA, x => x.toLocaleString())}
       ${metric('Unmet requirements', before.issues, after.issues, id)}
     </div>
-    ${before.untimed ? `<div class="desc">The current list has ${before.untimed} task${before.untimed > 1 ? 's' : ''} the bot cannot train with its current unlocks, so its time estimate is incomplete.</div>` : ''}
     <div class="opt-groups">
       ${groupHtml('Added quests and tasks', 'add', quests(added), x => rowHtml('ADD', 'add', nameOf(x.p), x.t.why || 'Prerequisite', '#' + (x.j + 1)))}
       ${groupHtml('Added training', 'add', skillsL(added), x => rowHtml('ADD', 'add', nameOf(x.p), (x.t.why || '').split(' | ')[0], '#' + (x.j + 1)))}
@@ -1912,7 +1952,7 @@ function openOptimizeNow(){
     </details>`;
   /* a red card on every Optimize: an optimized list can raise the ban risk; reordering it by hand makes a unique list */
   $('#optBody').innerHTML = `<div class="opt-ban">${ICON.warn || ''}<span><b>Warning:</b> optimizing your task list may increase the chance of a ban. Results may vary. For antiban, changing your task list yourself is better (moving tasks around, changing the levels): that makes a truly unique list.</span></div>` + body;
-  $('#optSub').textContent = `Based on the OSRS Wiki optimal quest guide${settings.mode === 'iron' ? ' (Ironman)' : ''}, training split at goals and capped at ${fmtTime(settings.capMin)} per task.`;
+  $('#optSub').textContent = `Based on the OSRS Wiki optimal quest guide${settings.mode === 'iron' ? ' (Ironman)' : ''}, training split at goals, quests that give a skill's XP done as soon as they open up.`;
   $('#optQuests').checked = settings.includeQuests;
   $('#optApply').style.display = nothing ? 'none' : '';
   openModal('#optModal');
@@ -1964,8 +2004,7 @@ function reqPreview(raw, S){
     return (chips + pres) || 'No requirements.';
   }
   if(p.kind === 'SKILL' && p.skill && p.level){
-    const m = trainMinutes(S, p.skill, p.level, opts());
-    return `Currently ${lvl(S, p.skill)} ${SKILL_LABEL(p.skill)}. Estimated ${fmtTime(m)} to reach ${p.level}.`;
+    return `Currently ${lvl(S, p.skill)} ${SKILL_LABEL(p.skill)}, training to ${p.level}.`;
   }
   return 'No requirements known for this task.';
 }
@@ -2679,7 +2718,7 @@ function shuffleList(){
   const m1 = measure(tasks);
   const dt = m1.total - m0.total;
   const shopTxt = shops.length ? ` Big shop buys moved: ${shops.slice(0, 3).join(', ')}${shops.length > 3 ? ` and ${shops.length - 3} more` : ''}.` : '';
-  toast(`Shuffled: ${changed} task${changed === 1 ? '' : 's'} changed position, time ${dt <= 0 ? 'unchanged' : '+' + fmtTime(dt)}.${shopTxt} Undo (Ctrl+Z) puts the old order back.`, '', shops.length ? 5000 : 0);
+  toast(`Shuffled: ${changed} task${changed === 1 ? '' : 's'} changed position.${shopTxt} Undo (Ctrl+Z) puts the old order back.`, '', shops.length ? 5000 : 0);
 }
 
 

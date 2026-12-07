@@ -370,11 +370,14 @@ function trainMinutes(S, s, target, o, methodId){
   }
   return t;
 }
+const QUEST_SPEED = 0.5;
 function entryMinutes(e, o){
   if(!e) return 0;
   if(e.type === 'ACTIVITY') return 0;
   const base = LEN_MIN[e.len] || 30;
-  return Math.round(base * (o.mode === 'iron' ? 1.3 : 1));
+  /* the bot quests about twice as fast as these wiki-length times (user's runs, 2026-12): half of them,
+     ironmen 30% longer (gathering on the way): a short quest about 10 minutes, intermediate about 20 */
+  return Math.round(base * QUEST_SPEED * (o.mode === 'iron' ? 1.3 : 1));
 }
 function taskMinutes(S, p, o){
   if(p.kind === 'QUEST' || p.kind === 'DIARY' || p.kind === 'MILESTONE'){
@@ -1057,7 +1060,10 @@ function createPlanner(start, o){
       /* no way to train the skill here at all (ironman Herblore before herb runs bank herbs): the quest is
          the only way, whatever it costs */
       const trainable = !!bestMethod(s, cur, S, o);
-      if(!isFinite(cost) || (trainable && cost > saved * ROUTE_FACTOR)) continue;
+      /* no time check for a route quest the account can do right now (the user's rule: quest XP first); one
+         that still needs other quests or levels (Sea Slug's 30 Firemaking, RFD: Freeing the Mountain Dwarf's
+         chain) only when the chain costs no more than ROUTE_FACTOR times the training it replaces */
+      if(!isFinite(cost) || (gapFor(e, s) !== 0 && trainable && cost > saved * ROUTE_FACTOR)) continue;
       return {unlock:[k], why};
     }
     return null;
@@ -1111,9 +1117,47 @@ function createPlanner(start, o){
     unlockTried.add(k);
     return {unlock:[k], why:`Agility XP instead of training at Canifis rooftop: +${Math.round(g).toLocaleString()} Agility`};
   }
+  /* Quest XP before training (the user's rule): train a skill until a quest that gives XP in it opens up,
+     do that quest and every other quest the account can do that gives that skill's XP, then train on. No
+     time check: quest XP always comes first. "Can do": every other requirement already met (levels,
+     quests, quest points), so no other training or quest chain is pulled in for it. gapFor gives the level
+     of skill s the quest still needs (0 when it can be done now), or -1 when something else is missing. */
+  const xpQuestOk = (e, s) => e && e.type === 'QUEST' && (e.xp[s] || 0) > 0 && !S.done.has(e.key) && !unlockTried.has(e.key) && !excluded(e.key, true)
+    && !(o.defPure && e.req.CB);
+  const gapFor = (e, s) => {
+    let need = 0;
+    for(const m of missingReqs(e, S, o)){
+      if(m.rec && !o.enforceRec) continue;
+      if(m.t === 'skill' && m.skill === s){ need = Math.max(need, m.need); continue; }
+      return -1;
+    }
+    return need;
+  };
+  function questXpStep(s, cur){
+    if(!o.questXp || s === 'SLAYER') return null;
+    let best = null;
+    for(const e of Object.values(DB)){
+      if(!xpQuestOk(e, s) || gapFor(e, s) !== 0) continue;
+      if(!best || e.xp[s] > best.xp[s] || (e.xp[s] === best.xp[s] && pri(e.key) < pri(best.key))) best = e;
+    }
+    if(!best) return null;
+    unlockTried.add(best.key);
+    return {unlock:[best.key], why:`${SKILL_LABEL(s)} XP from quests before training on: ${best.name} (+${best.xp[s].toLocaleString()} ${SKILL_LABEL(s)} XP)`};
+  }
+  /* the next level (above cur, up to b) where a quest giving skill s's XP opens up */
+  function nextXpQuestLevel(s, cur, b){
+    if(!o.questXp || s === 'SLAYER') return 0;
+    let L = 0;
+    for(const e of Object.values(DB)){
+      if(!xpQuestOk(e, s)) continue;
+      const g = gapFor(e, s);
+      if(g > cur && g <= b && (!L || g < L)) L = g;
+    }
+    return L;
+  }
   function skillChunk(s, T, why, forced, bgOk){
     const cur = lvl(S, s);
-    if(!forced){ const fr = farmRouteStep(s, cur, T) || questRouteStep(s, cur, T); if(fr) return fr; }
+    if(!forced){ const fr = farmRouteStep(s, cur, T) || questRouteStep(s, cur, T) || questXpStep(s, cur); if(fr) return fr; }
     if(!forced){ const fr = farmRunsStep(s, cur, T, bgOk) || herbStep(s, cur, T) || shardStep(s, cur, T); if(fr) return fr; }
     /* A forced minigame method can't start below its entry level (e.g. Motherlode Mine at 30):
        train normally up to it first */
@@ -1133,18 +1177,13 @@ function createPlanner(start, o){
     let b = T;
     const nm = nextMilestone(s, cur);
     if(nm && nm.lvl < b) b = nm.lvl;
-    /* a route quest the plan does anyway that opens up partway (Sleeping Giants at 15 Smithing, 6,000 XP):
-       train only to its level, so the quest (questRouteStep, next chunk) does the rest instead of training
-       past it. Not for a quest the plan doesn't need: that one rarely pays for itself (20 minutes of
-       Sleeping Giants for 15 to 20 Smithing) */
+    /* a quest giving this skill's XP that opens up partway (Sleeping Giants at 15 Smithing, 6,000 XP): train
+       only to its level, so the quest (questXpStep, next chunk) does the rest instead of training past it */
     let routeStop = false;
     if(!forced){
-      const r = QUEST_ROUTES[s];
-      if(r && o.questXp && !r.lamp && cur < r.top) for(const [id] of r.steps){
-        const k = 'QUEST:' + id, e = DB[k], need = e ? e.req[s] || 0 : 0;
-        if(need <= cur || need > b || !planned.has(k) || S.done.has(k) || unlockTried.has(k) || excluded(k, true) || (o.defPure && e.req.CB)) continue;
-        b = need; routeStop = true; break;
-      }
+      /* any quest giving this skill's XP that opens up on the way (Sleeping Giants at 15 Smithing): stop there */
+      const L = nextXpQuestLevel(s, cur, b);
+      if(L){ b = L; routeStop = true; }
     }
     /* ironman anvil smithing: one task per bar tier (bronze to 15, iron to 30...), so each gather smelts the
        bar the level allows: iron bars can't be smelted below 15, and bronze bars carried on to 30 are twice
