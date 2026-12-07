@@ -704,7 +704,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-06 22:33">v1.102</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-06 22:50">v1.103</span></h1></div></div>
   <div class="top-stats" id="topStats"></div>
 </header>
 
@@ -4273,9 +4273,11 @@ const SHOP_PRICE = {'Air rune':5, 'Water rune':5, 'Earth rune':5, 'Fire rune':5,
    uses it for plain SKILL:THIEVING tasks on ironmen from 50. */
 const GP_PER_THIEVING_XP = 1.2;
 /* Sailing coins: the backend's cargo tasks (Sailing 17-34) pay a port coin bag on 4 tasks in 5, sized by the
-   task's XP (tiny 800-1,200 coins under 400 XP up to medium 2,400-3,600 for 1,000-2,499 XP; OSRS Wiki), about
-   1.6 coins per Sailing XP. Sea charting and Barracuda Trials pay none. */
-const GP_PER_SAILING_XP = 1.6, SAIL_GP_FROM = 17, SAIL_GP_TO = 34;
+   task's XP (tiny 800-1,200 coins under 400 XP up to medium 2,400-3,600 for 1,000-2,499 XP; OSRS Wiki). The
+   wiki's bag sizes come to about 1.6 coins per Sailing XP, but a bot account ended an Ardougne Easy list
+   (Sailing 17 to 26, planned 9,000 coins) with about 20,000 coins left over, so the bot's tasks pay about
+   4.5 coins per XP: 4 is used, a little under that. Sea charting and Barracuda Trials pay none. */
+const GP_PER_SAILING_XP = 4, SAIL_GP_FROM = 17, SAIL_GP_TO = 34;
 function sailingCoins(S, L){
   const from = Math.max(S.xp.SAILING, xpFor(SAIL_GP_FROM)), to = Math.min(xpFor(L), xpFor(SAIL_GP_TO));
   return to > from ? Math.round((to - from) * GP_PER_SAILING_XP) : 0;

@@ -201,7 +201,8 @@ Buttons sink slightly when pressed. The page makes no sounds.
   Ernest the Chicken needs food itself), so an ironman list opens X Marks the Spot, Pandemonium, Sailing to about 21,
   then the swordfish, about 5 eaten per quest that fights, so one
   batch covers an early list's fights; coins for it are earned before the gather). Sailing counts too: the backend's cargo tasks (Sailing
-  17 to 34) pay port coin bags, about 1.6 coins per Sailing XP (about 27,000 coins from 17 to 34); sea charting
+  17 to 34) pay port coin bags, about 4 coins per Sailing XP (about 68,000 coins from 17 to 34, measured from a bot account's
+  leftover coins); sea charting
   and Barracuda Trials pay none. Coin quests go first, then Sailing cargo tasks for the shortfall while stealing
   valuables isn't unlocked yet (Pandemonium first if Sailing isn't unlocked; below 17 the task charts the sea up to
   17 first, about 11 minutes), just enough before each quest that needs the coins; if the plan still needs a lot
