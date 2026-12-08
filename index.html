@@ -704,7 +704,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-08 09:01">v1.109</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-08 09:12">v1.110</span></h1></div></div>
   <div class="top-stats" id="topStats"></div>
 </header>
 
@@ -2713,6 +2713,17 @@ function createPlanner(start, o){
     unlockTried.add(k);
     return {unlock:[k], why:`Agility XP instead of training at Canifis rooftop: +${Math.round(g).toLocaleString()} Agility`};
   }
+  /* Ironman melee weapon: The Feud gives an adamant scimitar (the bot loots it), so it is done before any manual
+     Attack, Strength or Defence training at crabs, for the weapon, not its XP: its 30 Thieving and 35 Magic
+     are planned first if needed. Only once the scimitar can be wielded (30 Attack: the combat route's
+     Waterfall Quest gets there). Mains buy their weapons. */
+  function weaponStep(s){
+    if(o.mode !== 'iron' || !MELEE_TRAIN.has(s) || lvl(S, 'ATTACK') < 30) return null;
+    const k = WEAPON_QUEST;
+    if(S.done.has(k) || unlockTried.has(k) || excluded(k, true)) return null;
+    unlockTried.add(k);
+    return {unlock:[k], why:'Adamant scimitar from The Feud (the bot loots it) before combat training'};
+  }
   /* Quest XP before training (the user's rule): train a skill until a quest that gives XP in it opens up,
      do that quest and every other quest the account can do that gives that skill's XP, then train on. No
      time check: quest XP always comes first. "Can do": every other requirement already met (levels,
@@ -2756,7 +2767,7 @@ function createPlanner(start, o){
   }
   function skillChunk(s, T, why, forced, bgOk){
     const cur = lvl(S, s);
-    if(!forced){ const fr = farmRouteStep(s, cur, T) || questRouteStep(s, cur, T) || questXpStep(s, cur); if(fr) return fr; }
+    if(!forced){ const fr = weaponStep(s) || farmRouteStep(s, cur, T) || questRouteStep(s, cur, T) || questXpStep(s, cur); if(fr) return fr; }
     if(!forced){ const fr = farmRunsStep(s, cur, T, bgOk) || herbStep(s, cur, T) || shardStep(s, cur, T); if(fr) return fr; }
     /* A forced minigame method can't start below its entry level (e.g. Motherlode Mine at 30):
        train normally up to it first */
@@ -3233,6 +3244,37 @@ const IRON_COMBAT_ROUTE = [
   ['TREE_GNOME_VILLAGE', 'Attack XP'],
   ['FIGHT_ARENA', 'Attack to 40 and Thieving XP']];
 const ROUTE_WHY = 'Ironman combat route: ';
+/* Ironman melee weapon: The Feud's adamant scimitar (the bot loots it) comes before manual Attack, Strength
+   and Defence training (weaponStep); reordering (spreadTraining, the shuffle) keeps that training after it */
+const MELEE_TRAIN = new Set(['ATTACK', 'STRENGTH', 'DEFENCE']);
+const WEAPON_QUEST = 'QUEST:THE_FEUD';
+/* Training that comes before a quest giving XP (or a lamp) in the same skill, counted per pair: a reorder must
+   not add any (quest XP comes first, the training tops up to the level after it). Pairs already in a list
+   (training to a level a quest needs, the quest then giving XP in it: Sleeping Giants' 15 Smithing) stay. */
+function trainBeforeQuestXp(s){
+  const seen = {};
+  let n = 0;
+  s.rows.forEach(r => {
+    const p = r.p;
+    if(r.redundant) return;
+    if(levelTask(p) && p.skill){ seen[p.skill] = (seen[p.skill] || 0) + 1; return; }
+    if(p.entry && (p.kind === 'QUEST' || p.kind === 'DIARY' || p.kind === 'MILESTONE')){
+      Object.keys(p.entry.xp || {}).forEach(sk => { n += seen[sk] || 0; });
+      if(p.lampSkill && !(p.entry.xp || {})[p.lampSkill]) n += seen[p.lampSkill] || 0;
+    }
+  });
+  return n;
+}
+/* Ironman melee training rows (with the scimitar wieldable: 30 Attack) that come before The Feud in a list
+   that has it: what a reorder must not add */
+function weaponLate(s, o){
+  if(o.mode !== 'iron') return 0;
+  const fi = s.rows.findIndex(r => r.p.key === WEAPON_QUEST && !r.redundant);
+  if(fi < 0) return 0;
+  let n = 0;
+  for(let i = 0; i < fi; i++){ const p = s.rows[i].p; if(p.kind === 'SKILL' && MELEE_TRAIN.has(p.skill) && lvl(s.states[i], 'ATTACK') >= 30) n++; }
+  return n;
+}
 const QUEST_ROUTES = {
   FISHING:{top:24, steps:[['SEA_SLUG', 'Sea Slug skips the early Fishing grind (30 Firemaking, then 7,175 Fishing XP)']]},
   SLAYER:{top:20, steps:[
@@ -3538,6 +3580,8 @@ function spreadTraining(list, start, o, recent, noBal, sail = 2){
     if(Object.values(streams).reduce((a, q) => a + q.length, 0) < 3) return false;
     const pend = pendingSkills();
     if(Object.keys(e.xp || {}).some(s => pend.has(s))) return false;
+    /* The Feud is not held back while an ironman's melee training (which waits for its scimitar) is to come */
+    if(it.p.key === WEAPON_QUEST && o.mode === 'iron' && [...MELEE_TRAIN].some(s => pend.has(s))) return false;
     /* a quest that unlocks a training method still to be used (an ironman's Herblore) is not held back */
     if([...pend].some(s => (METHODS[s] || []).some(m => m.pre.includes(it.p.key)))) return false;
     /* nothing after it may need it, or the XP it gives (Roving Elves' Strength for Holy Grail) */
@@ -3573,12 +3617,16 @@ function spreadTraining(list, start, o, recent, noBal, sail = 2){
     /* a repeating task or minigame waits for what it needs (compost runs after Bone Voyage) */
     if(it.p.kind === 'ACTIVITY' && it.p.entry && missingReqs(it.p.entry, S, o).some(m => !m.rec)) return false;
     if(lvl(S, it.p.skill) >= it.p.level) return true;
+    /* ironman melee training planned after The Feud (its adamant scimitar) stays after it */
+    if(o.mode === 'iron' && MELEE_TRAIN.has(it.p.skill) && it.p.kind === 'SKILL' && base.states[it.i].done.has(WEAPON_QUEST) && !S.done.has(WEAPON_QUEST)) return false;
     /* Wintertodt planned after 50 Woodcutting (magic log rolls) stays after it */
     if(it.p.methodId === 'WT' && lvl(base.states[it.i], 'WOODCUTTING') >= 50 && lvl(S, 'WOODCUTTING') < 50) return false;
     if(it.p.methodId){ const m = METHOD_BY_ID[it.p.methodId]; if(m && lvl(S, it.p.skill) < m.from) return false; }
     const m = taskMinutes(S, it.p, o);
     return isFinite(m) && m <= (loose ? it.mins * 1.15 + 5 : it.mins * 1.05 + 1);
   };
+  /* an ironman's melee training never jumps ahead of The Feud (its adamant scimitar) */
+  const waitsForWeapon = (h, m) => o.mode === 'iron' && m.p.key === WEAPON_QUEST && h.p.kind === 'SKILL' && MELEE_TRAIN.has(h.p.skill);
   /* a chunk may jump ahead of the not-yet-placed tasks before its barrier only if none of them feed its skill */
   /* loose: quests that give only a little XP in the skill (under a tenth of the chunk: A Shell of a Friend's
      2,500 Construction) don't hold it back */
@@ -3591,6 +3639,7 @@ function spreadTraining(list, start, o, recent, noBal, sail = 2){
       if(!e || main[k].used) continue;
       if(main[k].p.kind === 'STARTER' || main[k].p.lampSkill === it.p.skill) return false;
       if(main[k].used) continue;
+      if(waitsForWeapon(it, main[k])) return false;
       if(e.xp && e.xp[it.p.skill] && (fed += e.xp[it.p.skill]) > room) return false;
       /* farm runs earn by list time from when they start: training (Wintertodt while the runs catch up)
          stays after them */
@@ -3621,7 +3670,10 @@ function spreadTraining(list, start, o, recent, noBal, sail = 2){
     for(let k = placed; k < h.barrier; k++){
       const e = main[k].p.entry;
       if(!e || main[k].used) continue;
-      if(main[k].p.kind === 'STARTER') return false;
+      if(main[k].p.kind === 'STARTER' || waitsForWeapon(h, main[k])) return false;
+      /* never ahead of a quest that gives XP (or a lamp) in the skill: quest XP comes first and the training
+         after it tops up to the level, not the other way round (that XP would only overshoot the goal) */
+      if((e.xp && e.xp[h.p.skill]) || main[k].p.lampSkill === h.p.skill) return false;
       /* farm runs earn by list time from when they start: Farming and Wintertodt wait for them */
       if(BG_RATES[main[k].p.key] && !(S.bg && S.bg[main[k].p.key]) && (h.p.skill === 'FARMING' || h.p.methodId === 'WT')) return false;
       if((METHODS[h.p.skill] || []).some(m => m.pre.includes(e.key))) return false;
@@ -7175,6 +7227,34 @@ function emitOpener(P, starter = false, route = false){
 }
 /* index of the last opener task (everything up to it is the opener), or -1 */
 function openerEnd(list){ for(let i = list.length - 1; i >= 0; i--) if(list[i].hc) return i; return -1; }
+/* Goal levels come after questing: quests are the XP boost toward a goal, never the other way round. Each
+   goal-level training task (yours, "Goal: ..." or "Your goal: ...") that comes before a quest giving XP (or a
+   lamp) in its skill moves to just after the last such quest, so the training only tops up what the quests
+   leave. Kept only when nothing becomes unmet (a later task that needs the level keeps it in front); when the
+   quests reach the level on their own, the training task goes. */
+function goalsAfterQuestXp(list, start, o){
+  const isGoal = t => /^(Goal|Your goal)/.test(t.why || '');
+  const feeds = (p, sk) => !!(p.entry && /^(QUEST|DIARY|MILESTONE)$/.test(p.kind) && ((p.entry.xp || {})[sk] || p.lampSkill === sk));
+  for(let pass = 0; pass < 40; pass++){
+    const s = simulate(list, start, o);
+    let moved = false;
+    for(let i = 0; i < list.length && !moved; i++){
+      const p = s.rows[i].p;
+      if(!isGoal(list[i]) || !levelTask(p) || !p.skill || s.rows[i].redundant) continue;
+      let j = -1;
+      for(let k = i + 1; k < list.length; k++) if(!s.rows[k].redundant && feeds(s.rows[k].p, p.skill)) j = k;
+      if(j < 0) continue;
+      const next = list.slice(0, i).concat(list.slice(i + 1, j + 1), [list[i]], list.slice(j + 1));
+      const s2 = simulate(next, start, o);
+      if(s2.issues > s.issues) continue;
+      /* the quests got there on their own: the training is dropped */
+      list = s2.rows[j].redundant && !s.rows[i].redundant ? next.filter((t, k) => k !== j) : next;
+      moved = true;
+    }
+    if(!moved) break;
+  }
+  return list;
+}
 function spread(list, start, recent){
   list = assignLamps(list, start, opts());
   if(settings.spread){
@@ -7186,6 +7266,7 @@ function spread(list, start, recent){
       list = head.concat(spreadTraining(list.slice(h + 1), mid, opts(), []));
     } else list = spreadTraining(list, start, opts(), recent);
   }
+  list = goalsAfterQuestXp(list, start, opts());
   list = finishPlan(list, start, opts(), settings.acquire);
   /* ironmen: the memoirs pages go in as the book runs down (weaveMemoir), timed on the finished list
      (gathers and coin tasks included); its gathers and coin tasks are then made again, which moves
@@ -8634,7 +8715,9 @@ function reorderRandomly(list, {from = 0, to = list.length, frac = 0.1, ms = 250
     });
     return n;
   };
-  const measure = l => { const s = simulate(l, start, o); return {issues:s.issues, red:s.rows.filter(r => r.redundant).length, total:s.total, b2b:b2b(s), late:canLate(s)}; };
+  /* ...an ironman's melee training stays after The Feud (its adamant scimitar), and training never moves
+     ahead of a quest that gives XP in its skill */
+  const measure = l => { const s = simulate(l, start, o); return {issues:s.issues, red:s.rows.filter(r => r.redundant).length, total:s.total, b2b:b2b(s), late:canLate(s) + weaponLate(s, o) + trainBeforeQuestXp(s)}; };
   const m0 = measure(list);
   /* blocks: each task with the gather tasks right before it; only the from..to range can move */
   const head = list.slice(0, from), tail = list.slice(to), mid = list.slice(from, to);

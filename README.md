@@ -77,6 +77,16 @@ Buttons sink slightly when pressed. The page makes no sounds.
 - **Ironman combat route**: instead of training early combat on crabs, fresh ironmen do X Marks the Spot,
   Client of Kourend, Witch's House, Waterfall Quest, Tree Gnome Village and Fight Arena in that order
   (9 Magic, 30 Strength, 40 Attack) whenever the plan needs combat stats, and otherwise when it is no slower.
+- **Adamant scimitar before combat training**: The Feud gives an adamant scimitar (the bot loots it), so on an
+  ironman it is done before any Attack, Strength or Defence training at crabs, for the weapon rather than its
+  XP: its 30 Thieving and 35 Magic are planned first if needed. Only once the scimitar can be wielded (30
+  Attack, which the combat route reaches). Spreading the training and Shuffle never move melee training ahead
+  of it. Mains buy their weapons, so nothing changes there.
+- **Goal levels after questing**: quests are the XP boost toward a goal level, never the other way round. A
+  goal-level training task ("Goal: ..." or "Your goal: ...") goes after every quest in the list that gives XP (or
+  a lamp) in its skill, so the training only tops up what the quests leave (and goes if the quests get there on
+  their own), unless a later task needs the level sooner. Spreading the training never moves training ahead of
+  a quest that gives XP in its skill, and Shuffle never adds such a case.
 - **Slayer trains combat**: a Slayer task gives combat XP as well, like the backend's Slayer task does: about
   4 XP per Slayer XP in the style used (2 for Magic) and 1.33 Hitpoints XP (Slayer XP is the monsters'
   Hitpoints, so one Slayer XP is about one damage). Planner settings has the plugin's Slayer skiller settings

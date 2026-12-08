@@ -1239,6 +1239,34 @@ function emitOpener(P, starter = false, route = false){
 }
 /* index of the last opener task (everything up to it is the opener), or -1 */
 function openerEnd(list){ for(let i = list.length - 1; i >= 0; i--) if(list[i].hc) return i; return -1; }
+/* Goal levels come after questing: quests are the XP boost toward a goal, never the other way round. Each
+   goal-level training task (yours, "Goal: ..." or "Your goal: ...") that comes before a quest giving XP (or a
+   lamp) in its skill moves to just after the last such quest, so the training only tops up what the quests
+   leave. Kept only when nothing becomes unmet (a later task that needs the level keeps it in front); when the
+   quests reach the level on their own, the training task goes. */
+function goalsAfterQuestXp(list, start, o){
+  const isGoal = t => /^(Goal|Your goal)/.test(t.why || '');
+  const feeds = (p, sk) => !!(p.entry && /^(QUEST|DIARY|MILESTONE)$/.test(p.kind) && ((p.entry.xp || {})[sk] || p.lampSkill === sk));
+  for(let pass = 0; pass < 40; pass++){
+    const s = simulate(list, start, o);
+    let moved = false;
+    for(let i = 0; i < list.length && !moved; i++){
+      const p = s.rows[i].p;
+      if(!isGoal(list[i]) || !levelTask(p) || !p.skill || s.rows[i].redundant) continue;
+      let j = -1;
+      for(let k = i + 1; k < list.length; k++) if(!s.rows[k].redundant && feeds(s.rows[k].p, p.skill)) j = k;
+      if(j < 0) continue;
+      const next = list.slice(0, i).concat(list.slice(i + 1, j + 1), [list[i]], list.slice(j + 1));
+      const s2 = simulate(next, start, o);
+      if(s2.issues > s.issues) continue;
+      /* the quests got there on their own: the training is dropped */
+      list = s2.rows[j].redundant && !s.rows[i].redundant ? next.filter((t, k) => k !== j) : next;
+      moved = true;
+    }
+    if(!moved) break;
+  }
+  return list;
+}
 function spread(list, start, recent){
   list = assignLamps(list, start, opts());
   if(settings.spread){
@@ -1250,6 +1278,7 @@ function spread(list, start, recent){
       list = head.concat(spreadTraining(list.slice(h + 1), mid, opts(), []));
     } else list = spreadTraining(list, start, opts(), recent);
   }
+  list = goalsAfterQuestXp(list, start, opts());
   list = finishPlan(list, start, opts(), settings.acquire);
   /* ironmen: the memoirs pages go in as the book runs down (weaveMemoir), timed on the finished list
      (gathers and coin tasks included); its gathers and coin tasks are then made again, which moves
@@ -2698,7 +2727,9 @@ function reorderRandomly(list, {from = 0, to = list.length, frac = 0.1, ms = 250
     });
     return n;
   };
-  const measure = l => { const s = simulate(l, start, o); return {issues:s.issues, red:s.rows.filter(r => r.redundant).length, total:s.total, b2b:b2b(s), late:canLate(s)}; };
+  /* ...an ironman's melee training stays after The Feud (its adamant scimitar), and training never moves
+     ahead of a quest that gives XP in its skill */
+  const measure = l => { const s = simulate(l, start, o); return {issues:s.issues, red:s.rows.filter(r => r.redundant).length, total:s.total, b2b:b2b(s), late:canLate(s) + weaponLate(s, o) + trainBeforeQuestXp(s)}; };
   const m0 = measure(list);
   /* blocks: each task with the gather tasks right before it; only the from..to range can move */
   const head = list.slice(0, from), tail = list.slice(to), mid = list.slice(from, to);
