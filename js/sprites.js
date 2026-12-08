@@ -123,5 +123,5 @@ const ITEM_SPRITES = {
   "Willow longbow (u)":"Willow_longbow_(u)", "Maple shortbow (u)":"Maple_shortbow_(u)", "Maple longbow (u)":"Maple_longbow_(u)",
   "Yew shortbow (u)":"Yew_shortbow_(u)", "Yew longbow (u)":"Yew_longbow_(u)", "Magic shortbow (u)":"Magic_shortbow_(u)",
   "Magic longbow (u)":"Magic_longbow_(u)", "Shrimps":"Shrimps", "Cooked trout":"Trout", "Salmon":"Salmon",
-  "Raw shrimps":"Raw_shrimps", "Raw herring":"Raw_herring", "Tuna":"Tuna", "Bass":"Bass", "Swordfish":"Swordfish"
+  "Raw shrimps":"Raw_shrimps", "Raw herring":"Raw_herring", "Tuna":"Tuna", "Bass":"Bass", "Swordfish":"Swordfish", "Lobster":"Lobster"
 };

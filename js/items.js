@@ -263,16 +263,45 @@ function valuablesShards(S, target){
   S.items['blessed bone shards'] = (S.items['blessed bone shards'] || 0) + n;
   return n;
 }
-/* Food for combat quests: the bot eats swordfish, bought cooked at the Shrimp and Parrot in Brimhaven
-   (104 coins each, only 2 in stock, so buying many means hopping worlds and paying a little more: about 105).
-   25 to 30 swordfish comfortably cover an early list's fights (Witch's House, Tree Gnome Village, Fight
-   Arena, The Grand Tree...): a batch of 30 (about 3,150 coins) is bought when the bank runs low, and each
-   quest that fights eats about 5 of it. The coins come from coin quests, then Sailing port (cargo) tasks,
-   then stealing valuables if the plan needs a lot (earnCoins). */
-const FOOD_PER_FIGHT = 5, FOOD_BATCH = 30, FOOD_PRICE = 105;
+/* Food for combat quests: swordfish and lobsters, bought cooked from Alfonse the Waiter at the Shrimp and
+   Parrot in Brimhaven (OSRS Wiki: swordfish 104 coins, 2 in stock; lobsters 91 coins, 3 in stock). Swordfish
+   alone meant hopping a world for every 2, so both are bought in the shop's own ratio, 2 swordfish to 3
+   lobsters: 5 food a world, about 97 coins each with the price rising as the stock goes down. 25 to 30
+   comfortably cover an early list's fights (Witch's House, Tree Gnome Village, Fight Arena, The Grand
+   Tree...): a batch of 30 (about 2,900 coins) is bought when the bank runs low, and each quest that fights
+   eats about 5 of it. The coins come from coin quests, then Sailing port (cargo) tasks, then stealing
+   valuables if the plan needs a lot (earnCoins). */
+const FOOD_PER_FIGHT = 5, FOOD_BATCH = 30, FOOD_PRICE = 97;
+const FOOD_SHOP = [['Swordfish', 2], ['Lobster', 3]];   /* [item, stock a world] */
+const FOOD_IDS = new Set(FOOD_SHOP.map(([n]) => n.toLowerCase()));
+const FOOD_TEXT = 'swordfish and lobsters';
+/* banked food (swordfish and lobsters together) */
+const foodHave = items => FOOD_SHOP.reduce((a, [n]) => a + ((items || {})[n.toLowerCase()] || 0), 0);
+/* one gather for n food, split like the shop's stock (2 swordfish to 3 lobsters), each part's min just
+   above what is banked so it fires now */
+function foodRaw(items, n){
+  const per = FOOD_SHOP.reduce((a, [, k]) => a + k, 0);
+  let left = n;
+  const parts = FOOD_SHOP.map(([nm, k], i) => {
+    const q = i === FOOD_SHOP.length - 1 ? left : Math.round(n * k / per);
+    left -= q;
+    const h = Math.floor((items || {})[nm.toLowerCase()] || 0);
+    return q > 0 ? `${nm},${h + 1}-${h + q}` : null;
+  }).filter(Boolean);
+  return 'ACQUIRE:' + parts.join('&');
+}
+/* eating n food: lobsters first, then swordfish */
+function eatFood(S, n){
+  if(!S.items) return;
+  for(const [nm] of FOOD_SHOP.slice().reverse()){
+    const id = nm.toLowerCase(), k = Math.min(S.items[id] || 0, n);
+    if(k > 0){ S.items[id] -= k; n -= k; }
+    if(n <= 0) return;
+  }
+}
 const COMBAT_REQ = new Set(['ATTACK', 'STRENGTH', 'DEFENCE', 'RANGED', 'HITPOINTS', 'CB', 'ATTSTR']);
 /* quests with a fight that their requirements don't show, or that the bot won't start without food (Ernest
-   the Chicken and Client of Kourend: the bot takes swordfish, so the first batch of food is bought right at
+   the Chicken and Client of Kourend: the bot takes food, so the first batch of it is bought right at
    the start of an ironman list, after Pandemonium and Sailing port tasks pay for it) */
 const FIGHT_QUESTS = new Set(['ERNEST_THE_CHICKEN', 'CLIENT_OF_KOUREND', 'WITCHS_HOUSE', 'DEMON_SLAYER', 'VAMPYRE_SLAYER', 'DRAGON_SLAYER_I', 'MONKEY_MADNESS_I', 'MONKEY_MADNESS_II',
   'THE_GRAND_TREE', 'LOST_CITY', 'MERLINS_CRYSTAL', 'HOLY_GRAIL', 'HEROES_QUEST', 'FAMILY_CREST', 'DESERT_TREASURE_I', 'HORROR_FROM_THE_DEEP',
@@ -288,8 +317,8 @@ function fightsIn(e){
   return [e.req, e.rec, e.ireq, e.irec].some(r => Object.keys(r || {}).some(k => COMBAT_REQ.has(k)));
 }
 const foodCost = e => fightsIn(e) ? FOOD_PER_FIGHT * FOOD_PRICE : 0;
-/* Combat training at crabs (Attack, Strength, Defence, Ranged) eats swordfish too: about 70 an hour (the
-   user's safe figure for the bot, 2026-12), about 7,350 coins an hour of training. The hours come from the
+/* Combat training at crabs (Attack, Strength, Defence, Ranged) eats food too: about 70 an hour (the
+   user's safe figure for the bot, 2026-12), about 6,800 coins an hour of training. The hours come from the
    crab rates, so Attack 30 to 40 (about an hour) eats about 70. */
 const COMBAT_FOOD_PER_HOUR = 70;
 function combatHours(skill, xp0, xp1){
@@ -465,8 +494,8 @@ const ACQUIRE_ITEMS = (() => {
      Emporium, Port Piscarilius) has shrimps, tuna, bass and swordfish but no trout or salmon (Death
      Plateau's cooked trout stopped it): those two are left to the quest (NOT_BUYABLE) */
   add('Shrimps', 'COO:1'); add('Tuna', 'COO:30'); add('Bass', 'COO:43');
-  /* swordfish (food for fights): bought cooked at the Shrimp and Parrot in Brimhaven, any Cooking level */
-  add('Swordfish');
+  /* swordfish and lobsters (food for fights): bought cooked at the Shrimp and Parrot in Brimhaven, any Cooking level */
+  add('Swordfish|Lobster');   /* and lobsters (food too), from the same shop */
   add('Raw shrimps|Raw herring');   /* Frankie's Fishing Emporium (raw cod, sardine and others are listed with the shop items) */
   return m;
 })();
@@ -592,6 +621,7 @@ const UNSTRUNG_WHY = 'Fletching (unstrung bows): ';
    1,750 items blown an hour */
 function acquireMinutes(S, raw){
   let t = 0;
+  const food = {};
   raw.slice(8).split('&').forEach(part => {
     const m = part.match(/^(.*),\s*(\d+)\s*(?:-\s*(\d+))?$/);
     if(!m) return;
@@ -605,9 +635,11 @@ function acquireMinutes(S, raw){
     /* chopping the logs and fletching them: about 4,000 arrow shafts or 250 unstrung bows an hour */
     else if(id === 'arrow shaft') t += (max - have) / 4000 * 60;
     else if(FLETCH_BOW_IDS.has(id)) t += (max - have) / 250 * 60;
-    /* swordfish: the trip to Brimhaven, then 2 a world (hopping) */
-    else if(id === 'swordfish') t += 5 + (max - have) / 4;
+    else if(FOOD_IDS.has(id)) food[id] = max - have;
   });
+  /* food: the trip to Brimhaven, then a world hop (about 30 seconds) for each 2 swordfish and 3 lobsters */
+  const hops = Math.max(0, ...FOOD_SHOP.map(([nm, k]) => (food[nm.toLowerCase()] || 0) / k));
+  if(Object.keys(food).length) t += 5 + hops / 2;
   return t;
 }
 /* Motherlode Mine: every pay-dirt becomes one ore, rolled by Mining level from the best ore down
@@ -669,8 +701,8 @@ function consumeQuestItems(S, entry){
     const id = acquireName(it.name).toLowerCase();
     if(S.items[id]) S.items[id] = Math.max(0, S.items[id] - it.qty);
   }
-  /* a quest that fights eats banked swordfish */
-  if(S.items.swordfish && fightsIn(entry)) S.items.swordfish = Math.max(0, S.items.swordfish - FOOD_PER_FIGHT);
+  /* a quest that fights eats banked food */
+  if(foodHave(S.items) && fightsIn(entry)) eatFood(S, FOOD_PER_FIGHT);
 }
 /* Training a skill that uses supplies uses up banked ones: gain / XP-each of them. Items worth the
    same XP each are used together (herb + secondary + vial); otherwise the best go first (willow logs
@@ -689,9 +721,8 @@ function consumesMap(){
 function consumesItem(skill, id){ const m = consumesMap()[skill]; return !!(m && m[id]); }
 function consumeTraining(S, skill, gain){
   if(!S.items || !(gain > 0)) return;
-  /* combat training eats banked swordfish (COMBAT_FOOD_PER_HOUR) */
-  if(COMBAT_TRAIN.has(skill) && S.items.swordfish > 0)
-    S.items.swordfish = Math.max(0, S.items.swordfish - combatFoodFor(skill, S.xp[skill], S.xp[skill] + gain));
+  /* combat training eats banked food (COMBAT_FOOD_PER_HOUR) */
+  if(COMBAT_TRAIN.has(skill) && foodHave(S.items) > 0) eatFood(S, combatFoodFor(skill, S.xp[skill], S.xp[skill] + gain));
   /* ironman Prayer uses up the banked blessed bone shards first (5 XP each): before, the shards were never
      used up, so 68,000 shards (about Prayer 59) looked like enough for :SHARDS tasks all the way to 85 */
   if(skill === 'PRAYER' && S.items['blessed bone shards'] > 0){
@@ -1018,16 +1049,15 @@ function addAcquires(list, start, o){
     busy.add(p.key);
     const cost = (QUEST_ITEMS[p.entry.id] || []).filter(it => it.name === 'Coins').reduce((a, it) => a + it.qty, 0)
       + (QUEST_ITEMS[p.entry.id] || []).filter(it => SHOP_PRICE[it.name] && !canAcquire(it.name, S)).reduce((a, it) => a + SHOP_PRICE[it.name] * it.qty, 0);
-    /* swordfish: a batch of 30 bought before a fight the bank's swordfish won't cover (coins earned
-       first: coin quests, Sailing port tasks...) */
+    /* food: a batch of 30 swordfish and lobsters bought before a fight the bank's food won't cover (coins
+       earned first: coin quests, Sailing port tasks...) */
     const held = COINS_HELD[p.entry.id] || 0;
     if(held > coins) earnCoins(held, `${p.entry.name} (the bot wants ${held.toLocaleString()} coins banked)`);
-    const fishHave = Math.floor(stock('Swordfish'));
-    if(fightsIn(p.entry) && fishHave < FOOD_PER_FIGHT){
+    if(fightsIn(p.entry) && Math.floor(foodHave(S.items)) < FOOD_PER_FIGHT){
       const food = FOOD_BATCH * FOOD_PRICE;
-      if(food > coins) earnCoins(food, `swordfish for ${p.entry.name} (${FOOD_BATCH}, about ${food.toLocaleString()} coins)`);
-      pushGather(`ACQUIRE:Swordfish,${fishHave + 1}-${fishHave + FOOD_BATCH}`,
-        `${ACQUIRE_WHY}${p.entry.name}: food, ${FOOD_BATCH} swordfish bought cooked at the Shrimp and Parrot (Brimhaven, about ${food.toLocaleString()} coins; about ${FOOD_PER_FIGHT} eaten a fight)`);
+      if(food > coins) earnCoins(food, `${FOOD_TEXT} for ${p.entry.name} (${FOOD_BATCH}, about ${food.toLocaleString()} coins)`);
+      pushGather(foodRaw(S.items, FOOD_BATCH),
+        `${ACQUIRE_WHY}${p.entry.name}: food, ${FOOD_BATCH} ${FOOD_TEXT} bought cooked at the Shrimp and Parrot (Brimhaven, 2 swordfish and 3 lobsters a world, about ${food.toLocaleString()} coins; about ${FOOD_PER_FIGHT} eaten a fight)`);
       coins -= food;
     }
     questGather(p);
@@ -1061,7 +1091,7 @@ function addAcquires(list, start, o){
       if(S.done.has(key) || busy.has(key) || o.defPure && pureBlocked(key, S)) continue;
       const cost = (QUEST_ITEMS[id] || []).filter(it => it.name === 'Coins').reduce((a, it) => a + it.qty, 0);
       /* a coin quest that needs food comes only once the food can be paid for (Ernest the Chicken) */
-      if(fightsIn(DB[key]) && Math.floor(stock('Swordfish')) < FOOD_PER_FIGHT && coins < FOOD_BATCH * FOOD_PRICE) continue;
+      if(fightsIn(DB[key]) && Math.floor(foodHave(S.items)) < FOOD_PER_FIGHT && coins < FOOD_BATCH * FOOD_PRICE) continue;
       /* coins it wants banked first (Sheep Herder's 1,250): Sailing port tasks make them before stealing
          valuables is unlocked */
       const held = Math.max(cost, COINS_HELD[id] || 0);
@@ -1322,7 +1352,7 @@ function addAcquires(list, start, o){
     const m = raw.match(/^ACQUIRE:([^,&]+),(\d+)-(\d+)$/i);
     if(!m) return false;
     const id = m[1].trim().toLowerCase();
-    if(id === 'swordfish') return false;   /* food batches: bought when the last one runs low, never merged */
+    if(FOOD_IDS.has(id)) return false;   /* food batches: bought when the last one runs low, never merged */
     const wiki = Object.keys(SHOP_PRICE).find(k => acquireName(k).toLowerCase() === id);
     const tool = [...TOOL_ITEMS].some(k => acquireName(k).toLowerCase() === id);
     const have = +m[2] - 1, add = +m[3] - have;
@@ -1418,7 +1448,7 @@ function addAcquires(list, start, o){
         continue;
       }
       const id = m[1].trim().toLowerCase();
-      if(id === 'swordfish') continue;   /* food batches stay apart */
+      if(FOOD_IDS.has(id)) continue;   /* food batches stay apart */
       const e = first.get(id);
       if(e === undefined || (/^raw /.test(id) && out.slice(e + 1, i).some(x => /^SKILL:COOKING:\d+:BANK/i.test(x.raw)))){ first.set(id, i); continue; }
       const tool = [...TOOL_ITEMS].some(k => acquireName(k).toLowerCase() === id);
@@ -1482,12 +1512,12 @@ function addAcquires(list, start, o){
     if(lvl(S, 'CRAFTING') < to) raise(S, 'CRAFTING', to);
   }
   /* coins a training task's bought supplies cost (planks for Mahogany Homes, molten glass) */
-  /* swordfish to buy for combat training: what it eats, plus a batch for the fights after it (one trip, one
+  /* food (swordfish and lobsters) to buy for combat training: what it eats, plus a batch for the fights after it (one trip, one
      Sailing chunk, instead of a second one at the next quest), less what the bank has; none while the bank
      covers the training and a fight after it */
   function combatFoodBuy(S0, p){
     if(o.mode !== 'iron' || p.kind !== 'SKILL' || p.mod || !COMBAT_TRAIN.has(p.skill) || !p.level || lvl(S0, p.skill) >= p.level) return 0;
-    const need = combatFoodFor(p.skill, S0.xp[p.skill], xpFor(p.level)), have = Math.floor(((S0.items || {}).swordfish) || 0);
+    const need = combatFoodFor(p.skill, S0.xp[p.skill], xpFor(p.level)), have = Math.floor(foodHave(S0.items));
     return need && have < need + FOOD_PER_FIGHT ? need + FOOD_BATCH - have : 0;
   }
   function supplyCoins(S0, p){
@@ -1508,13 +1538,12 @@ function addAcquires(list, start, o){
     const c = supplyCoins(S, p);
     if(!c) return;
     const fish = combatFoodBuy(S, p);
-    if(c > coins) earnCoins(c, fish ? `swordfish for ${SKILL_LABEL(p.skill)} ${p.level} training (${fish}, about ${c.toLocaleString()} coins)` : `${SKILL_LABEL(p.skill)} ${p.level} supplies`);
+    if(c > coins) earnCoins(c, fish ? `${FOOD_TEXT} for ${SKILL_LABEL(p.skill)} ${p.level} training (${fish}, about ${c.toLocaleString()} coins)` : `${SKILL_LABEL(p.skill)} ${p.level} supplies`);
     coins -= c;
-    /* combat training: the swordfish it eats, bought after the coins are made */
+    /* combat training: the food it eats, bought after the coins are made */
     if(fish){
-      const have = Math.floor(stock('Swordfish'));
-      pushGather(`ACQUIRE:Swordfish,${have + 1}-${have + fish}`,
-        `${ACQUIRE_WHY}${SKILL_LABEL(p.skill)} ${p.level}: food, ${fish} swordfish bought cooked at the Shrimp and Parrot (Brimhaven, about ${c.toLocaleString()} coins; about ${COMBAT_FOOD_PER_HOUR} eaten an hour of combat training, ${FOOD_BATCH} left for the fights after it)`);
+      pushGather(foodRaw(S.items, fish),
+        `${ACQUIRE_WHY}${SKILL_LABEL(p.skill)} ${p.level}: food, ${fish} ${FOOD_TEXT} bought cooked at the Shrimp and Parrot (Brimhaven, about ${c.toLocaleString()} coins; about ${COMBAT_FOOD_PER_HOUR} eaten an hour of combat training, ${FOOD_BATCH} left for the fights after it)`);
     }
   }
   /* SKILL:COOKING:<level>:BANK cooks every raw food in the bank, raw quest food included (its ACQUIRE would
