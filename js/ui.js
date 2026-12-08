@@ -1489,9 +1489,14 @@ function planAndInsertNow({targets = [], skills = [], acts = [], label, at = nul
   /* ironman gathers and coin tasks made again over the whole list: a plan put in the middle of a list
      otherwise kept its own gathers (a second Feather gather, runes gathered after the quest that used them)
      and its own coin quests (Ernest the Chicken twice) */
+  /* ...unless that leaves something unmet: a gather's own XP can be what meets a requirement (an ironman's
+     molten glass gather, made at the furnace, took Crafting to The Golem's 20 and its Crafting 20 training was
+     dropped as no longer needed; made again, the glass went after The Golem). The missing level is planned
+     again just above the task (repairLevels); if that can't be done, the list keeps the gathers it had. */
   if(settings.autofill && settings.mode === 'iron' && settings.acquire){
     const S0 = startState(), o = opts();
-    tasks = dropRedundant(addAcquires(tasks, S0, o), S0, o);
+    const rebuilt = repairLevels(dropRedundant(addAcquires(tasks, S0, o), S0, o), S0, o, simulate(tasks, S0, o).issues);
+    if(rebuilt) tasks = rebuilt;
   }
   { const ns = new Set(newTasks); pos = Math.max(0, tasks.findIndex(t => ns.has(t))); }
   /* every generated list is also shuffled a little (safe moves only), so the same build never comes out
@@ -1694,6 +1699,23 @@ function onLibClick(id){
   planAndInsert({targets:[{key:e.key, why:`Goal: ${e.name}`}], label:e.name});
 }
 
+/* A list with more unmet tasks than `base` (gathers made again): each task short only on skill levels gets
+   them planned just above it (as Fix here does), its gathers then made again. Returns the list once it is back
+   to `base` or fewer unmet tasks, or null. */
+function repairLevels(list, S0, o, base){
+  for(let g = 0; g < 6; g++){
+    const s = simulate(list, S0, o);
+    if(s.issues <= base) return list;
+    const i = s.rows.findIndex(r => r.issues.length && r.issues.every(m => m.t === 'skill'));
+    if(i < 0) return null;
+    const r = s.rows[i], name = r.p.entry ? r.p.entry.name : titleText(r.p);
+    const P = createPlanner(s.states[i], opts({variety:0}));
+    r.issues.forEach(m => P.addSkill(m.skill, m.need, `${name} needs ${m.need} ${SKILL_LABEL(m.skill)}`));
+    if(!P.out.length) return null;
+    list = addAcquires(list.slice(0, i).concat(P.out, list.slice(i)), S0, o);
+  }
+  return simulate(list, S0, o).issues <= base ? list : null;
+}
 /* Plan whatever a blocked task is missing, directly above it, from the account state at that position */
 function fixRow(i){
   const t = tasks[i], p = sim.rows[i].p, S = sim.states[i];

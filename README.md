@@ -187,7 +187,11 @@ Buttons sink slightly when pressed. The page makes no sounds.
   added to that earlier gather's amount, never a second ACQUIRE task for the same item (training in between
   uses only what its levels need, so the extra stays banked; a tool is gathered once). The one exception is
   raw food after a bank cook, which would cook it. An item that is one of several in a gather (seeds for the
-  birdhouse runs) counts as gathered there too. No quest, diary or milestone appears twice either. Training
+  birdhouse runs) counts as gathered there too. Adding goals to a list makes its gathers again over the whole
+  list; a gather's own XP can be what meets a requirement (molten glass made at the furnace took Crafting to The
+  Golem's 20), so when the new gathers leave a task short on a level, that level is planned again just above it
+  (as Fix here does), and if that can't be done the list keeps the gathers it had. No quest, diary or milestone
+  appears twice either. Training
   that nothing needs any more by the time it comes (Hunter levels the birdhouse runs already passed, Woodcutting
   covered by logs chopped for Vale Totems) is left out, except each skill's last task (the goal), the first
   task of each minigame and every cook of banked food. A plan put in the middle of a list gets the whole
