@@ -706,7 +706,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-08 12:31">v1.115</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-08 12:44">v1.116</span></h1></div></div>
   <div class="top-stats" id="topStats"></div>
 </header>
 
@@ -5584,7 +5584,7 @@ function addAcquires(list, start, o){
     out[neg] = Object.assign({}, t0, {why:`${(t0.why || '').replace(GP_SHORT_RE, '')} (about ${most.toLocaleString()} coins short by here: too little to unlock stealing valuables for, so the bot needs them from elsewhere)`});
   }
   /* logs for Vale Totems chopped where their Woodcutting XP counts */
-  return logsAsWoodcutting(out, start, o);
+  return bankAfterSailing(logsAsWoodcutting(out, start, o), start, o);
 
   /* Last pass, whatever added the tasks: no quest, diary or milestone twice (the earliest stays), and one
      single-item ACQUIRE per item (later ones added to the earliest's amount; a repeated tool dropped; raw
@@ -5844,6 +5844,32 @@ function rogueOutfitEarly(list, start, o){
    training, and Woodcutting tasks it covers drop out (dropRedundant). Run at the end of addAcquires, so it
    holds whenever the gathers are made again. A move is kept only when it leaves fewer tasks unmet, or as
    many and a quicker list, and nothing in between uses those logs first. */
+/* The bot ends a Sailing task with a full inventory, and an ACQUIRE task right after doesn't bank first: it
+   can run out of room (bought swordfish) and crash. A quest or skill task starts with an inventory clean-up, so
+   one always goes between Sailing and a gather: the Sailing (with the coin tasks and gathers that lead up to
+   it: Pandemonium, its hammer and saw) moves up to just before the quest or skill task ahead of it, after that
+   task's own gathers. Run at the end of addAcquires, so every rebuild (a new goal, Shuffle, Optimize) comes
+   out the same; a move is kept only when it leaves no more tasks unmet and the list about as quick. */
+function bankAfterSailing(list, start, o){
+  const isAcq = t => /^ACQUIRE:/i.test(t.raw.trim());
+  const isSail = t => { const p = parseRaw(t.raw); return p.kind === 'SKILL' && p.skill === 'SAILING'; };
+  const lead = t => isAcq(t) || (t.why || '').startsWith(GP_WHY);
+  let cur = list, s0 = null;
+  for(let i = 0; i < cur.length - 1; i++){
+    if(!isSail(cur[i]) || !isAcq(cur[i + 1])) continue;
+    let j = i - 1;
+    while(j >= 0 && lead(cur[j])) j--;
+    if(j < 0) continue;
+    const T = cur[j], pt = parseRaw(T.raw);
+    if(pt.kind === 'STARTER' || isSail(T) || isAcq(T)) continue;
+    const cand = cur.slice(0, j).concat(cur.slice(j + 1, i + 1), [T], cur.slice(i + 1));
+    s0 = s0 || simulate(cur, start, o);
+    const s1 = simulate(cand, start, o);
+    if(s1.issues > s0.issues || s1.total > s0.total * 1.01 + 5) continue;
+    cur = cand; s0 = s1;
+  }
+  return cur;
+}
 function logsAsWoodcutting(list, start, o){
   const wcAt = {};
   FM_LOGS.concat(VALE_LOGS).forEach(([n, , w]) => { wcAt[n.toLowerCase()] = w; });

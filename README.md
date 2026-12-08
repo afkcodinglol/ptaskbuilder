@@ -207,6 +207,11 @@ Buttons sink slightly when pressed. The page makes no sounds.
   Icthlarin's Little Helper, Darkness of Hallowvale and the like. Only what quests can't reach (usually the
   last level) is trained there. Off, a quest is done only when it costs at most 4 times the training it saves.
   Any Agility task that trains at Canifis rooftop shows a ban-rate warning.
+- **Never Sailing straight into a gather**: the bot ends a Sailing task with a full inventory and an ACQUIRE
+  task doesn't bank first, so it could run out of room (the swordfish it just bought) and crash. A quest or
+  skill task starts with an inventory clean-up, so one always goes between them: the Sailing, with the coin
+  tasks that lead up to it, moves up to just before the quest or skill task ahead of it (kept when the list
+  stays valid and about as quick), on every rebuild, Shuffle and Optimize included.
 - **Ironman coins**: every ironman list starts from 25 coins, a fresh account's, also when the Stats were
   entered or looked up (the hiscores have levels, not the bank: those used to count as a million coins, so the
   first swordfish were bought with coins the account didn't have). Coins are tracked through the list (quest costs, approximate shop prices, steel tools,
@@ -214,7 +219,7 @@ Buttons sink slightly when pressed. The page makes no sounds.
   at a time (about 3,150 coins) with an `ACQUIRE:Swordfish,1-30` gather right before the first fight the bank's
   swordfish won't cover (Ernest the Chicken and Client of Kourend, which the bot won't start without food). The
   coins come from Pandemonium and Sailing port tasks only (no coin quests: Sheep Herder got bot accounts banned and
-  Ernest the Chicken needs food itself), so an ironman list opens X Marks the Spot, Pandemonium, Sailing to about 21,
+  Ernest the Chicken needs food itself), so an ironman list opens Pandemonium, Sailing to about 19, X Marks the Spot,
   then the swordfish, about 5 eaten per quest that fights, so one
   batch covers an early list's fights; coins for it are earned before the gather). Combat training at crabs
   (`SKILL:ATTACK`, `STRENGTH`, `DEFENCE`, `RANGED`) eats swordfish too, about 70 an hour (about 7,350 coins an
