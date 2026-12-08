@@ -51,7 +51,7 @@ function q(id, name, qp, len, req, pre, xp, ex){
   const key = 'QUEST:' + id;
   DB[key] = {key, id, type:'QUEST', name, qp, len, raw:key,
     req:parseKV(req), pre:keyList(pre), xp:parseKV(xp), ipre:keyList(ex.ipre),
-    rec:parseKV(ex.rec), ireq:parseKV(ex.ireq), irec:parseKV(ex.irec),
+    rec:parseKV(ex.rec), ireq:parseKV(ex.ireq), irec:parseKV(ex.irec), hreq:parseKV(ex.hreq),
     any: ex.any ? [ex.any[0], ex.any[1].map(normKey)] : null,
     partner:!!ex.partner, mini:!!ex.mini, noIron:!!ex.noIron, recReq:(ex.recReq || '').split(',').filter(Boolean).map(k => SHORT[k] || k), series:ex.series || '', note:ex.note || '', lamp:ex.lamp || '',
     melee:parseKV(ex.melee || ''), wild:ex.wild || '',
@@ -189,7 +189,9 @@ q('FAMILY_CREST','Family Crest',1,'e','MIN:40,SMI:40,MAG:59,CRA:40','','CRA:2000
 q('THE_GARDEN_OF_DEATH','The Garden of Death',1,'n','FAR:20','','FAR:10000');
 q('MONKEY_MADNESS_I','Monkey Madness I',3,'m','PRA:43','THE_GRAND_TREE,TREE_GNOME_VILLAGE','',{lamp:'Combat XP reward (use :TAKEXP)'});
 q('THE_FORSAKEN_TOWER','The Forsaken Tower',1,'i','','CLIENT_OF_KOUREND','');
-q('HAUNTED_MINE','Haunted Mine',2,'e','CRA:35,MAG:39,HP:28','PRIEST_IN_PERIL,THE_RESTLESS_GHOST','STR:22000');
+/* hreq: required on a hardcore ironman only. Haunted Mine's Treus Dayth fight is brutal without good damage:
+   hardcores wait for 62 Magic */
+q('HAUNTED_MINE','Haunted Mine',2,'e','CRA:35,MAG:39,HP:28','PRIEST_IN_PERIL,THE_RESTLESS_GHOST','STR:22000',{hreq:'MAG:62',note:'Hardcore ironmen need 62 Magic: the Treus Dayth fight is brutal without good damage'});
 q('TALE_OF_THE_RIGHTEOUS','Tale of the Righteous',1,'n','STR:16,MIN:10','CLIENT_OF_KOUREND','MIN:1500');
 q('SLEEPING_GIANTS','Sleeping Giants',1,'n','SMI:15','','SMI:6000');
 q('TROLL_ROMANCE','Troll Romance',2,'e','AGI:28,PRA:43','TROLL_STRONGHOLD','AGI:8000,STR:4000');
@@ -577,7 +579,20 @@ const PRESETS = [
   {name:"Rogues' outfit", sub:'50 Agility, 50 Thieving', targets:['MILESTONE:ROGUES_OUTFIT']},
   {name:'Imbued god cape', sub:'Mage Arena I and II', targets:['QUEST:MA2']},
   {name:'Monkey Madness II', sub:'Heavy ballista, zenyte access', targets:['QUEST:MONKEY_MADNESS_II']},
-  {name:'Prifddinas', sub:'Song of the Elves', targets:['QUEST:SONG_OF_THE_ELVES']}
+  {name:'Prifddinas', sub:'Song of the Elves', targets:['QUEST:SONG_OF_THE_ELVES']},
+  /* Wilderness Diary: the backend can't run the diary itself, so these plan only what it needs that the builder
+     supports (OSRS Wiki, Wilderness Diary: each tier's skill table and quests), listed under Diaries. Agility
+     60 stands for "60 Agility or 60 Strength" (the God Wars Dungeon; the course lap needs 52 anyway). Not
+     planned: Between a Rock... (partial, medium and hard: the Golden helmet and Adamant scimitar in the
+     Resource Area) and the hard tier's boss kills (Chaos Elemental, Scorpia, Chaos Fanatic, Crazy
+     archaeologist). Mage Arena I is deep Wilderness: never planned on a hardcore ironman */
+  {name:'Wilderness Easy Diary', sub:'Levels and quests only: the diary tasks are done by hand', wildDiary:true, icon:'Wilderness_sword_1',
+    targets:['QUEST:ENTER_THE_ABYSS'], skills:[['AGILITY',15],['MAGIC',21],['MINING',15]]},
+  {name:'Wilderness Medium Diary', sub:'Levels and quests only: the diary tasks are done by hand; Between a Rock... (partial) is not supported', wildDiary:true, icon:'Wilderness_sword_2',
+    targets:['QUEST:ENTER_THE_ABYSS'], skills:[['AGILITY',60],['MINING',55],['SMITHING',50],['MAGIC',60],['WOODCUTTING',61],['SLAYER',50]]},
+  {name:'Wilderness Hard Diary', sub:'Levels and quests only: the diary tasks and boss kills are done by hand; Between a Rock... (partial) is not supported', wildDiary:true, icon:'Wilderness_sword_3',
+    targets:['QUEST:ENTER_THE_ABYSS', 'QUEST:DEATH_PLATEAU', 'QUEST:TROLL_STRONGHOLD', 'QUEST:MA1'],
+    skills:[['AGILITY',64],['MINING',55],['SMITHING',75],['FISHING',53],['HERBLORE',25],['MAGIC',66],['WOODCUTTING',61],['HUNTER',67],['SLAYER',68]]}
 ];
 /* Quest release dates (OSRS Wiki, Quests/List: the original release, so RuneScape 2 dates for older quests),
    for sorting the library by release date. Natural History Quiz has none and sorts last. */

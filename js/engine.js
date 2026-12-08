@@ -281,6 +281,7 @@ function mergedReqs(e, o){
   });
   add(e.req, false);
   if(o.mode === 'iron') add(e.ireq, false);
+  if(o.hardcore) add(e.hreq, false);   /* hardcore-only (Haunted Mine: 62 Magic) */
   /* the bot does most quest fights with magic; a melee-only fight (Holy Grail: Excalibur, Shadow of
      the Storm: Silverlight) needs its melee levels first, on every account */
   if(e.melee) add(e.melee, false);

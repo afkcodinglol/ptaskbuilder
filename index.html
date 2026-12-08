@@ -704,7 +704,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-08 07:32">v1.107</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-08 08:36">v1.108</span></h1></div></div>
   <div class="top-stats" id="topStats"></div>
 </header>
 
@@ -987,7 +987,7 @@ function q(id, name, qp, len, req, pre, xp, ex){
   const key = 'QUEST:' + id;
   DB[key] = {key, id, type:'QUEST', name, qp, len, raw:key,
     req:parseKV(req), pre:keyList(pre), xp:parseKV(xp), ipre:keyList(ex.ipre),
-    rec:parseKV(ex.rec), ireq:parseKV(ex.ireq), irec:parseKV(ex.irec),
+    rec:parseKV(ex.rec), ireq:parseKV(ex.ireq), irec:parseKV(ex.irec), hreq:parseKV(ex.hreq),
     any: ex.any ? [ex.any[0], ex.any[1].map(normKey)] : null,
     partner:!!ex.partner, mini:!!ex.mini, noIron:!!ex.noIron, recReq:(ex.recReq || '').split(',').filter(Boolean).map(k => SHORT[k] || k), series:ex.series || '', note:ex.note || '', lamp:ex.lamp || '',
     melee:parseKV(ex.melee || ''), wild:ex.wild || '',
@@ -1125,7 +1125,9 @@ q('FAMILY_CREST','Family Crest',1,'e','MIN:40,SMI:40,MAG:59,CRA:40','','CRA:2000
 q('THE_GARDEN_OF_DEATH','The Garden of Death',1,'n','FAR:20','','FAR:10000');
 q('MONKEY_MADNESS_I','Monkey Madness I',3,'m','PRA:43','THE_GRAND_TREE,TREE_GNOME_VILLAGE','',{lamp:'Combat XP reward (use :TAKEXP)'});
 q('THE_FORSAKEN_TOWER','The Forsaken Tower',1,'i','','CLIENT_OF_KOUREND','');
-q('HAUNTED_MINE','Haunted Mine',2,'e','CRA:35,MAG:39,HP:28','PRIEST_IN_PERIL,THE_RESTLESS_GHOST','STR:22000');
+/* hreq: required on a hardcore ironman only. Haunted Mine's Treus Dayth fight is brutal without good damage:
+   hardcores wait for 62 Magic */
+q('HAUNTED_MINE','Haunted Mine',2,'e','CRA:35,MAG:39,HP:28','PRIEST_IN_PERIL,THE_RESTLESS_GHOST','STR:22000',{hreq:'MAG:62',note:'Hardcore ironmen need 62 Magic: the Treus Dayth fight is brutal without good damage'});
 q('TALE_OF_THE_RIGHTEOUS','Tale of the Righteous',1,'n','STR:16,MIN:10','CLIENT_OF_KOUREND','MIN:1500');
 q('SLEEPING_GIANTS','Sleeping Giants',1,'n','SMI:15','','SMI:6000');
 q('TROLL_ROMANCE','Troll Romance',2,'e','AGI:28,PRA:43','TROLL_STRONGHOLD','AGI:8000,STR:4000');
@@ -1513,7 +1515,20 @@ const PRESETS = [
   {name:"Rogues' outfit", sub:'50 Agility, 50 Thieving', targets:['MILESTONE:ROGUES_OUTFIT']},
   {name:'Imbued god cape', sub:'Mage Arena I and II', targets:['QUEST:MA2']},
   {name:'Monkey Madness II', sub:'Heavy ballista, zenyte access', targets:['QUEST:MONKEY_MADNESS_II']},
-  {name:'Prifddinas', sub:'Song of the Elves', targets:['QUEST:SONG_OF_THE_ELVES']}
+  {name:'Prifddinas', sub:'Song of the Elves', targets:['QUEST:SONG_OF_THE_ELVES']},
+  /* Wilderness Diary: the backend can't run the diary itself, so these plan only what it needs that the builder
+     supports (OSRS Wiki, Wilderness Diary: each tier's skill table and quests), listed under Diaries. Agility
+     60 stands for "60 Agility or 60 Strength" (the God Wars Dungeon; the course lap needs 52 anyway). Not
+     planned: Between a Rock... (partial, medium and hard: the Golden helmet and Adamant scimitar in the
+     Resource Area) and the hard tier's boss kills (Chaos Elemental, Scorpia, Chaos Fanatic, Crazy
+     archaeologist). Mage Arena I is deep Wilderness: never planned on a hardcore ironman */
+  {name:'Wilderness Easy Diary', sub:'Levels and quests only: the diary tasks are done by hand', wildDiary:true, icon:'Wilderness_sword_1',
+    targets:['QUEST:ENTER_THE_ABYSS'], skills:[['AGILITY',15],['MAGIC',21],['MINING',15]]},
+  {name:'Wilderness Medium Diary', sub:'Levels and quests only: the diary tasks are done by hand; Between a Rock... (partial) is not supported', wildDiary:true, icon:'Wilderness_sword_2',
+    targets:['QUEST:ENTER_THE_ABYSS'], skills:[['AGILITY',60],['MINING',55],['SMITHING',50],['MAGIC',60],['WOODCUTTING',61],['SLAYER',50]]},
+  {name:'Wilderness Hard Diary', sub:'Levels and quests only: the diary tasks and boss kills are done by hand; Between a Rock... (partial) is not supported', wildDiary:true, icon:'Wilderness_sword_3',
+    targets:['QUEST:ENTER_THE_ABYSS', 'QUEST:DEATH_PLATEAU', 'QUEST:TROLL_STRONGHOLD', 'QUEST:MA1'],
+    skills:[['AGILITY',64],['MINING',55],['SMITHING',75],['FISHING',53],['HERBLORE',25],['MAGIC',66],['WOODCUTTING',61],['HUNTER',67],['SLAYER',68]]}
 ];
 /* Quest release dates (OSRS Wiki, Quests/List: the original release, so RuneScape 2 dates for older quests),
    for sorting the library by release date. Natural History Quiz has none and sorts last. */
@@ -1860,6 +1875,7 @@ function mergedReqs(e, o){
   });
   add(e.req, false);
   if(o.mode === 'iron') add(e.ireq, false);
+  if(o.hardcore) add(e.hreq, false);   /* hardcore-only (Haunted Mine: 62 Magic) */
   /* the bot does most quest fights with magic; a melee-only fight (Holy Grail: Excalibur, Shadow of
      the Storm: Silverlight) needs its melee levels first, on every account */
   if(e.melee) add(e.melee, false);
@@ -6945,7 +6961,9 @@ function libItems(){
       {id:'IRON_STARTER_PART1', name:'Ironman starter (part 1)', starter:'ban'}] : [];
     return starters.concat([all, rfd], list.map(e => ({id:e.key, name:e.name, entry:e})));
   }
-  if(tab === 'diaries') return Object.values(DB).filter(e => e.type === 'DIARY').map(e => ({id:e.key, name:e.name, entry:e}));
+  /* the diaries, then the Wilderness Diary presets (its levels and quests: the diary itself isn't supported) */
+  if(tab === 'diaries') return Object.values(DB).filter(e => e.type === 'DIARY').map(e => ({id:e.key, name:e.name, entry:e}))
+    .concat([{header:'Wilderness (levels and quests only)'}], PRESETS.map((p, i) => i).filter(i => PRESETS[i].wildDiary).map(preset));
   return SKILLS.map(s => ({id:'skill:' + s, name:SKILL_LABEL(s), skill:s}));
 }
 /* The library's quest order (the Order dropdown). Items are {e, miss, tot, xp}; the last two sorts only
@@ -7054,7 +7072,11 @@ function renderLibrary(){
       const p = it.preset;
       left = spriteTag(p.icon ? spriteUrl(p.icon) : p.all ? QP_ICON : spriteSrc((p.targets || []).slice(-1)[0] || (p.extra || '').split('|')[0].split(':').slice(0, 2).join(':')), 'lib-skill-icon');
       const targets = p.all ? allQuestKeys() : (p.targets || []);
-      const done = p.rfdPick ? RFD_SUBS.filter(k => S.done.has(k)).length >= p.rfdPick : targets.length && targets.every(k => S.done.has(k));
+      const pskills = p.skills || [];
+      const done = p.rfdPick ? RFD_SUBS.filter(k => S.done.has(k)).length >= p.rfdPick
+        : (targets.length || pskills.length) && targets.every(k => S.done.has(k)) && pskills.every(([s, l]) => lvl(S, s) >= l);
+      /* a preset with levels shows them, like a quest's requirements */
+      if(pskills.length) sub = `<span class="lib-bits">${esc(p.sub || '')}</span>` + pskills.map(([s, l]) => `<span class="ls">${skillImg(s)}${l}</span>`).join('');
       const noPure = settings.defPure && !p.all && targets.length && targets.every(k => pureBlocked(k, S));
       status = done ? {cls:'done', text:'Done'} : noPure ? {cls:'pure', text:'Not for pures', title:'Gives or needs Defence XP'} : {cls:'goal', text:'Goal'};
     } else if(it.skill){
@@ -7496,7 +7518,10 @@ function onLibClick(id){
       planAndInsert({targets:r.keys.map(k => ({key:k, why:`Goal: ${p.name} (${p.rfdPick} RFD subquests)`})), label:`${p.name} (${r.keys.map(k => DB[k].name.replace(/^RFD: (Freeing )?/, '')).join(', ')})`});
       return;
     }
-    const targets = (p.all ? allQuestKeys() : (p.targets || [])).map(k => ({key:k, why:`Goal: ${p.name}`}));
+    /* hardcore ironmen stay out of the deep Wilderness: a preset's deep-Wilderness quest (Mage Arena I) is left out */
+    const deep = isHardcore() && !p.all ? (p.targets || []).filter(k => DB[k] && DB[k].wild === 'deep') : [];
+    if(deep.length) setTimeout(() => toast(`${p.name}: ${deep.map(k => DB[k].name).join(', ')} left out (deep Wilderness, never on a hardcore ironman)`, 'warn'), 50);
+    const targets = (p.all ? allQuestKeys() : (p.targets || [])).filter(k => !deep.includes(k)).map(k => ({key:k, why:`Goal: ${p.name}`}));
     const skills = (p.skills || []).map(([s, l]) => ({skill:s, level:l, why:`Goal: ${p.name}`}));
     const acts = (p.all ? repeatingActs() : p.extra ? p.extra.split('|').map(raw => ({key:parseRaw(raw).key, raw, why:`Goal: ${p.name}`})) : []);
     /* Autofill off: every quest not already done goes in as single tasks, in the guide's order with each

@@ -247,7 +247,8 @@ Buttons sink slightly when pressed. The page makes no sounds.
   player-killers) are never planned.
 - **Recommended stats**: hardcore ironmen always train quests' recommended levels (65 Fishing for Tai Bwo
   Wannai Trio, 70 Ranged for Monkey Madness II), so the bot goes into the fights prepared. Other accounts
-  show them as warnings.
+  show them as warnings. Some quests have a level only hardcores need: Haunted Mine waits for 62 Magic (the
+  Treus Dayth fight is brutal without good damage); other accounts still do it at 39.
 - **Ironman Cooking**: up to the highest Cooking level the plan needs (35 at most) on raw fish bought at Frankie's Fishing Emporium (Port Piscarilius), the
   best fish the level allows: sardine, herring from 5, mackerel from 10, cod from 18 to 35. All of it is
   bought in one trip (one `ACQUIRE` with the fish joined by `&`), then cooked in one go with
@@ -356,7 +357,12 @@ Buttons sink slightly when pressed. The page makes no sounds.
   the tools' ACQUIRE task lists them in that order, so one trip to a shop gets everything it sells.
 - **Library tabs**: Quests (with Recipe for Disaster and all supported quests at the top; all supported quests
   also sets up every repeating task: farm runs, birdhouses, Hespori, Tears of Guthix and the Kingdom), Skills,
-  Diaries, Milestones (dragon defender, Piety, Rogues' outfit and the like, then unlocks such as Barrows
+  Diaries (ending with the Wilderness Easy, Medium and Hard Diary presets: the backend can't run the Wilderness
+  Diary itself, so these plan the levels and supported quests it needs, from the OSRS Wiki: Easy, Enter the
+  Abyss with 15 Agility, 21 Magic and 15 Mining; Medium, 60 Agility (for 60 Agility or Strength), 55 Mining,
+  50 Smithing, 60 Magic, 61 Woodcutting and 50 Slayer; Hard, Death Plateau, Troll Stronghold and Mage Arena I
+  too, with 64 Agility, 75 Smithing, 53 Fishing, 25 Herblore, 66 Magic, 67 Hunter and 68 Slayer. Between a
+  Rock... (partial) and the boss kills are left to you, and a hardcore ironman never gets Mage Arena I), Milestones (dragon defender, Piety, Rogues' outfit and the like, then unlocks such as Barrows
   gloves, Mithril gloves, Ancient Magicks and Prifddinas) and Repeating (farming and birdhouse runs, Kingdom
   of Miscellania, minigames, and other repeatable tasks; one already in your task list shows Added, with how
   many times when it is in more than once). Mithril gloves (worn at 1 Defence, the pure's gloves)

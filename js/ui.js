@@ -1026,7 +1026,9 @@ function libItems(){
       {id:'IRON_STARTER_PART1', name:'Ironman starter (part 1)', starter:'ban'}] : [];
     return starters.concat([all, rfd], list.map(e => ({id:e.key, name:e.name, entry:e})));
   }
-  if(tab === 'diaries') return Object.values(DB).filter(e => e.type === 'DIARY').map(e => ({id:e.key, name:e.name, entry:e}));
+  /* the diaries, then the Wilderness Diary presets (its levels and quests: the diary itself isn't supported) */
+  if(tab === 'diaries') return Object.values(DB).filter(e => e.type === 'DIARY').map(e => ({id:e.key, name:e.name, entry:e}))
+    .concat([{header:'Wilderness (levels and quests only)'}], PRESETS.map((p, i) => i).filter(i => PRESETS[i].wildDiary).map(preset));
   return SKILLS.map(s => ({id:'skill:' + s, name:SKILL_LABEL(s), skill:s}));
 }
 /* The library's quest order (the Order dropdown). Items are {e, miss, tot, xp}; the last two sorts only
@@ -1135,7 +1137,11 @@ function renderLibrary(){
       const p = it.preset;
       left = spriteTag(p.icon ? spriteUrl(p.icon) : p.all ? QP_ICON : spriteSrc((p.targets || []).slice(-1)[0] || (p.extra || '').split('|')[0].split(':').slice(0, 2).join(':')), 'lib-skill-icon');
       const targets = p.all ? allQuestKeys() : (p.targets || []);
-      const done = p.rfdPick ? RFD_SUBS.filter(k => S.done.has(k)).length >= p.rfdPick : targets.length && targets.every(k => S.done.has(k));
+      const pskills = p.skills || [];
+      const done = p.rfdPick ? RFD_SUBS.filter(k => S.done.has(k)).length >= p.rfdPick
+        : (targets.length || pskills.length) && targets.every(k => S.done.has(k)) && pskills.every(([s, l]) => lvl(S, s) >= l);
+      /* a preset with levels shows them, like a quest's requirements */
+      if(pskills.length) sub = `<span class="lib-bits">${esc(p.sub || '')}</span>` + pskills.map(([s, l]) => `<span class="ls">${skillImg(s)}${l}</span>`).join('');
       const noPure = settings.defPure && !p.all && targets.length && targets.every(k => pureBlocked(k, S));
       status = done ? {cls:'done', text:'Done'} : noPure ? {cls:'pure', text:'Not for pures', title:'Gives or needs Defence XP'} : {cls:'goal', text:'Goal'};
     } else if(it.skill){
@@ -1577,7 +1583,10 @@ function onLibClick(id){
       planAndInsert({targets:r.keys.map(k => ({key:k, why:`Goal: ${p.name} (${p.rfdPick} RFD subquests)`})), label:`${p.name} (${r.keys.map(k => DB[k].name.replace(/^RFD: (Freeing )?/, '')).join(', ')})`});
       return;
     }
-    const targets = (p.all ? allQuestKeys() : (p.targets || [])).map(k => ({key:k, why:`Goal: ${p.name}`}));
+    /* hardcore ironmen stay out of the deep Wilderness: a preset's deep-Wilderness quest (Mage Arena I) is left out */
+    const deep = isHardcore() && !p.all ? (p.targets || []).filter(k => DB[k] && DB[k].wild === 'deep') : [];
+    if(deep.length) setTimeout(() => toast(`${p.name}: ${deep.map(k => DB[k].name).join(', ')} left out (deep Wilderness, never on a hardcore ironman)`, 'warn'), 50);
+    const targets = (p.all ? allQuestKeys() : (p.targets || [])).filter(k => !deep.includes(k)).map(k => ({key:k, why:`Goal: ${p.name}`}));
     const skills = (p.skills || []).map(([s, l]) => ({skill:s, level:l, why:`Goal: ${p.name}`}));
     const acts = (p.all ? repeatingActs() : p.extra ? p.extra.split('|').map(raw => ({key:parseRaw(raw).key, raw, why:`Goal: ${p.name}`})) : []);
     /* Autofill off: every quest not already done goes in as single tasks, in the guide's order with each
