@@ -706,7 +706,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-08 11:56">v1.113</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-08 12:25">v1.114</span></h1></div></div>
   <div class="top-stats" id="topStats"></div>
 </header>
 
@@ -6244,7 +6244,11 @@ function opts(extra){
     questXp:settings.questXp, skipCanifis:settings.skipCanifis !== false, enforceRec:recOn(), partner:settings.partner, defPure:settings.defPure, hardcore:isHardcore(),
     questUnlock:true, questFactor:0.3,
     gatherReqs:settings.mode === 'iron' && settings.acquire, gatherMaxMin:300, combatRoute:!!settings.combatRoute, farmRoute:!!settings.farmRoute, farmRuns:!!settings.farmRuns, lampCfg:settings.lampCfg,
-    startCoins:settings.startMode === 'custom' ? 1e6 : 25}, extra || {});
+    /* an ironman's bank isn't known (the hiscores have levels only), so every list starts from 25 coins,
+       a fresh account's: coins are made (Pandemonium, Sailing port tasks, stealing valuables) before food
+       and shop items are bought. Entered or looked-up stats used to count as a million banked, so an
+       account with stats bought its first swordfish with coins it didn't have */
+    startCoins:25}, extra || {});
 }
 function recOn(){ return isHardcore(); }
 function startState(){ return newState(settings.startMode === 'custom' ? settings.startLevels : null); }

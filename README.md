@@ -207,7 +207,9 @@ Buttons sink slightly when pressed. The page makes no sounds.
   Icthlarin's Little Helper, Darkness of Hallowvale and the like. Only what quests can't reach (usually the
   last level) is trained there. Off, a quest is done only when it costs at most 4 times the training it saves.
   Any Agility task that trains at Canifis rooftop shows a ban-rate warning.
-- **Ironman coins**: coins are tracked through the list (quest costs, approximate shop prices, steel tools,
+- **Ironman coins**: every ironman list starts from 25 coins, a fresh account's, also when the Stats were
+  entered or looked up (the hiscores have levels, not the bank: those used to count as a million coins, so the
+  first swordfish were bought with coins the account didn't have). Coins are tracked through the list (quest costs, approximate shop prices, steel tools,
   coin rewards, and food: swordfish from the Shrimp and Parrot in Brimhaven, about 105 coins each, bought 30
   at a time (about 3,150 coins) with an `ACQUIRE:Swordfish,1-30` gather right before the first fight the bank's
   swordfish won't cover (Ernest the Chicken and Client of Kourend, which the bot won't start without food). The
