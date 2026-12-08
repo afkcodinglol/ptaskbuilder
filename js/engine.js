@@ -259,6 +259,7 @@ function parseRaw(raw){
     const e = DB[k];
     if(e && e.type === 'ACTIVITY'){
       const p = {kind:'ACTIVITY', key:k, entry:e, raw:r, group:e.group};
+      if(k === 'HUNTER_FARM' && HUNTER_FARM_REQ[parts[n]]) p.entry = hunterFarmEntry(parts[n]);
       if(e.skill){
         const lv = parseInt(parts[n], 10);
         if(!isNaN(lv)){
@@ -273,6 +274,11 @@ function parseRaw(raw){
   return {kind:'OTHER', raw:r};
 }
 
+const HUNTER_FARM_ENTRIES = {};
+function hunterFarmEntry(c){
+  return HUNTER_FARM_ENTRIES[c] || (HUNTER_FARM_ENTRIES[c] = Object.assign({}, DB.HUNTER_FARM,
+    {req:{HUNTER:HUNTER_FARM_REQ[c]}, pre:keyList('EAGLES_PEAK')}));
+}
 /* ---------------- Requirements ---------------- */
 function mergedReqs(e, o){
   const out = {};
@@ -1615,8 +1621,8 @@ function createPlanner(start, o){
   };
   /* Add a minigame / repeating / other backend task after meeting its requirements */
   P.addActivity = function(key, raw, why){
-    const e = DB[key];
     const p = parseRaw(raw);
+    const e = p.key === key && p.entry ? p.entry : DB[key];
     if(e && e.pre.length) achieve(e.pre.map(k => ({key:k, why:`Required for ${e.name}`})));
     if(e && o.mode === 'iron' && (e.ipre || []).some(k => !S.done.has(k)) && /RUNS/.test(key)){
       if(lvl(S, 'FARMING') < 22) trainMany([{skill:'FARMING', target:22, why:`Compost runs for ${e.name} need 22 Farming`}]);

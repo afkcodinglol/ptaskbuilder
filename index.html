@@ -90,6 +90,8 @@ input,select,textarea{font-family:inherit;color:var(--text)}
 .tabs{display:flex;gap:2px;background:#0d0e11;border:1px solid var(--border);border-radius:7px;padding:2px}
 .tabs button{flex:1;background:none;border:none;color:var(--muted);padding:5px 4px;border-radius:5px;cursor:pointer;font-size:.74rem;font-weight:600}
 .tabs button.active{background:var(--card-hover);color:var(--gold);box-shadow:inset 0 0 0 1px var(--border)}
+/* six library tabs don't fit one row of the 320px column: two rows of three */
+#libTabs{display:grid;grid-template-columns:repeat(3,1fr)}
 .scroll{overflow-y:auto;flex:1;min-height:0}
 
 /* Library */
@@ -704,7 +706,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-08 10:10">v1.112</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-08 11:56">v1.113</span></h1></div></div>
   <div class="top-stats" id="topStats"></div>
 </header>
 
@@ -742,7 +744,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
       <div class="panel-title"><span>Library</span></div>
       <div class="tabs" id="libTabs">
         <button data-tab="quests">Quests</button><button data-tab="skills">Skills</button><button data-tab="diaries">Diaries</button>
-        <button data-tab="milestones">Milestones</button><button data-tab="repeating">Repeating</button>
+        <button data-tab="milestones">Milestones</button><button data-tab="repeating">Repeating</button><button data-tab="profiles">Profiles</button>
       </div>
       <div class="search"><input id="libSearch" placeholder="Search the library"></div>
       <div class="lib-sort" id="libSortWrap"><span class="tb-label">Order</span>
@@ -1255,6 +1257,9 @@ act('REPEATING:HESPORI','Hespori',{group:'Repeating',req:'FAR:65,MAG:59',backgro
 act('REPEATING:TOG','Tears of Guthix (repeating)',{group:'Repeating',pre:'TEARS_OF_GUTHIX',background:1});
 act('REPEATING:KINGDOM','Kingdom of Miscellania',{group:'Repeating',pre:'THRONE_OF_MISCELLANIA',param:'text',defaultParam:'MAHOG:HERB',background:1,note:'Two worker choices: HERB MINE WOOD TEAK MAHOG FISH FARM'});
 act('HUNTER_FARM','Hunter farm (single creature)',{group:'Other',param:'text',defaultParam:'RED_CHINCHOMPA',note:'Add a level to stop at, e.g. RED_CHINCHOMPA:99'});
+/* a hunter farm on a chinchompa needs its Hunter level and box traps (Eagles' Peak): parseRaw gives
+   HUNTER_FARM:<creature> these requirements, so it is never planned or moved ahead of them */
+const HUNTER_FARM_REQ = {GREY_CHINCHOMPA:53, RED_CHINCHOMPA:63, BLACK_CHINCHOMPA:73};
 act('SLAYER_FARM','Slayer farm (single task)',{group:'Other',param:'text',defaultParam:'VAMPYRES',note:"Kills one task's monsters on repeat; add a style to force it, e.g. VAMPYRES:MELEE_PRAYER"});
 act('SKILL:COOKING:BANK','Cook banked raw food',{group:'Other',note:'Cooks all raw food in the bank at the current level, without training'});
 act('ACQUIRE','Acquire item',{group:'Other',param:'text',defaultParam:'Oak logs,50-800',note:'ItemName,min-max; join several with &'});
@@ -1402,7 +1407,7 @@ const METHODS = {
                  265k XP/h, about 440 logs an hour) with the time to chop them added */
               ...[[20,35,12000],[35,50,29000],[50,65,39000],[65,80,40000],[80,99,58000]].map(([a,b,r]) => M(a,b,45000,'Vale Totems',{irate:r,alt:'main',id:'VALE',raw:'MINIGAME:VALE_TOTEMS:{L}'}))],
   RUNECRAFT: [M(1,10,25000,'Air tiaras',{irate:6000,ilabel:'Air runes'}), M(10,27,25000,'Air tiaras',{irate:15000,gp:1}),
-              M(27,99,45000,'Guardians of the Rift',{pre:'TEMPLE_OF_THE_EYE'}),
+              M(27,99,45000,'Guardians of the Rift',{pre:'TEMPLE_OF_THE_EYE',id:'GOTR'}),
               /* Ironmen: default below Guardians of the Rift (no gp) */
               ...[[1,30,15000],[30,50,25000],[50,70,35000],[70,99,45000]].map(([a,b,r]) => M(a,b,r,'Arceuus Library',{alt:'main',id:'LIB_RC',raw:'MINIGAME:LIBRARY:{L}:RC',pre:'X_MARKS_THE_SPOT'}))],
   THIEVING: [M(1,5,3000,'Pickpocket men'), M(5,99,15000,'Cake stall'), M(25,99,45000,'Fruit stalls',{pre:'CLIENT_OF_KOUREND'}),
@@ -1421,7 +1426,7 @@ const METHODS = {
              M(30,99,0,'Steel bars (Blast Furnace)',{irate:65000,req:'MIN:50',gp:1}),
              /* Ironmen: the backend smelts banked gold ore here (plain SKILL:SMITHING task), so it only
                 runs as far as the gold ore banked from Motherlode Mine goes (stock) */
-             M(40,99,280000,'Gold bars (Blast Furnace)',{irate:120000,req:'MIN:50',stock:'Gold ore',ilabel:'Gold bars at Blast Furnace (banked gold ore)'})],
+             M(40,99,280000,'Gold bars (Blast Furnace)',{irate:120000,req:'MIN:50',stock:'Gold ore',id:'BF_GOLD',ilabel:'Gold bars at Blast Furnace (banked gold ore)'})],
   CONSTRUCTION: [M(1,20,25000,'Mahogany Homes',{irate:20000,pre:'PLAGUE_CITY',gp:1}), M(20,50,45000,'Mahogany Homes',{irate:35000,pre:'PLAGUE_CITY',gp:1}),
                  M(50,99,70000,'Mahogany Homes',{irate:50000,pre:'PLAGUE_CITY',gp:1})],
   /* SKILL:FARMING is bagged plants only (1-36), never on ironmen. Above that, and on ironmen, Farming
@@ -1529,7 +1534,36 @@ const PRESETS = [
     targets:['QUEST:ENTER_THE_ABYSS'], skills:[['STRENGTH',60],['AGILITY',52],['MINING',55],['SMITHING',50],['MAGIC',60],['WOODCUTTING',61],['SLAYER',50]]},
   {name:'Wilderness Hard Diary', sub:'Levels and quests only: the diary tasks and boss kills are done by hand; Between a Rock... (partial) is not supported', wildDiary:true, icon:'Wilderness_sword_3',
     targets:['QUEST:ENTER_THE_ABYSS', 'QUEST:DEATH_PLATEAU', 'QUEST:TROLL_STRONGHOLD', 'QUEST:MA1'],
-    skills:[['AGILITY',64],['MINING',55],['SMITHING',75],['FISHING',53],['HERBLORE',25],['MAGIC',66],['WOODCUTTING',61],['HUNTER',67],['SLAYER',68]]}
+    skills:[['AGILITY',64],['MINING',55],['SMITHING',75],['FISHING',53],['HERBLORE',25],['MAGIC',66],['WOODCUTTING',61],['HUNTER',67],['SLAYER',68]]},
+  /* Profiles (their own library tab): whole task lists for one kind of account. methods forces a skill's
+     training method (Guardians of the Rift, not the Arceuus Library ironmen get by default); actsFirst plans
+     the extra tasks before the levels (the coal bag before Blast Furnace smithing); wildExtra marks extra tasks
+     in the Wilderness, never planned on a hardcore ironman. Guardians of the Rift rewards (the Raiments of the
+     Eye, the abyssal needle, the pouches) are spent by hand: the backend only trains Runecraft there. The
+     colossal pouch is stitched from the four others with the needle (25 Runecraft, 56 Crafting); 75 Runecraft
+     uses the giant pouch */
+  {name:'Runecraft Alt', sub:'Temple of the Eye, Guardians of the Rift to 75 Runecraft, 56 Crafting for the colossal pouch. Spend the points on the robes, needle and pouches yourself', profile:true, icon:'Colossal_pouch',
+    targets:['QUEST:TEMPLE_OF_THE_EYE'], skills:[['RUNECRAFT',75],['CRAFTING',56]], methods:{RUNECRAFT:'GOTR'}},
+  /* Abyss runecrafting: rune armour (40 Defence) and Hitpoints against the Wilderness and the Abyss's monsters,
+     nature runes from 44 Runecraft, and the Raiments of the Eye (up to 60% more runes): 1,350 abyssal pearls,
+     about 180 games of Guardians of the Rift (OSRS Wiki), which at its 45k XP an hour is about 73 Runecraft. Zeah blood runes: the Arceuus blood altar takes 77 Runecraft, and dense
+     essence 38 Mining and 38 Crafting (chiselling the blocks), and the OSRS Wiki's blood rune money makers
+     highly recommend 73 Agility (the shortcut on the run); Kourend favour is gone, so nothing else. Both
+     train Runecraft at Guardians of the Rift, like the Runecraft Alt */
+  {name:'Abyss Runecrafter', sub:'Enter the Abyss, 40 Defence (rune armour), 60 Hitpoints, Guardians of the Rift to 73 Runecraft: about 180 games, the pearls for the Raiments of the Eye (buy them yourself). Natures at the Abyss from 44', profile:true, icon:'Nature_rune',
+    targets:['QUEST:ENTER_THE_ABYSS', 'QUEST:TEMPLE_OF_THE_EYE'], skills:[['DEFENCE',40],['HITPOINTS',60],['RUNECRAFT',73]], methods:{RUNECRAFT:'GOTR'}},
+  {name:'Zeah Blood Runecrafter', sub:'38 Mining and 38 Crafting (dense essence), 73 Agility (the shortcut), Guardians of the Rift to 77 Runecraft (the Arceuus blood altar)', profile:true, icon:'Blood_rune',
+    targets:['QUEST:TEMPLE_OF_THE_EYE'], skills:[['MINING',38],['CRAFTING',38],['AGILITY',73],['RUNECRAFT',77]], methods:{RUNECRAFT:'GOTR'}},
+  {name:'Grey Chinchompa Hunter', sub:"Eagles' Peak (box traps), 53 Hunter, then a grey chinchompa farm", profile:true, icon:'Chinchompa',
+    targets:['QUEST:EAGLES_PEAK'], skills:[['HUNTER',53]], extra:'HUNTER_FARM:GREY_CHINCHOMPA'},
+  {name:'Red Chinchompa Hunter', sub:"Eagles' Peak (box traps), 63 Hunter, then a red chinchompa farm", profile:true, icon:'Red_chinchompa',
+    targets:['QUEST:EAGLES_PEAK'], skills:[['HUNTER',63]], extra:'HUNTER_FARM:RED_CHINCHOMPA'},
+  {name:'Black Chinchompa Hunter', sub:"Eagles' Peak (box traps), 73 Hunter, then a black chinchompa farm (Wilderness: not on a hardcore ironman)", profile:true, icon:'Black_chinchompa',
+    targets:['QUEST:EAGLES_PEAK'], skills:[['HUNTER',73]], extra:'HUNTER_FARM:BLACK_CHINCHOMPA', wildExtra:true},
+  {name:'Zulrah', sub:"Regicide (Zul-Andra), Animal Magnetism (Ava's accumulator), 80 Magic, Ranged and Hitpoints, 45 Prayer", profile:true, icon:'Pet_snakeling',
+    targets:['QUEST:REGICIDE', 'QUEST:ANIMAL_MAGNETISM'], skills:[['MAGIC',80],['RANGED',80],['HITPOINTS',80],['PRAYER',45]]},
+  {name:'Blast Furnace', sub:'Coal bag from Motherlode Mine, 50 Mining, Smithing to gold bars at the Blast Furnace (the bot gets the ice gloves itself)', profile:true, icon:'Ice_gloves',
+    skills:[['MINING',50],['SMITHING',41]], methods:{SMITHING:'BF_GOLD'}, extra:'MINIGAME:MLM:COALBAG', actsFirst:true}
 ];
 /* Quest release dates (OSRS Wiki, Quests/List: the original release, so RuneScape 2 dates for older quests),
    for sorting the library by release date. Natural History Quiz has none and sorts last. */
@@ -1854,6 +1888,7 @@ function parseRaw(raw){
     const e = DB[k];
     if(e && e.type === 'ACTIVITY'){
       const p = {kind:'ACTIVITY', key:k, entry:e, raw:r, group:e.group};
+      if(k === 'HUNTER_FARM' && HUNTER_FARM_REQ[parts[n]]) p.entry = hunterFarmEntry(parts[n]);
       if(e.skill){
         const lv = parseInt(parts[n], 10);
         if(!isNaN(lv)){
@@ -1868,6 +1903,11 @@ function parseRaw(raw){
   return {kind:'OTHER', raw:r};
 }
 
+const HUNTER_FARM_ENTRIES = {};
+function hunterFarmEntry(c){
+  return HUNTER_FARM_ENTRIES[c] || (HUNTER_FARM_ENTRIES[c] = Object.assign({}, DB.HUNTER_FARM,
+    {req:{HUNTER:HUNTER_FARM_REQ[c]}, pre:keyList('EAGLES_PEAK')}));
+}
 /* ---------------- Requirements ---------------- */
 function mergedReqs(e, o){
   const out = {};
@@ -3210,8 +3250,8 @@ function createPlanner(start, o){
   };
   /* Add a minigame / repeating / other backend task after meeting its requirements */
   P.addActivity = function(key, raw, why){
-    const e = DB[key];
     const p = parseRaw(raw);
+    const e = p.key === key && p.entry ? p.entry : DB[key];
     if(e && e.pre.length) achieve(e.pre.map(k => ({key:k, why:`Required for ${e.name}`})));
     if(e && o.mode === 'iron' && (e.ipre || []).some(k => !S.done.has(k)) && /RUNS/.test(key)){
       if(lvl(S, 'FARMING') < 22) trainMany([{skill:'FARMING', target:22, why:`Compost runs for ${e.name} need 22 Farming`}]);
@@ -6988,10 +7028,11 @@ function libItems(){
     const idx = PRESETS.map((p, i) => i);
     const pure = idx.filter(i => PRESETS[i].pure);
     const unlocks = idx.filter(i => { const p = PRESETS[i];
-      return !p.pure && !p.all && !p.extra && !(p.skills || []).length && !(p.targets || []).some(k => k.startsWith('MILESTONE:')); });
+      return !p.pure && !p.all && !p.profile && !p.extra && !(p.skills || []).length && !(p.targets || []).some(k => k.startsWith('MILESTONE:')); });
     return [{header:'Milestones'}].concat(Object.values(DB).filter(e => e.type === 'MILESTONE').map(e => ({id:e.key, name:e.name, entry:e})),
       [{header:'For pures'}], pure.map(preset), [{header:'Unlocks'}], unlocks.map(preset));
   }
+  if(tab === 'profiles') return PRESETS.map((p, i) => i).filter(i => PRESETS[i].profile).map(preset);
   if(tab === 'repeating'){
     const acts = Object.values(DB).filter(e => e.type === 'ACTIVITY'), item = e => ({id:e.key, name:e.name, entry:e});
     return [{header:'Runs and Kingdom'}].concat(acts.filter(e => e.group === 'Repeating').map(item),
@@ -7127,7 +7168,9 @@ function renderLibrary(){
       const targets = p.all ? allQuestKeys() : (p.targets || []);
       const pskills = p.skills || [];
       const done = p.rfdPick ? RFD_SUBS.filter(k => S.done.has(k)).length >= p.rfdPick
-        : (targets.length || pskills.length) && targets.every(k => S.done.has(k)) && pskills.every(([s, l]) => lvl(S, s) >= l);
+        : (targets.length || pskills.length) && targets.every(k => S.done.has(k)) && pskills.every(([s, l]) => lvl(S, s) >= l)
+          /* a profile is done once its extra tasks (the chinchompa farm, the coal bag) are in the list too */
+          && (!p.profile || !p.extra || p.extra.split('|').every(r => inList.has(parseRaw(r).key)));
       /* a preset with levels shows them, like a quest's requirements */
       if(pskills.length) sub = `<span class="lib-bits">${esc(p.sub || '')}</span>` + pskills.map(([s, l]) => `<span class="ls">${skillImg(s)}${l}</span>`).join('');
       const noPure = settings.defPure && !p.all && targets.length && targets.every(k => pureBlocked(k, S));
@@ -7361,7 +7404,7 @@ function startRepeatsEarly(list, acts, start){
    together: the skills are trained side by side by one job runner (not one skill after another), after
    the quests whose XP saves the most training toward all of them, with the acts set up first (Base levels,
    Max cape) */
-function planBuild({start, targets = [], skills = [], acts = [], together = false, useOpener = false}){
+function planBuild({start, targets = [], skills = [], acts = [], together = false, useOpener = false, actsFirst = false}){
   return rng => withCombatRoute(route => {
     const o = opts({rng}), P = createPlanner(start, o);
     if(useOpener) emitOpener(P, false, route);
@@ -7376,8 +7419,11 @@ function planBuild({start, targets = [], skills = [], acts = [], together = fals
         : {skill:s.skill, target:s.level, why:s.why, bgOk:true}));
       return P;
     }
-    skills.forEach(s => P.addSkill(s.skill, s.level, s.why));
-    acts.forEach(a => { P.S.done.delete(a.key); P.addActivity(a.key, a.raw, a.why); });
+    const addActs = () => acts.forEach(a => { P.S.done.delete(a.key); P.addActivity(a.key, a.raw, a.why); });
+    if(actsFirst) addActs();
+    /* a skill with a forced method (a profile's Guardians of the Rift) trains with it alone */
+    skills.forEach(s => s.forced ? P.trainMany([{skill:s.skill, target:s.level, why:s.why, forced:s.forced}]) : P.addSkill(s.skill, s.level, s.why));
+    if(!actsFirst) addActs();
     return P;
   }, opts());
 }
@@ -7441,18 +7487,19 @@ function withPlanning(title, fn){
   setTimeout(go, 150);
 }
 function planAndInsert(args){ withPlanning(`Planning ${args.label || 'your tasks'}`, () => planAndInsertNow(args)); }
-function planAndInsertNow({targets = [], skills = [], acts = [], label, at = null, together = false}){
+function planAndInsertNow({targets = [], skills = [], acts = [], label, at = null, together = false, actsFirst = false, actsLast = false}){
   const atEnd = at === null || at >= tasks.length;
   let pos = atEnd ? tasks.length : at;
   const start = atEnd ? sim.end : sim.states[pos];
   let newTasks, mins = 0;
   if(!settings.autofill){
-    newTasks = targets.map(t => ({raw:t.raw || DB[t.key].raw, why:''}))
-      .concat(skills.map(s => ({raw:`SKILL:${RAW_SKILL(s.skill)}:${s.level}`, why:''})))
-      .concat(acts.map(a => ({raw:a.raw, why:''})));
+    newTasks = targets.map(t => ({raw:t.raw || DB[t.key].raw, why:''}));
+    /* Hitpoints has no backend task: it is trained through combat with Autofill on */
+    const sk = skills.filter(s => s.skill !== 'HITPOINTS').map(s => ({raw:`SKILL:${RAW_SKILL(s.skill)}:${s.level}`, why:''})), ac = acts.map(a => ({raw:a.raw, why:''}));
+    newTasks = newTasks.concat(actsFirst ? ac.concat(sk) : sk.concat(ac));
   } else {
     const useOpener = atEnd && !tasks.length && openerOn();
-    const build = planBuild({start, targets, skills, acts, together, useOpener});
+    const build = planBuild({start, targets, skills, acts, together, useOpener, actsFirst});
     const P = bestPlan(build, VARIETY, history());
     newTasks = spread(P.out, start, recentSkills(pos));
     if(acts.some(a => a.early)) newTasks = startRepeatsEarly(newTasks, acts, start);
@@ -7490,6 +7537,26 @@ function planAndInsertNow({targets = [], skills = [], acts = [], label, at = nul
   /* every generated list is also shuffled a little (safe moves only), so the same build never comes out
      the same twice */
   if(settings.autofill && newTasks.length > 5) tasks = reorderRandomly(tasks, {from:pos, to:pos + newTasks.length, frac:0.3, ms:1500}).list;
+  /* a profile's closing tasks (the chinchompa farm, which runs on and on) stay at the end of what was added */
+  if(actsLast){
+    const keys = new Set(acts.map(a => a.key)), end = pos + newTasks.length, part = tasks.slice(pos, end);
+    const last = t => keys.has(parseRaw(t.raw).key);
+    tasks = tasks.slice(0, pos).concat(part.filter(t => !last(t)), part.filter(last), tasks.slice(end));
+  }
+  /* a forced method's training waits for the other levels it needs (gold bars at the Blast Furnace after
+     50 Mining): a plain SKILL task carries no requirement the shuffle could see */
+  skills.filter(s => s.forced && METHOD_BY_ID[s.forced]).forEach(s => {
+    const fm = METHOD_BY_ID[s.forced], need = Object.keys(fm.req).filter(k => k !== s.skill);
+    if(!need.length) return;
+    const end = pos + newTasks.length, part = tasks.slice(pos, end), sk = t => parseRaw(t.raw).skill;
+    let j = -1;
+    part.forEach((t, i) => { if(need.includes(sk(t))) j = i; });
+    const moved = part.filter((t, i) => i < j && sk(t) === s.skill && parseRaw(t.raw).level > fm.from);
+    if(!moved.length) return;
+    const rest = part.filter(t => !moved.includes(t));
+    rest.splice(rest.indexOf(part[j]) + 1, 0, ...moved);
+    tasks = tasks.slice(0, pos).concat(rest, tasks.slice(end));
+  });
   highlightIdx = pos;
   renderAll();
   const earlier = settings.autofill ? sim.rows.slice(0, pos).filter(r => r.issues.length).length : 0;
@@ -7609,8 +7676,11 @@ function onLibClick(id){
     const deep = isHardcore() && !p.all ? (p.targets || []).filter(k => DB[k] && DB[k].wild === 'deep') : [];
     if(deep.length) setTimeout(() => toast(`${p.name}: ${deep.map(k => DB[k].name).join(', ')} left out (deep Wilderness, never on a hardcore ironman)`, 'warn'), 50);
     const targets = (p.all ? allQuestKeys() : (p.targets || [])).filter(k => !deep.includes(k)).map(k => ({key:k, why:`Goal: ${p.name}`}));
-    const skills = (p.skills || []).map(([s, l]) => ({skill:s, level:l, why:`Goal: ${p.name}`}));
-    const acts = (p.all ? repeatingActs() : p.extra ? p.extra.split('|').map(raw => ({key:parseRaw(raw).key, raw, why:`Goal: ${p.name}`})) : []);
+    const skills = (p.skills || []).map(([s, l]) => ({skill:s, level:l, why:`Goal: ${p.name}`, forced:(p.methods || {})[s]}));
+    /* a profile's Wilderness tasks (the black chinchompa farm) are never planned on a hardcore ironman */
+    const wildOut = p.wildExtra && isHardcore();
+    if(wildOut) setTimeout(() => toast(`${p.name}: ${p.extra.split('|').map(r => DB[parseRaw(r).key].name).join(', ')} left out (Wilderness, never on a hardcore ironman)`, 'warn'), 50);
+    const acts = (p.all ? repeatingActs() : p.extra && !wildOut ? p.extra.split('|').map(raw => ({key:parseRaw(raw).key, raw, why:`Goal: ${p.name}`})) : []);
     /* Autofill off: every quest not already done goes in as single tasks, in the guide's order with each
        quest's prerequisites always ahead of it (requirements are still up to the user) */
     if(!settings.autofill && p.all){
@@ -7646,10 +7716,10 @@ function onLibClick(id){
     }
     if(settings.defPure && !settings.autofill){
       const ok = t => !pureReason(t.raw || DB[t.key].raw, sim.end);
-      planAndInsert({targets:targets.filter(ok), skills:skills.filter(s => s.skill !== 'DEFENCE'), acts:acts.filter(ok), label:p.name});
+      planAndInsert({targets:targets.filter(ok), skills:skills.filter(s => s.skill !== 'DEFENCE'), acts:acts.filter(ok), label:p.name, actsFirst:!!p.actsFirst});
       return;
     }
-    planAndInsert({targets, skills, acts, label:p.name});
+    planAndInsert({targets, skills, acts, label:p.name, actsFirst:!!p.actsFirst, actsLast:!!p.profile && !p.actsFirst});
     return;
   }
   if(id.startsWith('skill:')){

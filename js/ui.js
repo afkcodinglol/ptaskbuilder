@@ -1000,10 +1000,11 @@ function libItems(){
     const idx = PRESETS.map((p, i) => i);
     const pure = idx.filter(i => PRESETS[i].pure);
     const unlocks = idx.filter(i => { const p = PRESETS[i];
-      return !p.pure && !p.all && !p.extra && !(p.skills || []).length && !(p.targets || []).some(k => k.startsWith('MILESTONE:')); });
+      return !p.pure && !p.all && !p.profile && !p.extra && !(p.skills || []).length && !(p.targets || []).some(k => k.startsWith('MILESTONE:')); });
     return [{header:'Milestones'}].concat(Object.values(DB).filter(e => e.type === 'MILESTONE').map(e => ({id:e.key, name:e.name, entry:e})),
       [{header:'For pures'}], pure.map(preset), [{header:'Unlocks'}], unlocks.map(preset));
   }
+  if(tab === 'profiles') return PRESETS.map((p, i) => i).filter(i => PRESETS[i].profile).map(preset);
   if(tab === 'repeating'){
     const acts = Object.values(DB).filter(e => e.type === 'ACTIVITY'), item = e => ({id:e.key, name:e.name, entry:e});
     return [{header:'Runs and Kingdom'}].concat(acts.filter(e => e.group === 'Repeating').map(item),
@@ -1139,7 +1140,9 @@ function renderLibrary(){
       const targets = p.all ? allQuestKeys() : (p.targets || []);
       const pskills = p.skills || [];
       const done = p.rfdPick ? RFD_SUBS.filter(k => S.done.has(k)).length >= p.rfdPick
-        : (targets.length || pskills.length) && targets.every(k => S.done.has(k)) && pskills.every(([s, l]) => lvl(S, s) >= l);
+        : (targets.length || pskills.length) && targets.every(k => S.done.has(k)) && pskills.every(([s, l]) => lvl(S, s) >= l)
+          /* a profile is done once its extra tasks (the chinchompa farm, the coal bag) are in the list too */
+          && (!p.profile || !p.extra || p.extra.split('|').every(r => inList.has(parseRaw(r).key)));
       /* a preset with levels shows them, like a quest's requirements */
       if(pskills.length) sub = `<span class="lib-bits">${esc(p.sub || '')}</span>` + pskills.map(([s, l]) => `<span class="ls">${skillImg(s)}${l}</span>`).join('');
       const noPure = settings.defPure && !p.all && targets.length && targets.every(k => pureBlocked(k, S));
@@ -1373,7 +1376,7 @@ function startRepeatsEarly(list, acts, start){
    together: the skills are trained side by side by one job runner (not one skill after another), after
    the quests whose XP saves the most training toward all of them, with the acts set up first (Base levels,
    Max cape) */
-function planBuild({start, targets = [], skills = [], acts = [], together = false, useOpener = false}){
+function planBuild({start, targets = [], skills = [], acts = [], together = false, useOpener = false, actsFirst = false}){
   return rng => withCombatRoute(route => {
     const o = opts({rng}), P = createPlanner(start, o);
     if(useOpener) emitOpener(P, false, route);
@@ -1388,8 +1391,11 @@ function planBuild({start, targets = [], skills = [], acts = [], together = fals
         : {skill:s.skill, target:s.level, why:s.why, bgOk:true}));
       return P;
     }
-    skills.forEach(s => P.addSkill(s.skill, s.level, s.why));
-    acts.forEach(a => { P.S.done.delete(a.key); P.addActivity(a.key, a.raw, a.why); });
+    const addActs = () => acts.forEach(a => { P.S.done.delete(a.key); P.addActivity(a.key, a.raw, a.why); });
+    if(actsFirst) addActs();
+    /* a skill with a forced method (a profile's Guardians of the Rift) trains with it alone */
+    skills.forEach(s => s.forced ? P.trainMany([{skill:s.skill, target:s.level, why:s.why, forced:s.forced}]) : P.addSkill(s.skill, s.level, s.why));
+    if(!actsFirst) addActs();
     return P;
   }, opts());
 }
@@ -1453,18 +1459,19 @@ function withPlanning(title, fn){
   setTimeout(go, 150);
 }
 function planAndInsert(args){ withPlanning(`Planning ${args.label || 'your tasks'}`, () => planAndInsertNow(args)); }
-function planAndInsertNow({targets = [], skills = [], acts = [], label, at = null, together = false}){
+function planAndInsertNow({targets = [], skills = [], acts = [], label, at = null, together = false, actsFirst = false, actsLast = false}){
   const atEnd = at === null || at >= tasks.length;
   let pos = atEnd ? tasks.length : at;
   const start = atEnd ? sim.end : sim.states[pos];
   let newTasks, mins = 0;
   if(!settings.autofill){
-    newTasks = targets.map(t => ({raw:t.raw || DB[t.key].raw, why:''}))
-      .concat(skills.map(s => ({raw:`SKILL:${RAW_SKILL(s.skill)}:${s.level}`, why:''})))
-      .concat(acts.map(a => ({raw:a.raw, why:''})));
+    newTasks = targets.map(t => ({raw:t.raw || DB[t.key].raw, why:''}));
+    /* Hitpoints has no backend task: it is trained through combat with Autofill on */
+    const sk = skills.filter(s => s.skill !== 'HITPOINTS').map(s => ({raw:`SKILL:${RAW_SKILL(s.skill)}:${s.level}`, why:''})), ac = acts.map(a => ({raw:a.raw, why:''}));
+    newTasks = newTasks.concat(actsFirst ? ac.concat(sk) : sk.concat(ac));
   } else {
     const useOpener = atEnd && !tasks.length && openerOn();
-    const build = planBuild({start, targets, skills, acts, together, useOpener});
+    const build = planBuild({start, targets, skills, acts, together, useOpener, actsFirst});
     const P = bestPlan(build, VARIETY, history());
     newTasks = spread(P.out, start, recentSkills(pos));
     if(acts.some(a => a.early)) newTasks = startRepeatsEarly(newTasks, acts, start);
@@ -1502,6 +1509,26 @@ function planAndInsertNow({targets = [], skills = [], acts = [], label, at = nul
   /* every generated list is also shuffled a little (safe moves only), so the same build never comes out
      the same twice */
   if(settings.autofill && newTasks.length > 5) tasks = reorderRandomly(tasks, {from:pos, to:pos + newTasks.length, frac:0.3, ms:1500}).list;
+  /* a profile's closing tasks (the chinchompa farm, which runs on and on) stay at the end of what was added */
+  if(actsLast){
+    const keys = new Set(acts.map(a => a.key)), end = pos + newTasks.length, part = tasks.slice(pos, end);
+    const last = t => keys.has(parseRaw(t.raw).key);
+    tasks = tasks.slice(0, pos).concat(part.filter(t => !last(t)), part.filter(last), tasks.slice(end));
+  }
+  /* a forced method's training waits for the other levels it needs (gold bars at the Blast Furnace after
+     50 Mining): a plain SKILL task carries no requirement the shuffle could see */
+  skills.filter(s => s.forced && METHOD_BY_ID[s.forced]).forEach(s => {
+    const fm = METHOD_BY_ID[s.forced], need = Object.keys(fm.req).filter(k => k !== s.skill);
+    if(!need.length) return;
+    const end = pos + newTasks.length, part = tasks.slice(pos, end), sk = t => parseRaw(t.raw).skill;
+    let j = -1;
+    part.forEach((t, i) => { if(need.includes(sk(t))) j = i; });
+    const moved = part.filter((t, i) => i < j && sk(t) === s.skill && parseRaw(t.raw).level > fm.from);
+    if(!moved.length) return;
+    const rest = part.filter(t => !moved.includes(t));
+    rest.splice(rest.indexOf(part[j]) + 1, 0, ...moved);
+    tasks = tasks.slice(0, pos).concat(rest, tasks.slice(end));
+  });
   highlightIdx = pos;
   renderAll();
   const earlier = settings.autofill ? sim.rows.slice(0, pos).filter(r => r.issues.length).length : 0;
@@ -1621,8 +1648,11 @@ function onLibClick(id){
     const deep = isHardcore() && !p.all ? (p.targets || []).filter(k => DB[k] && DB[k].wild === 'deep') : [];
     if(deep.length) setTimeout(() => toast(`${p.name}: ${deep.map(k => DB[k].name).join(', ')} left out (deep Wilderness, never on a hardcore ironman)`, 'warn'), 50);
     const targets = (p.all ? allQuestKeys() : (p.targets || [])).filter(k => !deep.includes(k)).map(k => ({key:k, why:`Goal: ${p.name}`}));
-    const skills = (p.skills || []).map(([s, l]) => ({skill:s, level:l, why:`Goal: ${p.name}`}));
-    const acts = (p.all ? repeatingActs() : p.extra ? p.extra.split('|').map(raw => ({key:parseRaw(raw).key, raw, why:`Goal: ${p.name}`})) : []);
+    const skills = (p.skills || []).map(([s, l]) => ({skill:s, level:l, why:`Goal: ${p.name}`, forced:(p.methods || {})[s]}));
+    /* a profile's Wilderness tasks (the black chinchompa farm) are never planned on a hardcore ironman */
+    const wildOut = p.wildExtra && isHardcore();
+    if(wildOut) setTimeout(() => toast(`${p.name}: ${p.extra.split('|').map(r => DB[parseRaw(r).key].name).join(', ')} left out (Wilderness, never on a hardcore ironman)`, 'warn'), 50);
+    const acts = (p.all ? repeatingActs() : p.extra && !wildOut ? p.extra.split('|').map(raw => ({key:parseRaw(raw).key, raw, why:`Goal: ${p.name}`})) : []);
     /* Autofill off: every quest not already done goes in as single tasks, in the guide's order with each
        quest's prerequisites always ahead of it (requirements are still up to the user) */
     if(!settings.autofill && p.all){
@@ -1658,10 +1688,10 @@ function onLibClick(id){
     }
     if(settings.defPure && !settings.autofill){
       const ok = t => !pureReason(t.raw || DB[t.key].raw, sim.end);
-      planAndInsert({targets:targets.filter(ok), skills:skills.filter(s => s.skill !== 'DEFENCE'), acts:acts.filter(ok), label:p.name});
+      planAndInsert({targets:targets.filter(ok), skills:skills.filter(s => s.skill !== 'DEFENCE'), acts:acts.filter(ok), label:p.name, actsFirst:!!p.actsFirst});
       return;
     }
-    planAndInsert({targets, skills, acts, label:p.name});
+    planAndInsert({targets, skills, acts, label:p.name, actsFirst:!!p.actsFirst, actsLast:!!p.profile && !p.actsFirst});
     return;
   }
   if(id.startsWith('skill:')){

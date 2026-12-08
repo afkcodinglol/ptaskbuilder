@@ -382,7 +382,25 @@ Buttons sink slightly when pressed. The page makes no sounds.
   Rock... (partial) and the boss kills are left to you, and a hardcore ironman never gets Mage Arena I), Milestones (dragon defender, Piety, Rogues' outfit and the like, then unlocks such as Barrows
   gloves, Mithril gloves, Ancient Magicks and Prifddinas) and Repeating (farming and birdhouse runs, Kingdom
   of Miscellania, minigames, and other repeatable tasks; one already in your task list shows Added, with how
-  many times when it is in more than once). Mithril gloves (worn at 1 Defence, the pure's gloves)
+  many times when it is in more than once), and Profiles: whole task lists for one kind of account (the
+  tabs sit in two rows of three). **Runecraft Alt**: Temple of the Eye, then Runecraft to 75 at Guardians of
+  the Rift (forced, also on ironmen, who otherwise train at the Arceuus Library) and 56 Crafting, which the
+  colossal pouch needs (stitched from the four other pouches with the abyssal needle). The backend only trains
+  there: spend the points on the Raiments of the Eye, the needle and the pouches yourself. **Abyss
+  Runecrafter**: Enter the Abyss, 40 Defence (rune armour), 60 Hitpoints, and Guardians of the Rift to 73
+  Runecraft: nature runes at the Abyss open at 44, but the Raiments of the Eye (up to 60% more runes) take
+  1,350 abyssal pearls, about 180 games (OSRS Wiki), and at Guardians of the Rift's 45k XP an hour that's
+  about 73. Buy the robes yourself. **Zeah Blood Runecrafter**: 38 Mining and 38 Crafting for dense essence, 73 Agility for the
+  shortcut (the OSRS Wiki's blood rune money makers highly recommend it), and
+  Guardians of the Rift to 77 Runecraft for the Arceuus blood altar (Kourend favour is gone, so nothing
+  else). **Grey, Red and
+  Black Chinchompa Hunter**: Eagles' Peak (box traps), 53, 63 or 73 Hunter, then a farm of that chinchompa
+  (HUNTER_FARM), always last; a hunter farm on a chinchompa needs its Hunter level and Eagles' Peak, so it is
+  never moved ahead of them, and a hardcore ironman never gets the black chinchompa farm (Wilderness).
+  **Zulrah**: Regicide (Zul-Andra), Animal Magnetism (Ava's accumulator), 80 Magic, Ranged and Hitpoints and
+  45 Prayer; the Hitpoints that 80 Ranged doesn't give come from melee training, so it's a long list.
+  **Blast Furnace**: the coal bag from Motherlode Mine first, 50 Mining, then Smithing to 41 on gold bars at
+  the Blast Furnace (forced, after the 50 Mining), where the bot gets the ice gloves itself. Mithril gloves (worn at 1 Defence, the pure's gloves)
   need 5 RFD subquests, Another Cook's Quest counting as the first: the planner tries every set of freeing
   subquests that gets there from the end of the list and adds the quickest (pures never get one that gives or
   needs Defence XP, so not the Lumbridge Guide or Sir Amik Varze). Buy the gloves from the chest (1,950 coins).

@@ -319,6 +319,9 @@ act('REPEATING:HESPORI','Hespori',{group:'Repeating',req:'FAR:65,MAG:59',backgro
 act('REPEATING:TOG','Tears of Guthix (repeating)',{group:'Repeating',pre:'TEARS_OF_GUTHIX',background:1});
 act('REPEATING:KINGDOM','Kingdom of Miscellania',{group:'Repeating',pre:'THRONE_OF_MISCELLANIA',param:'text',defaultParam:'MAHOG:HERB',background:1,note:'Two worker choices: HERB MINE WOOD TEAK MAHOG FISH FARM'});
 act('HUNTER_FARM','Hunter farm (single creature)',{group:'Other',param:'text',defaultParam:'RED_CHINCHOMPA',note:'Add a level to stop at, e.g. RED_CHINCHOMPA:99'});
+/* a hunter farm on a chinchompa needs its Hunter level and box traps (Eagles' Peak): parseRaw gives
+   HUNTER_FARM:<creature> these requirements, so it is never planned or moved ahead of them */
+const HUNTER_FARM_REQ = {GREY_CHINCHOMPA:53, RED_CHINCHOMPA:63, BLACK_CHINCHOMPA:73};
 act('SLAYER_FARM','Slayer farm (single task)',{group:'Other',param:'text',defaultParam:'VAMPYRES',note:"Kills one task's monsters on repeat; add a style to force it, e.g. VAMPYRES:MELEE_PRAYER"});
 act('SKILL:COOKING:BANK','Cook banked raw food',{group:'Other',note:'Cooks all raw food in the bank at the current level, without training'});
 act('ACQUIRE','Acquire item',{group:'Other',param:'text',defaultParam:'Oak logs,50-800',note:'ItemName,min-max; join several with &'});
@@ -466,7 +469,7 @@ const METHODS = {
                  265k XP/h, about 440 logs an hour) with the time to chop them added */
               ...[[20,35,12000],[35,50,29000],[50,65,39000],[65,80,40000],[80,99,58000]].map(([a,b,r]) => M(a,b,45000,'Vale Totems',{irate:r,alt:'main',id:'VALE',raw:'MINIGAME:VALE_TOTEMS:{L}'}))],
   RUNECRAFT: [M(1,10,25000,'Air tiaras',{irate:6000,ilabel:'Air runes'}), M(10,27,25000,'Air tiaras',{irate:15000,gp:1}),
-              M(27,99,45000,'Guardians of the Rift',{pre:'TEMPLE_OF_THE_EYE'}),
+              M(27,99,45000,'Guardians of the Rift',{pre:'TEMPLE_OF_THE_EYE',id:'GOTR'}),
               /* Ironmen: default below Guardians of the Rift (no gp) */
               ...[[1,30,15000],[30,50,25000],[50,70,35000],[70,99,45000]].map(([a,b,r]) => M(a,b,r,'Arceuus Library',{alt:'main',id:'LIB_RC',raw:'MINIGAME:LIBRARY:{L}:RC',pre:'X_MARKS_THE_SPOT'}))],
   THIEVING: [M(1,5,3000,'Pickpocket men'), M(5,99,15000,'Cake stall'), M(25,99,45000,'Fruit stalls',{pre:'CLIENT_OF_KOUREND'}),
@@ -485,7 +488,7 @@ const METHODS = {
              M(30,99,0,'Steel bars (Blast Furnace)',{irate:65000,req:'MIN:50',gp:1}),
              /* Ironmen: the backend smelts banked gold ore here (plain SKILL:SMITHING task), so it only
                 runs as far as the gold ore banked from Motherlode Mine goes (stock) */
-             M(40,99,280000,'Gold bars (Blast Furnace)',{irate:120000,req:'MIN:50',stock:'Gold ore',ilabel:'Gold bars at Blast Furnace (banked gold ore)'})],
+             M(40,99,280000,'Gold bars (Blast Furnace)',{irate:120000,req:'MIN:50',stock:'Gold ore',id:'BF_GOLD',ilabel:'Gold bars at Blast Furnace (banked gold ore)'})],
   CONSTRUCTION: [M(1,20,25000,'Mahogany Homes',{irate:20000,pre:'PLAGUE_CITY',gp:1}), M(20,50,45000,'Mahogany Homes',{irate:35000,pre:'PLAGUE_CITY',gp:1}),
                  M(50,99,70000,'Mahogany Homes',{irate:50000,pre:'PLAGUE_CITY',gp:1})],
   /* SKILL:FARMING is bagged plants only (1-36), never on ironmen. Above that, and on ironmen, Farming
@@ -593,7 +596,36 @@ const PRESETS = [
     targets:['QUEST:ENTER_THE_ABYSS'], skills:[['STRENGTH',60],['AGILITY',52],['MINING',55],['SMITHING',50],['MAGIC',60],['WOODCUTTING',61],['SLAYER',50]]},
   {name:'Wilderness Hard Diary', sub:'Levels and quests only: the diary tasks and boss kills are done by hand; Between a Rock... (partial) is not supported', wildDiary:true, icon:'Wilderness_sword_3',
     targets:['QUEST:ENTER_THE_ABYSS', 'QUEST:DEATH_PLATEAU', 'QUEST:TROLL_STRONGHOLD', 'QUEST:MA1'],
-    skills:[['AGILITY',64],['MINING',55],['SMITHING',75],['FISHING',53],['HERBLORE',25],['MAGIC',66],['WOODCUTTING',61],['HUNTER',67],['SLAYER',68]]}
+    skills:[['AGILITY',64],['MINING',55],['SMITHING',75],['FISHING',53],['HERBLORE',25],['MAGIC',66],['WOODCUTTING',61],['HUNTER',67],['SLAYER',68]]},
+  /* Profiles (their own library tab): whole task lists for one kind of account. methods forces a skill's
+     training method (Guardians of the Rift, not the Arceuus Library ironmen get by default); actsFirst plans
+     the extra tasks before the levels (the coal bag before Blast Furnace smithing); wildExtra marks extra tasks
+     in the Wilderness, never planned on a hardcore ironman. Guardians of the Rift rewards (the Raiments of the
+     Eye, the abyssal needle, the pouches) are spent by hand: the backend only trains Runecraft there. The
+     colossal pouch is stitched from the four others with the needle (25 Runecraft, 56 Crafting); 75 Runecraft
+     uses the giant pouch */
+  {name:'Runecraft Alt', sub:'Temple of the Eye, Guardians of the Rift to 75 Runecraft, 56 Crafting for the colossal pouch. Spend the points on the robes, needle and pouches yourself', profile:true, icon:'Colossal_pouch',
+    targets:['QUEST:TEMPLE_OF_THE_EYE'], skills:[['RUNECRAFT',75],['CRAFTING',56]], methods:{RUNECRAFT:'GOTR'}},
+  /* Abyss runecrafting: rune armour (40 Defence) and Hitpoints against the Wilderness and the Abyss's monsters,
+     nature runes from 44 Runecraft, and the Raiments of the Eye (up to 60% more runes): 1,350 abyssal pearls,
+     about 180 games of Guardians of the Rift (OSRS Wiki), which at its 45k XP an hour is about 73 Runecraft. Zeah blood runes: the Arceuus blood altar takes 77 Runecraft, and dense
+     essence 38 Mining and 38 Crafting (chiselling the blocks), and the OSRS Wiki's blood rune money makers
+     highly recommend 73 Agility (the shortcut on the run); Kourend favour is gone, so nothing else. Both
+     train Runecraft at Guardians of the Rift, like the Runecraft Alt */
+  {name:'Abyss Runecrafter', sub:'Enter the Abyss, 40 Defence (rune armour), 60 Hitpoints, Guardians of the Rift to 73 Runecraft: about 180 games, the pearls for the Raiments of the Eye (buy them yourself). Natures at the Abyss from 44', profile:true, icon:'Nature_rune',
+    targets:['QUEST:ENTER_THE_ABYSS', 'QUEST:TEMPLE_OF_THE_EYE'], skills:[['DEFENCE',40],['HITPOINTS',60],['RUNECRAFT',73]], methods:{RUNECRAFT:'GOTR'}},
+  {name:'Zeah Blood Runecrafter', sub:'38 Mining and 38 Crafting (dense essence), 73 Agility (the shortcut), Guardians of the Rift to 77 Runecraft (the Arceuus blood altar)', profile:true, icon:'Blood_rune',
+    targets:['QUEST:TEMPLE_OF_THE_EYE'], skills:[['MINING',38],['CRAFTING',38],['AGILITY',73],['RUNECRAFT',77]], methods:{RUNECRAFT:'GOTR'}},
+  {name:'Grey Chinchompa Hunter', sub:"Eagles' Peak (box traps), 53 Hunter, then a grey chinchompa farm", profile:true, icon:'Chinchompa',
+    targets:['QUEST:EAGLES_PEAK'], skills:[['HUNTER',53]], extra:'HUNTER_FARM:GREY_CHINCHOMPA'},
+  {name:'Red Chinchompa Hunter', sub:"Eagles' Peak (box traps), 63 Hunter, then a red chinchompa farm", profile:true, icon:'Red_chinchompa',
+    targets:['QUEST:EAGLES_PEAK'], skills:[['HUNTER',63]], extra:'HUNTER_FARM:RED_CHINCHOMPA'},
+  {name:'Black Chinchompa Hunter', sub:"Eagles' Peak (box traps), 73 Hunter, then a black chinchompa farm (Wilderness: not on a hardcore ironman)", profile:true, icon:'Black_chinchompa',
+    targets:['QUEST:EAGLES_PEAK'], skills:[['HUNTER',73]], extra:'HUNTER_FARM:BLACK_CHINCHOMPA', wildExtra:true},
+  {name:'Zulrah', sub:"Regicide (Zul-Andra), Animal Magnetism (Ava's accumulator), 80 Magic, Ranged and Hitpoints, 45 Prayer", profile:true, icon:'Pet_snakeling',
+    targets:['QUEST:REGICIDE', 'QUEST:ANIMAL_MAGNETISM'], skills:[['MAGIC',80],['RANGED',80],['HITPOINTS',80],['PRAYER',45]]},
+  {name:'Blast Furnace', sub:'Coal bag from Motherlode Mine, 50 Mining, Smithing to gold bars at the Blast Furnace (the bot gets the ice gloves itself)', profile:true, icon:'Ice_gloves',
+    skills:[['MINING',50],['SMITHING',41]], methods:{SMITHING:'BF_GOLD'}, extra:'MINIGAME:MLM:COALBAG', actsFirst:true}
 ];
 /* Quest release dates (OSRS Wiki, Quests/List: the original release, so RuneScape 2 dates for older quests),
    for sorting the library by release date. Natural History Quiz has none and sorts last. */
