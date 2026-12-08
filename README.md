@@ -273,7 +273,8 @@ Buttons sink slightly when pressed. The page makes no sounds.
   Sailing: its port tasks are trained for their coins, so Prying Times (800 Sailing XP, for a steel bar and a
   redberry pie) isn't added for its XP.
 - **No time estimates**: the task list, stats, library and toasts don't show estimated times (they were often
-  off). Optimize compares lists by training XP instead.
+  off). Optimize still weighs them inside: it compares lists by their estimated time, quests and training
+  together.
 - **Ironman Fletching to 20**: Vale Totems needs 20 Fletching, so ironmen train to 20 with the bot's
   `SKILL:FLETCHING`: `SKILL:FLETCHING:10` cuts arrow shafts from normal logs and feathers them into headless
   arrows. It stops when the feathers run out, so they are gathered at one per XP (about 1,150 from 1 to 10,
@@ -310,9 +311,16 @@ Buttons sink slightly when pressed. The page makes no sounds.
 - **Optimize, Shuffle and variety**: optimize rebuilds the list from the tasks you added (everything the planner
   added is planned again with your current settings) and shows a summary of the changes. It never drops a diary
   or milestone (even one the planner added), tries both the guide's quest order and your list's order and keeps
-  the one with less training, and never suggests a list that trains more XP than yours (your order can train
-  less: The Tourist Trap's Agility lamps before The Grand Tree's 25 Agility). Its summary shows tasks, quests,
-  training XP and unmet requirements. A lamp skill you chose that is still too low where the planner puts
+  the quicker one (quests and training together), and never suggests a list that would take longer than yours
+  (your order can be quicker: The Tourist Trap's Agility lamps before The Grand Tree's 25 Agility). With
+  Include questing on, it does a quest in place of training wherever the quest's XP is worth more than what
+  training gets in the same time (The Feud's 15,000 Thieving instead of training Thieving to 34). It weighs
+  quests against all the training in the list, not just your skill goals: the planner's own training for quest
+  requirements, combat and so on counts too (not Slayer, nor an ironman's Sailing, trained for its coins).
+  The bot is quick at banking, gathering and walking between quests, so their times are the bot's (about half
+  the wiki's). Each such quest says how much more XP it gets than training in the same time. An early quest
+  can change what the planner does after it, so Optimize also builds the list without these quests and keeps
+  whichever is quicker. Its summary shows tasks, quests, training XP and unmet requirements. A lamp skill you chose that is still too low where the planner puts
   the task stays yours, and the task moves to where the skill is high enough. Quests, diaries and milestones
   match by name in the summary, so a changed lamp isn't shown as removed; shuffle
   reorders slightly without breaking requirements or adding training. Shuffle moves big shop buys first (an
@@ -350,7 +358,8 @@ Buttons sink slightly when pressed. The page makes no sounds.
   also sets up every repeating task: farm runs, birdhouses, Hespori, Tears of Guthix and the Kingdom), Skills,
   Diaries, Milestones (dragon defender, Piety, Rogues' outfit and the like, then unlocks such as Barrows
   gloves, Mithril gloves, Ancient Magicks and Prifddinas) and Repeating (farming and birdhouse runs, Kingdom
-  of Miscellania, minigames, and other repeatable tasks). Mithril gloves (worn at 1 Defence, the pure's gloves)
+  of Miscellania, minigames, and other repeatable tasks; one already in your task list shows Added, with how
+  many times when it is in more than once). Mithril gloves (worn at 1 Defence, the pure's gloves)
   need 5 RFD subquests, Another Cook's Quest counting as the first: the planner tries every set of freeing
   subquests that gets there from the end of the list and adds the quickest (pures never get one that gives or
   needs Defence XP, so not the Lumbridge Guide or Sir Amik Varze). Buy the gloves from the chest (1,950 coins).

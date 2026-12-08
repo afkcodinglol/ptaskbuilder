@@ -704,7 +704,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-07 03:31">v1.106</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-08 07:32">v1.107</span></h1></div></div>
   <div class="top-stats" id="topStats"></div>
 </header>
 
@@ -927,7 +927,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 <!-- Optimize -->
 <div class="modal-backdrop modal-hidden" id="optModal"><div class="modal wide">
   <div class="modal-head"><div><h3>Optimization preview</h3><div class="sub" id="optSub"></div></div>
-    <div class="opt-head-right"><label class="switch" title="Do quests that give XP toward the skill levels in your list before training them"><input type="checkbox" id="optQuests"><span class="track"></span>Include questing</label>
+    <div class="opt-head-right"><label class="switch" title="Do a quest in place of training (any training in your list) whenever its XP is worth more than what training gets in the same time"><input type="checkbox" id="optQuests"><span class="track"></span>Include questing</label>
     <button class="modal-x" data-close="optModal"></button></div></div>
   <div class="modal-body" id="optBody"></div>
   <div class="modal-actions"><button class="btn btn-ghost" data-close="optModal">Cancel</button><button class="btn" id="optApply">Apply changes</button></div>
@@ -7021,6 +7021,9 @@ function renderLibrary(){
   const o = opts();
   let html = '', head = '';
   let idx = 0;
+  /* repeating tasks, minigames and other activities already in the list: how many times each is in it */
+  const inList = new Map();
+  tasks.forEach(t => { const k = parseRaw(t.raw).key; if(k) inList.set(k, (inList.get(k) || 0) + 1); });
   for(const it of libItems()){
     /* a group heading is shown only above items that pass the search */
     if(it.header){ head = `<div class="lib-head">${esc(it.header)}</div>`; continue; }
@@ -7045,6 +7048,8 @@ function renderLibrary(){
         if(numbered()){ idx++; left = `<span class="lib-idx">${idx}</span>`; }
       } else if(e.type === 'QUEST' && numbered()){ idx++; left = `<span class="lib-idx">${idx}</span>`; }
       left += spriteTag(spriteSrc(e.key), 'lib-skill-icon');
+      const n = e.type === 'ACTIVITY' ? inList.get(e.key) || 0 : 0;
+      if(n) status = {cls:'done', text: n > 1 ? `Added &times;${n}` : 'Added', title:`Already in your task list${n > 1 ? ` ${n} times` : ''}; click to add it again`};
     } else if(it.preset){
       const p = it.preset;
       left = spriteTag(p.icon ? spriteUrl(p.icon) : p.all ? QP_ICON : spriteSrc((p.targets || []).slice(-1)[0] || (p.extra || '').split('|')[0].split(':').slice(0, 2).join(':')), 'lib-skill-icon');
@@ -7604,14 +7609,27 @@ function fixRow(i){
   toast(`Planned ${P.out.length} task${P.out.length === 1 ? '' : 's'} above #${i + 1}${left && left.issues.length ? '; some requirements still need attention' : ''}`);
 }
 
-/* Quests whose XP (including lamps) toward the goal skills saves at least half the time they,
-   their prerequisites and any extra training they need cost. Greedy: best value first, then
-   re-evaluated with that XP credited, so overlapping rewards are not double counted. */
-function pickXpQuests(P, goalMap, o){
+/* Quests whose XP (including lamps) toward the goal skills saves enough of the training time they,
+   their prerequisites and any extra training they need cost (o.questFactor of it; Optimize passes 1: a
+   quest only when its XP is worth more than what training gets in the same time). Greedy: best value
+   first, then re-evaluated with that XP credited, so overlapping rewards are not double counted.
+   `credit`: quests the plan does anyway (your goals): their XP and prerequisites count as done first, so a
+   quest is valued only by the training that is left, and a prerequisite already in the plan costs nothing. */
+function pickXpQuests(P, goalMap, o, {factor, credit = []} = {}){
   if(o.defPure){ goalMap = Object.assign({}, goalMap); delete goalMap.DEFENCE; }
   const T = cloneState(P.S);
   const picks = [];
   const chosen = new Set();
+  const minFactor = factor !== undefined ? factor : o.questFactor === undefined ? 0.5 : o.questFactor;
+  credit.forEach(g => {
+    for(const k of P.closure(g.key, '', new Map()).keys()){
+      if(T.done.has(k) || !DB[k]) continue;
+      T.done.add(k);
+      for(const [s, x] of Object.entries(DB[k].xp)) T.xp[s] += x;
+      const ls = k === g.key && g.raw ? parseRaw(g.raw).lampSkill : null;
+      if(ls) T.xp[ls] += lampGain(DB[k], ls, T);
+    }
+  });
   const goalOf = s => Math.max(goalMap[s] || 0, lvl(T, s));
   for(let round = 0; round < 60; round++){
     let best = null;
@@ -7666,9 +7684,10 @@ function pickXpQuests(P, goalMap, o){
           cost += Math.max(0, t) * REQ_TRAIN_WEIGHT;
         }
       }
-      if(!ok || saved < cost * (o.questFactor === undefined ? 0.5 : o.questFactor)) continue;
+      if(!ok || saved < cost * minFactor) continue;
       const ratio = saved / Math.max(1, cost);
-      if(!best || ratio > best.ratio) best = {e, c, ratio, lampSkill, why:`Quest XP toward your goals: ${gains.join(', ')}`};
+      const worth = ratio >= 10 ? 'over 10' : ratio.toFixed(1);
+      if(!best || ratio > best.ratio) best = {e, c, ratio, lampSkill, why:`Quest XP in place of training: ${gains.join(', ')} (about ${worth}x the XP training gets in the same time)`};
     }
     if(!best) break;
     chosen.add(best.e.key);
@@ -7732,7 +7751,9 @@ function buildOptimized(){
   const cap = {};
   SKILLS.forEach(sk => cap[sk] = Math.max(goalMap[sk] || 0, lvl(sim.end, sk), lvl(start, sk)));
   const o = opts({variety:0, capLevels:cap, capCombat:combatLevel(newState(cap))});
-  const make = (route, ordered) => {
+  const xpMap = Object.assign(trainedLevels(sim), goalMap);
+  Object.keys(goalMap).forEach(sk => xpMap[sk] = Math.max(goalMap[sk], xpMap[sk] || 0));
+  const make = (route, ordered, sweep) => {
     const flushed = new Set();
     const flush = (P, key) => anchors.forEach((a, ai) => { if(!flushed.has(ai) && a.after === key){ flushed.add(ai); P.out.push({raw:a.raw, why:a.why}); applyTask(P.S, parseRaw(a.raw)); } });
     const P = createPlanner(start, Object.assign({}, o, {onEmit:(p, P2) => { if(p.key) flush(P2, p.key); }}));
@@ -7740,8 +7761,11 @@ function buildOptimized(){
     if(hasStarter) P.emit('IRON_STARTER_PART1', tasks.find(t => parseRaw(t.raw).kind === 'STARTER').why || 'Ironman starter route');
     if(route) P.combatRoute();
     flush(P, null);
-    const xpQuests = settings.includeQuests && Object.keys(goalMap).length
-      ? pickXpQuests(P, goalMap, o).filter(x => !goals.some(g => g.key === x.key)) : [];
+    /* quests in place of training. 'all': weighed against every skill the list trains (your goals and the
+       planner's own training), each one only when its XP is worth more than what training gets in its time;
+       'goals': only your skill goals, at the planner's quest-first rule (the way Optimize used to) */
+    const xpQuests = (sweep === 'all' ? pickXpQuests(P, xpMap, o, {factor:1, credit:goals})
+      : sweep === 'goals' ? pickXpQuests(P, goalMap, o) : []).filter(x => !goals.some(g => g.key === x.key));
     /* ordered: your goals one at a time in your list's order (The Tourist Trap's Agility lamps before The
        Grand Tree's 25 Agility); otherwise all at once, in the guide's order */
     if(ordered){ if(xpQuests.length) P.achieve(xpQuests); goals.forEach(g => P.achieve([g])); }
@@ -7754,10 +7778,34 @@ function buildOptimized(){
     return P;
   };
   /* the combat route follows its setting (and is only kept when the plan needs combat or it is no slower) */
-  /* both ways (the guide's order, and your list's order): the one with fewer unmet tasks, then less training */
-  const build = ordered => keepLampPicks(spread(withCombatRoute(route => make(route, ordered), o).out, start, []), items, start);
-  const a = build(false), b = build(true), oo = opts(), sa = simulate(a, start, oo), sb = simulate(b, start, oo);
-  return sb.issues < sa.issues || (sb.issues === sa.issues && trainingXp(b, sb) < trainingXp(a, sa)) ? b : a;
+  /* both ways (the guide's order, and your list's order), each with the quests-for-XP step, the old goals-only
+     one and none (an early quest can change what the planner does after it): the one with fewer unmet tasks,
+     then the quickest (quests and training together) */
+  const build = (ordered, sweep) => keepLampPicks(spread(withCombatRoute(route => make(route, ordered, sweep), o).out, start, []), items, start);
+  const sweeps = !settings.includeQuests ? ['none'] : ['all', 'none'].concat(Object.keys(goalMap).length ? ['goals'] : []);
+  const oo = opts();
+  let best = null;
+  sweeps.forEach(sw => [false, true].forEach(ordered => {
+    const list = build(ordered, sw), s = simulate(list, start, oo);
+    if(!best || s.issues < best.s.issues || (s.issues === best.s.issues && quicker(s, best.s))) best = {list, s};
+  }));
+  return best.list;
+}
+/* Optimize's yardstick: the list's estimated time, quests and training together (a quest that gives more XP
+   than training gets in its time makes a list quicker); the same time either way goes to less training XP */
+const quicker = (x, y) => x.total < y.total - 1 || (Math.abs(x.total - y.total) <= 1 && trainingXp(null, x) < trainingXp(null, y));
+/* Every skill the list trains (your goals and the planner's own training for quest requirements, combat and
+   so on), with the level the training takes it to. Not Hitpoints (trained through combat), Slayer (tasks),
+   nor an ironman's Sailing (trained for its port-task coins) */
+function trainedLevels(s){
+  const out = {};
+  s.rows.forEach((r, i) => {
+    const p = r.p;
+    if(!levelTask(p) || !p.skill || r.redundant || p.skill === 'HITPOINTS' || p.skill === 'SLAYER' || (p.skill === 'SAILING' && settings.mode === 'iron')) return;
+    const b = s.states[i + 1] || s.end;
+    if(b.xp[p.skill] > s.states[i].xp[p.skill]) out[p.skill] = Math.max(out[p.skill] || 0, lvl(b, p.skill));
+  });
+  return out;
 }
 /* A quest or diary from your list whose lamp skill the plan dropped, because it put the task where the skill
    is still below the lamp's minimum (Ardougne Easy's 30): it keeps your lamp skill and moves to just after the
@@ -7850,9 +7898,9 @@ function openOptimizeNow(){
   /* never more training: when the rebuild trains more XP than the list as it is (with no more of it met), the
      list stays (your order can train less: The Tourist Trap's Agility lamps before The Grand Tree's 25 Agility) */
   const txB = trainingXp(tasks, before), txA = trainingXp(newTasks, after);
-  const slower = after.issues >= before.issues && txA > txB;
+  const slower = after.issues >= before.issues && after.total > before.total + 1;
   const nothing = slower || (!added.length && !removed.length && !moved.length);
-  const body = slower ? `<div class="opt-empty">The planner's rebuild trains more than your list (${txA.toLocaleString()} XP of training against ${txB.toLocaleString()}), so your list stays as it is. No changes suggested.</div>`
+  const body = slower ? `<div class="opt-empty">The planner's rebuild would take longer than your list (${txA.toLocaleString()} XP of training against ${txB.toLocaleString()}, with ${questCount(newTasks, after)} quests against ${questCount(tasks, before)}), so your list stays as it is. No changes suggested.</div>`
     : nothing ? `<div class="opt-empty">Your list already follows the optimal order. No changes suggested.</div>` : `
     <div class="metrics">
       ${metric('Tasks', before.rows.length, after.rows.length, id, null)}
@@ -7871,7 +7919,7 @@ function openOptimizeNow(){
     </details>`;
   /* a red card on every Optimize: an optimized list can raise the ban risk; reordering it by hand makes a unique list */
   $('#optBody').innerHTML = `<div class="opt-ban">${ICON.warn || ''}<span><b>Warning:</b> optimizing your task list may increase the chance of a ban. Results may vary. For antiban, changing your task list yourself is better (moving tasks around, changing the levels): that makes a truly unique list.</span></div>` + body;
-  $('#optSub').textContent = `Based on the OSRS Wiki optimal quest guide${settings.mode === 'iron' ? ' (Ironman)' : ''}, training split at goals, quests that give a skill's XP done as soon as they open up.`;
+  $('#optSub').textContent = `Based on the OSRS Wiki optimal quest guide${settings.mode === 'iron' ? ' (Ironman)' : ''}, training split at goals, and a quest in place of training wherever its XP beats what training gets in the same time.`;
   $('#optQuests').checked = settings.includeQuests;
   $('#optApply').style.display = nothing ? 'none' : '';
   openModal('#optModal');
