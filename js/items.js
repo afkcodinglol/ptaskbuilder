@@ -612,6 +612,61 @@ const BAR_ORES = {'Bronze bar':[35, 0.2], 'Iron bar':[70, 0.25], 'Silver bar':[4
    about 6,000 an iron and steel one (the wiki has 9,400 at 81 Smithing with the best moulds); 10% spare
    on top, in whole crucibles. Bars left over stay banked, so no gather drops below what it keeps. */
 const GF_BARS = [[['Iron bar', 'Steel bar'], 215, 'IRON_STEEL'], [['Bronze bar', 'Iron bar'], 85, 'BRONZE_IRON']];
+/* Quest gear the crucible takes, by the bars of its metal: an item counts as its bar cost less 1 (OSRS Wiki),
+   so only 2+ bar items (chainbody 3, longsword and full helm 2, warhammer and platelegs 3, platebody 5); a
+   bronze med helm, steel dagger or mace (1 bar) can't go in. Gear an ACQUIRE bought stays banked (the gather
+   keeps its min, or buys it again), so a Foundry task after it might melt it into its alloy. */
+const GF_MELT = {'Iron chainbody':'Iron bar', 'Steel longsword':'Steel bar', 'Steel warhammer':'Steel bar', 'Steel full helm':'Steel bar',
+  'Steel platebody':'Steel bar', 'Steel platelegs':'Steel bar'};
+/* Ironman: Giants' Foundry before the quest gear it could melt is bought. For each quest that first needs such
+   gear while a Foundry task of that metal comes later, the quest (with the tasks up to there that need it,
+   or its XP) moves to just after the last of those Foundry tasks, or else the Foundry task moves to just
+   before the quest; a move is kept only when it leaves no more tasks unmet and the list at most 3% slower. Run on the list before its gathers are made, so each gather goes
+   where its quest ends up. */
+function foundryBeforeGear(list, start, o){
+  const isGF = t => { const p = parseRaw(t.raw); return p.kind === 'ACTIVITY' && p.methodId === 'GF' && !!p.level; };
+  if(!list.some(isGF)) return list;
+  let cur = list, s0 = simulate(cur, start, o);
+  /* up to 3% slower: keeping the gear out of the crucible is worth some time */
+  const ok = cand => { const s1 = simulate(cand, start, o); if(s1.issues > s0.issues || s1.total > s0.total * 1.03 + 10) return false; cur = cand; s0 = s1; return true; };
+  /* the bars a Foundry task at i uses: iron and steel from 30 Smithing and 30 Mining, else bronze and iron */
+  const metals = i => { const st = s0.states[i]; return st && lvl(st, 'SMITHING') >= 30 && lvl(st, 'MINING') >= 30 ? ['Iron bar', 'Steel bar'] : ['Bronze bar', 'Iron bar']; };
+  for(let guard = 0; guard < 40; guard++){
+    let moved = false;
+    const first = {};   /* gear item -> index of the first quest that needs it (not done before the list) */
+    cur.forEach((t, i) => { const p = parseRaw(t.raw); if(p.kind !== 'QUEST' || !p.entry || start.done.has(p.key)) return;
+      for(const it of QUEST_ITEMS[p.entry.id] || []) if(GF_MELT[it.name] && first[it.name] === undefined) first[it.name] = i; });
+    for(const [name, q] of Object.entries(first)){
+      const late = cur.map((t, i) => i).filter(i => i > q && isGF(cur[i]) && lvl(s0.states[i], 'SMITHING') < parseRaw(cur[i].raw).level && metals(i).includes(GF_MELT[name]));
+      if(!late.length) continue;
+      /* the quest goes with the tasks after it, up to the Foundry, that need it (Recruitment Drive needs Black
+         Knights' Fortress) */
+      const f = late[late.length - 1], keys = new Set([parseRaw(cur[q].raw).key]), go = new Set([q]);
+      for(let j = q + 1; j <= f; j++){
+        const p = parseRaw(cur[j].raw), e = p.entry;
+        if(e && p.key && [...(e.pre || []), ...(o.mode === 'iron' ? e.ipre || [] : [])].some(k => keys.has(k))){ go.add(j); keys.add(p.key); }
+      }
+      /* and with the tasks in between that the move leaves unmet (The Dig Site wants Recruitment Drive's
+         Herblore XP), as long as no Foundry task has to go too */
+      const bad0 = new Set(cur.filter((t, i) => s0.rows[i].issues.length));
+      let done = false;
+      for(let tries = 0; tries < 12 && !done; tries++){
+        const idx = [...go].sort((x, y) => x - y);
+        const cand = cur.slice(0, q).concat(cur.slice(q, f + 1).filter((t, k) => !go.has(q + k)), idx.map(j => cur[j]), cur.slice(f + 1));
+        if(ok(cand)){ done = true; break; }
+        const s1 = simulate(cand, start, o);
+        const add = cand.filter((t, i) => s1.rows[i].issues.length && !bad0.has(t)).map(t => cur.indexOf(t)).filter(j => j > q && j <= f && !go.has(j));
+        if(!add.length || add.some(j => isGF(cur[j]))) break;
+        add.forEach(j => go.add(j));
+      }
+      if(done){ moved = true; break; }
+      if(late.length === 1 && ok(cur.slice(0, q).concat([cur[f]], cur.slice(q, f), cur.slice(f + 1)))){ moved = true; break; }
+    }
+    if(!moved) break;
+  }
+  return cur;
+}
+const GF_GEAR_RE = /( \| )?the bank holds [^|]* buys it again/g;
 const GF_SMELT_XP = {'Bronze bar':6.2, 'Iron bar':12.5, 'Steel bar':17.5};
 const gfBars = S => GF_BARS.find(([b]) => b.every(n => canAcquire(n, S))) || null;
 /* the sim: a Foundry task uses banked bars for its XP, the best pair first */
@@ -993,6 +1048,7 @@ function addAcquires(list, start, o){
   const base = list.filter(t => !((t.raw.toUpperCase().startsWith('ACQUIRE:') || t.raw.toUpperCase().startsWith('MINIGAME:WINTERTODT:')) && (t.why || '').startsWith(ACQUIRE_WHY))
     && !(t.why || '').startsWith(GP_WHY) && !(t.why || '').startsWith(UNSTRUNG_WHY));
   if(o.mode !== 'iron') return base;
+  base.splice(0, base.length, ...foundryBeforeGear(base, start, o));
   const S = cloneState(start);
   const out = [];
   /* the coin balance as each task went in (for mergeGather: a gather moved earlier must be affordable there) */
@@ -1117,6 +1173,7 @@ function addAcquires(list, start, o){
      client). The planner counts each refill's coins (earned before the task it happens in) and banks the
      food; the first gather's note says how many refills the list makes. */
   let foodTask = null;
+  const gfGear = new Map();   /* out index of a Foundry task's gathers -> quest gear it might melt */
   const foodFirst = () => {
     const t = out[out.length - 1];
     if(!t || !/^ACQUIRE:Swordfish/i.test(t.raw)) return;
@@ -1501,8 +1558,13 @@ function addAcquires(list, start, o){
       continue;
     }
     /* Giants' Foundry names the alloy of the bars just gathered (MINIGAME:GF:50:IRON_STEEL) */
-    const alloy = gatherSupplies(p);
-    if(alloy) t = Object.assign({}, t, {raw:`MINIGAME:GF:${p.level}:${alloy}`});
+    const n0 = out.length, alloy = gatherSupplies(p);
+    if(p.methodId === 'GF' && (t.why || '').includes('the bank holds')) t = Object.assign({}, t, {why:t.why.replace(GF_GEAR_RE, '')});
+    if(alloy){
+      const gear = gfGear.get(n0);
+      t = Object.assign({}, t, {raw:`MINIGAME:GF:${p.level}:${alloy}`},
+        gear ? {why:`${t.why || ''}${t.why ? ' | ' : ''}the bank holds ${gear.join(' and ').toLowerCase()} for quests, of this alloy's metals: if the bot melts it, its gather buys it again`} : {});
+    }
     else if(p.methodId === 'GF' && o.mode === 'iron' && /^MINIGAME:GF:\d+:/.test(t.raw)) t = Object.assign({}, t, {raw:`MINIGAME:GF:${p.level}`});
     paySupplies(p);
     const m = taskMinutes(S, p, o);
@@ -1708,6 +1770,9 @@ function addAcquires(list, start, o){
         parts.push(`${acquireName(n)},${min}-${min + q}`);
         words.push(`${q} ${n.toLowerCase()}s`);
       }
+      /* quest gear of these metals still banked (foundryBeforeGear couldn't put the Foundry first) */
+      const gear = Object.keys(GF_MELT).filter(n => bars.includes(GF_MELT[n]) && stock(n) > 0);
+      if(gear.length) gfGear.set(out.length, gear);
       if(parts.length) pushGather('ACQUIRE:' + parts.join('&'),
         `${ACQUIRE_WHY}Giants' Foundry ${p.level}: ${words.join(' and ')}, mined and smelted (${unit} of each a sword, about ${per} XP a bar, 10% spare), for the ${alloy.toLowerCase().replace('_', ' and ')} alloy the task names`);
       return alloy;

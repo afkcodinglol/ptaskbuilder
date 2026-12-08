@@ -308,6 +308,15 @@ Buttons sink slightly when pressed. The page makes no sounds.
   so the task never takes the bank below the gather's minimum (it would gather again). Before, nothing was gathered:
   the bot melted the metal it found in the bank, the 2 iron chainbodies bought for Black Knights' Fortress (2 bars
   each, never a full crucible), and their ACQUIRE bought them again, in a loop.
+- **Giants' Foundry before melt-able quest gear**: gear an ACQUIRE buys stays banked (its gather keeps the
+  min, or buys it again), and the crucible takes metal gear of 2+ bars (an item counts as its bar cost less 1, OSRS
+  Wiki): the iron chainbody (Black Knights' Fortress, King's Ransom) and steel longsword, warhammer, full helm,
+  platebody and platelegs. A bronze med helm, steel dagger or mace (1 bar) can't go in. So on an ironman, a quest
+  that first needs such gear moves after the last Foundry task of that metal (iron is in both alloys, steel in
+  iron and steel), taking along the tasks up to there that need it or its XP (Recruitment Drive needs Black
+  Knights' Fortress, The Dig Site its Herblore XP), or the Foundry task moves before the quest; a move is kept
+  only when nothing more is unmet and the list is at most 3% slower. Where neither works, the Foundry task's note
+  says which gear the bank holds.
 - **Quest XP that opens up partway**: skill training stops at each level where a quest that gives that skill's
   XP opens up; that quest and every other quest the account can already do that gives the skill's XP are done,
   then training goes on (Smithing to 15, then Sleeping Giants' 6,000 Smithing XP, for The Tourist Trap's 20,
