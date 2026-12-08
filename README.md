@@ -359,7 +359,8 @@ Buttons sink slightly when pressed. The page makes no sounds.
   also sets up every repeating task: farm runs, birdhouses, Hespori, Tears of Guthix and the Kingdom), Skills,
   Diaries (ending with the Wilderness Easy, Medium and Hard Diary presets: the backend can't run the Wilderness
   Diary itself, so these plan the levels and supported quests it needs, from the OSRS Wiki: Easy, Enter the
-  Abyss with 15 Agility, 21 Magic and 15 Mining; Medium, 60 Agility (for 60 Agility or Strength), 55 Mining,
+  Abyss with 15 Agility, 21 Magic and 15 Mining; Medium, 60 Strength (the God Wars Dungeon takes 60 Agility or Strength, and Strength has the better ban
+  rate) and 52 Agility for the course lap, 55 Mining,
   50 Smithing, 60 Magic, 61 Woodcutting and 50 Slayer; Hard, Death Plateau, Troll Stronghold and Mage Arena I
   too, with 64 Agility, 75 Smithing, 53 Fishing, 25 Herblore, 66 Magic, 67 Hunter and 68 Slayer. Between a
   Rock... (partial) and the boss kills are left to you, and a hardcore ironman never gets Mage Arena I), Milestones (dragon defender, Piety, Rogues' outfit and the like, then unlocks such as Barrows

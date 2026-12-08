@@ -704,7 +704,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-08 08:36">v1.108</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-08 09:01">v1.109</span></h1></div></div>
   <div class="top-stats" id="topStats"></div>
 </header>
 
@@ -1517,15 +1517,16 @@ const PRESETS = [
   {name:'Monkey Madness II', sub:'Heavy ballista, zenyte access', targets:['QUEST:MONKEY_MADNESS_II']},
   {name:'Prifddinas', sub:'Song of the Elves', targets:['QUEST:SONG_OF_THE_ELVES']},
   /* Wilderness Diary: the backend can't run the diary itself, so these plan only what it needs that the builder
-     supports (OSRS Wiki, Wilderness Diary: each tier's skill table and quests), listed under Diaries. Agility
-     60 stands for "60 Agility or 60 Strength" (the God Wars Dungeon; the course lap needs 52 anyway). Not
+     supports (OSRS Wiki, Wilderness Diary: each tier's skill table and quests), listed under Diaries. The God
+     Wars Dungeon takes 60 Agility or 60 Strength: medium goes for 60 Strength (a better ban rate than Agility
+     training), with 52 Agility for the course lap; hard needs 64 Agility anyway (the Trollheim shortcut). Not
      planned: Between a Rock... (partial, medium and hard: the Golden helmet and Adamant scimitar in the
      Resource Area) and the hard tier's boss kills (Chaos Elemental, Scorpia, Chaos Fanatic, Crazy
      archaeologist). Mage Arena I is deep Wilderness: never planned on a hardcore ironman */
   {name:'Wilderness Easy Diary', sub:'Levels and quests only: the diary tasks are done by hand', wildDiary:true, icon:'Wilderness_sword_1',
     targets:['QUEST:ENTER_THE_ABYSS'], skills:[['AGILITY',15],['MAGIC',21],['MINING',15]]},
   {name:'Wilderness Medium Diary', sub:'Levels and quests only: the diary tasks are done by hand; Between a Rock... (partial) is not supported', wildDiary:true, icon:'Wilderness_sword_2',
-    targets:['QUEST:ENTER_THE_ABYSS'], skills:[['AGILITY',60],['MINING',55],['SMITHING',50],['MAGIC',60],['WOODCUTTING',61],['SLAYER',50]]},
+    targets:['QUEST:ENTER_THE_ABYSS'], skills:[['STRENGTH',60],['AGILITY',52],['MINING',55],['SMITHING',50],['MAGIC',60],['WOODCUTTING',61],['SLAYER',50]]},
   {name:'Wilderness Hard Diary', sub:'Levels and quests only: the diary tasks and boss kills are done by hand; Between a Rock... (partial) is not supported', wildDiary:true, icon:'Wilderness_sword_3',
     targets:['QUEST:ENTER_THE_ABYSS', 'QUEST:DEATH_PLATEAU', 'QUEST:TROLL_STRONGHOLD', 'QUEST:MA1'],
     skills:[['AGILITY',64],['MINING',55],['SMITHING',75],['FISHING',53],['HERBLORE',25],['MAGIC',66],['WOODCUTTING',61],['HUNTER',67],['SLAYER',68]]}
