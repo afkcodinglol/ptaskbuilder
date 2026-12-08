@@ -216,11 +216,11 @@ function opts(extra){
     questXp:settings.questXp, skipCanifis:settings.skipCanifis !== false, enforceRec:recOn(), partner:settings.partner, defPure:settings.defPure, hardcore:isHardcore(),
     questUnlock:true, questFactor:0.3,
     gatherReqs:settings.mode === 'iron' && settings.acquire, gatherMaxMin:300, combatRoute:!!settings.combatRoute, farmRoute:!!settings.farmRoute, farmRuns:!!settings.farmRuns, lampCfg:settings.lampCfg,
-    /* an ironman's bank isn't known (the hiscores have levels only), so every list starts from 25 coins,
-       a fresh account's: coins are made (Pandemonium, Sailing port tasks, stealing valuables) before food
-       and shop items are bought. Entered or looked-up stats used to count as a million banked, so an
+    /* an ironman's bank isn't known (the hiscores have levels only), so every list starts from 0 coins:
+       coins are made (Pandemonium, which hands out its own hammer and saw, then Sailing port tasks, later
+       stealing valuables) before food and shop items are bought: nothing that needs food or bought items. Entered or looked-up stats used to count as a million banked, so an
        account with stats bought its first swordfish with coins it didn't have */
-    startCoins:25}, extra || {});
+    startCoins:0}, extra || {});
 }
 function recOn(){ return isHardcore(); }
 function startState(){ return newState(settings.startMode === 'custom' ? settings.startLevels : null); }

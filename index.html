@@ -706,7 +706,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-08 12:52">v1.117</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-08 13:22">v1.118</span></h1></div></div>
   <div class="top-stats" id="topStats"></div>
 </header>
 
@@ -4333,7 +4333,6 @@ MONKEY_MADNESS_II|Lemon:1;Grapes:1;Pestle and mortar:1;Logs:1;Hammer:1;Chisel:1;
 TAI_BWO_WANNAI_TRIO|Knife:1;Sliced banana:1;Small fishing net:1;Pestle and mortar:1;Logs:2;Iron spear:1;Agility potion(4):1;Jogre bones:1;Seaweed:1;Karamjan rum:1
 BARBARIAN_TRAINING|Seed:1;Spade:1;Sapling:1;Axe:1;Bow:1;Oak logs:1;Tinderbox:1;Feather:1;Knife:1;Hammer:1;Metal bar:2;Logs:2;Attack potion:1;Roe:1
 THE_FREMENNIK_ISLES|Raw tuna:1;Tin ore:1;Rope:9;Knife:1;Split log:8;Neitiznot shield:1;Yak-hide armour (top):1;Yak-hide armour (legs):1;Silly jester costume:1
-PANDEMONIUM|Hammer:1;Saw:1
 PRYING_TIMES|Hammer:1;Steel bar:1;Redberry pie:1;Captain's log:1
 CURRENT_AFFAIRS|Charcoal:1;Coins:50
 MA1|Knife:1
@@ -4407,6 +4406,8 @@ const COINS_HELD = {SHEEP_HERDER:1250};
 const SHOP_PRICE = {'Air rune':5, 'Water rune':5, 'Earth rune':5, 'Fire rune':5, 'Mind rune':3, 'Chaos rune':90, 'Death rune':180,
   'Law rune':240, 'Nature rune':180, 'Cosmic rune':100, 'Blood rune':400, 'Feather':3, 'Rope':18, 'Silk':30, 'Shantay pass':5,
   'Desert shirt':40, 'Desert robe':40, 'Desert boots':20, 'Bronze med helm':24, 'Iron chainbody':210, 'Karamjan rum':30,
+  /* general store tools (a 0-coin account buys these first): about their value */
+  'Spade':3, 'Hammer':1, 'Chisel':1, 'Tinderbox':1, 'Needle':1, 'Shears':1,
   'Lobster pot':20, 'Saw':13, 'Knife':6, 'Rake':6, 'Seed dibber':6, 'Secateurs':5, 'Watering can':8, 'Gardening trowel':12,
   'Plant cure':25, 'Cake tin':10, 'Steel nails':2, 'Fishing rod':5, 'Small fishing net':5,
   /* molten glass: a bucket of sand and soda ash, 5 coins each at the charter ships; planks: the
@@ -4881,9 +4882,13 @@ function acquireXp(S, raw){
     if(GLASS_IDS.has(id)) S.items['molten glass'] = Math.max(0, (S.items['molten glass'] || 0) - (max - have));
   });
 }
+/* Tools a quest hands out, kept afterwards: Pandemonium's hammer and saw come from crates at the Port Sarim
+   shipyard during the quest (OSRS Wiki), so a 0-coin account buys nothing for it */
+const QUEST_GIVES = {PANDEMONIUM:{'Hammer':1, 'Saw':1}};
 /* A quest uses up its items (tools are kept) */
 function consumeQuestItems(S, entry){
   if(!S.items) return;
+  for(const [n, q] of Object.entries(QUEST_GIVES[entry.id] || {})){ const id = n.toLowerCase(); S.items[id] = Math.max(S.items[id] || 0, q); }
   for(const it of (QUEST_ITEMS[entry.id] || [])){
     if(it.name === 'Coins' || TOOL_ITEMS.has(it.name)) continue;
     const id = acquireName(it.name).toLowerCase();
@@ -5210,7 +5215,8 @@ function addAcquires(list, start, o){
         continue;
       }
       const tool = TOOL_ITEMS.has(it.name);
-      if(tool && (gotTool.has(it.name) || gotTool.has(GENERIC_TOOL[it.name]))) continue;
+      /* a tool already gathered, or one a quest handed out (Pandemonium's hammer and saw) */
+      if(tool && (gotTool.has(it.name) || gotTool.has(GENERIC_TOOL[it.name]) || S.items && S.items[it.name.toLowerCase()] > 0)) continue;
       /* raw food for a quest: Cooking 1-35 (cooking the bank) comes first, so it never cooks this */
       if(/^Raw /.test(it.name)) cookEarly();
       const q = tool ? 1 : it.qty;
@@ -5273,6 +5279,7 @@ function addAcquires(list, start, o){
     try { earnCoinsNow(need, reason); } finally { earning = false; }
   };
   const earnCoinsNow = (need, reason) => {
+    if(coins >= need) return;
     for(const id of COIN_QUESTS){
       if(coins >= need) return;
       const key = 'QUEST:' + id;
@@ -5323,7 +5330,7 @@ function addAcquires(list, start, o){
       if(busy.has('QUEST:PANDEMONIUM') || !DB['QUEST:PANDEMONIUM']) return;
       coinKeys.add('QUEST:PANDEMONIUM');
       doQuest({raw:'QUEST:PANDEMONIUM', why:`${GP_WHY}Pandemonium unlocks Sailing, whose port tasks pay coins for ${reason}`}, parseRaw('QUEST:PANDEMONIUM'));
-      if(!S.done.has('QUEST:PANDEMONIUM')) return;
+      if(!S.done.has('QUEST:PANDEMONIUM') || coins >= need) return;
     }
     let L = Math.max(cur, SAIL_GP_FROM) + 1;
     while(L < SAIL_GP_TO && sailingCoins(S, L) < (need - coins) * 1.1) L++;
@@ -5876,26 +5883,30 @@ function rogueOutfitEarly(list, start, o){
 /* The bot ends a Sailing task with a full inventory, and an ACQUIRE task right after doesn't bank first: it
    can run out of room (bought swordfish) and crash. A quest or skill task starts with an inventory clean-up, so
    one always goes between Sailing and a gather: the Sailing (with the coin tasks and gathers that lead up to
-   it: Pandemonium, its hammer and saw) moves up to just before the quest or skill task ahead of it, after that
+   it: Pandemonium) moves up to just before the quest or skill task ahead of it, after that
    task's own gathers. Run at the end of addAcquires, so every rebuild (a new goal, Shuffle, Optimize) comes
    out the same; a move is kept only when it leaves no more tasks unmet and the list about as quick. */
 function bankAfterSailing(list, start, o){
+  const S_done = p => start.done.has(p.key);
   const isAcq = t => /^ACQUIRE:/i.test(t.raw.trim());
   const isSail = t => { const p = parseRaw(t.raw); return p.kind === 'SKILL' && p.skill === 'SAILING'; };
   const lead = t => isAcq(t) || (t.why || '').startsWith(GP_WHY);
   let cur = list, s0 = null;
   for(let i = 0; i < cur.length - 1; i++){
     if(!isSail(cur[i]) || !isAcq(cur[i + 1])) continue;
+    s0 = s0 || simulate(cur, start, o);
+    const ok = cand => { const s1 = simulate(cand, start, o); if(s1.issues > s0.issues || s1.total > s0.total * 1.01 + 5) return false; cur = cand; s0 = s1; return true; };
     let j = i - 1;
     while(j >= 0 && lead(cur[j])) j--;
-    if(j < 0) continue;
-    const T = cur[j], pt = parseRaw(T.raw);
-    if(pt.kind === 'STARTER' || isSail(T) || isAcq(T)) continue;
-    const cand = cur.slice(0, j).concat(cur.slice(j + 1, i + 1), [T], cur.slice(i + 1));
-    s0 = s0 || simulate(cur, start, o);
-    const s1 = simulate(cand, start, o);
-    if(s1.issues > s0.issues || s1.total > s0.total * 1.01 + 5) continue;
-    cur = cand; s0 = s1;
+    const T = j >= 0 ? cur[j] : null, pt = T && parseRaw(T.raw);
+    if(T && pt.kind !== 'STARTER' && !isSail(T) && ok(cur.slice(0, j).concat(cur.slice(j + 1, i + 1), [T], cur.slice(i + 1)))) continue;
+    /* nothing ahead of it to swap with (the list opens with the coin tasks): a later quest that needs no
+       items, coins or food (the Natural History Quiz) moves in right after the Sailing */
+    for(let k = i + 2; k < Math.min(cur.length, i + 30); k++){
+      const t = cur[k], p = parseRaw(t.raw);
+      if(isAcq(cur[k - 1]) || p.kind !== 'QUEST' || !p.entry || S_done(p) || (QUEST_ITEMS[p.entry.id] || []).length || fightsIn(p.entry) || COINS_HELD[p.entry.id]) continue;
+      if(ok(cur.slice(0, i + 1).concat([t], cur.slice(i + 1, k), cur.slice(k + 1)))) break;
+    }
   }
   return cur;
 }
@@ -6299,11 +6310,11 @@ function opts(extra){
     questXp:settings.questXp, skipCanifis:settings.skipCanifis !== false, enforceRec:recOn(), partner:settings.partner, defPure:settings.defPure, hardcore:isHardcore(),
     questUnlock:true, questFactor:0.3,
     gatherReqs:settings.mode === 'iron' && settings.acquire, gatherMaxMin:300, combatRoute:!!settings.combatRoute, farmRoute:!!settings.farmRoute, farmRuns:!!settings.farmRuns, lampCfg:settings.lampCfg,
-    /* an ironman's bank isn't known (the hiscores have levels only), so every list starts from 25 coins,
-       a fresh account's: coins are made (Pandemonium, Sailing port tasks, stealing valuables) before food
-       and shop items are bought. Entered or looked-up stats used to count as a million banked, so an
+    /* an ironman's bank isn't known (the hiscores have levels only), so every list starts from 0 coins:
+       coins are made (Pandemonium, which hands out its own hammer and saw, then Sailing port tasks, later
+       stealing valuables) before food and shop items are bought: nothing that needs food or bought items. Entered or looked-up stats used to count as a million banked, so an
        account with stats bought its first swordfish with coins it didn't have */
-    startCoins:25}, extra || {});
+    startCoins:0}, extra || {});
 }
 function recOn(){ return isHardcore(); }
 function startState(){ return newState(settings.startMode === 'custom' ? settings.startLevels : null); }

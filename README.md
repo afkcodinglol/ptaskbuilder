@@ -212,16 +212,21 @@ Buttons sink slightly when pressed. The page makes no sounds.
   skill task starts with an inventory clean-up, so one always goes between them: the Sailing, with the coin
   tasks that lead up to it, moves up to just before the quest or skill task ahead of it (kept when the list
   stays valid and about as quick), on every rebuild, Shuffle and Optimize included.
-- **Ironman coins**: every ironman list starts from 25 coins, a fresh account's, also when the Stats were
-  entered or looked up (the hiscores have levels, not the bank: those used to count as a million coins, so the
-  first swordfish were bought with coins the account didn't have). Coins are tracked through the list (quest costs, approximate shop prices, steel tools,
+- **Ironman coins**: every ironman list starts from 0 coins, also when the Stats were entered or looked up
+  (the hiscores have levels, not the bank: those used to count as a million coins, so the first swordfish
+  were bought with coins the account didn't have). A list never opens by buying something, and the first
+  coins come from nothing that needs food or bought items (Thieving does: pickpocketing hurts). Pandemonium
+  comes first: its hammer and saw are picked up from crates at the Port Sarim shipyard during the quest
+  (OSRS Wiki), so they're no longer bought for it, and later quests that need a hammer or saw use those.
+  Sailing port tasks then pay for the first purchases (general store tools now have prices), with a quest
+  in between (the inventory clean-up after Sailing). Coins are tracked through the list (quest costs, approximate shop prices, steel tools,
   coin rewards, and food: swordfish and lobsters from Alfonse the Waiter at the Shrimp and Parrot in Brimhaven,
   bought in the shop's own ratio (2 swordfish at 104 coins and 3 lobsters at 91 a world, so 5 food a world hop
   instead of 2 with swordfish alone; about 97 coins each), 30 at a time (about 2,900 coins) with an
   `ACQUIRE:Swordfish,1-12&Lobster,1-18` gather right before the first fight the bank's
   food won't cover (Ernest the Chicken and Client of Kourend, which the bot won't start without food). The
   coins come from Pandemonium and Sailing port tasks only (no coin quests: Sheep Herder got bot accounts banned and
-  Ernest the Chicken needs food itself), so an ironman list opens Pandemonium, Sailing to about 19, X Marks the Spot,
+  Ernest the Chicken needs food itself), so an ironman list opens Pandemonium, Sailing to about 18, a quest, X Marks the Spot,
   then the food, about 5 eaten per quest that fights, so one
   batch covers an early list's fights; coins for it are earned before the gather). Combat training at crabs
   (`SKILL:ATTACK`, `STRENGTH`, `DEFENCE`, `RANGED`) eats food too, about 70 an hour (about 6,800 coins an
