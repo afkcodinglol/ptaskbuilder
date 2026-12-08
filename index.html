@@ -706,7 +706,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-08 13:22">v1.118</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-08 16:10">v1.119</span></h1></div></div>
   <div class="top-stats" id="topStats"></div>
 </header>
 
@@ -2041,6 +2041,7 @@ function applyTask(S, p){
       if(BG_RATES[p.key]){ if(!S.bg) S.bg = {}; S.bg[p.key] = {target:parseInt(p.raw.split(':')[2], 10) || 99}; }
       if(p.skill && p.level && p.methodId === 'MLM' && typeof mlmOres === 'function') mlmOres(S, p.level);
       if(p.skill && p.level && p.methodId === 'VALE' && lvl(S, p.skill) < p.level && typeof consumeVale === 'function') consumeVale(S, p.level);
+      if(p.skill && p.level && p.methodId === 'GF' && lvl(S, p.skill) < p.level && typeof consumeGF === 'function') consumeGF(S, p.level);
       if(p.skill && p.level) raise(S, p.skill, p.level);
       if(p.key === 'ACQUIRE' && typeof acquireXp === 'function') acquireXp(S, p.raw);
       break;
@@ -4464,6 +4465,8 @@ const FOOD_PER_FIGHT = 5, FOOD_BATCH = 30, FOOD_PRICE = 97;
 const FOOD_SHOP = [['Swordfish', 2], ['Lobster', 3]];   /* [item, stock a world] */
 const FOOD_IDS = new Set(FOOD_SHOP.map(([n]) => n.toLowerCase()));
 const FOOD_TEXT = 'swordfish and lobsters';
+const FOOD_ALL_TEXT = {all:'all the food the rest of the list eats, its fights and combat training, in one trip: about 10% spare',
+  ahead:'food for the fights and combat training ahead, as much as one task and the coins allow'};
 /* banked food (swordfish and lobsters together) */
 const foodHave = items => FOOD_SHOP.reduce((a, [n]) => a + ((items || {})[n.toLowerCase()] || 0), 0);
 /* one gather for n food, split like the shop's stock (2 swordfish to 3 lobsters), each part's min just
@@ -4586,7 +4589,8 @@ const SUPPLIES = {
     ['Mithril bar', 50, 50, 70], ['Adamantite bar', 62.5, 70, 85], ['Runite bar', 75, 85, 99]], tools:['Hammer'],
     /* the gather smelts the bars first (smelting XP), so fewer bars reach the level */
     made:{'Bronze bar':6.2, 'Iron bar':12.5, 'Steel bar':17.5, 'Mithril bar':30}},
-  "SMITHING|Giant's Foundry": {items:[['Metal bars (steel and mithril, approx.)', 250]], tools:['Hammer']},
+  /* ironmen: the bars are gathered right before each task (GF_BARS), not counted here */
+  "SMITHING|Giant's Foundry": {items:[['Metal bars (bronze, iron and steel)', 250]], tools:['Hammer']},
   'SMITHING|Steel bars (Blast Furnace)': {items:[['Iron ore', 17.5], ['Coal', 17.5]], hourly:[['Coins (coffer and foreman)', 72000]], tools:['Ice gloves', 'Coal bag']},
   'SMITHING|Gold bars (Blast Furnace)': {items:[['Gold ore', 56.2]], hourly:[['Coins (coffer and foreman)', 72000]], tools:['Goldsmith gauntlets', 'Ice gloves']},
   'CONSTRUCTION|Mahogany Homes': {items:[['Plank', 35, 1, 20], ['Oak plank', 72, 20, 50], ['Teak plank', 108, 50, 70], ['Mahogany plank', 168, 70, 99], ['Steel bar', 2000, 20, 99]], tools:['Hammer', 'Saw']},
@@ -4785,6 +4789,33 @@ const GATHER_XP = {
    2 coal; mithril: a mithril ore and 4 coal. */
 const BAR_ORES = {'Bronze bar':[35, 0.2], 'Iron bar':[70, 0.25], 'Silver bar':[40, 0.2], 'Steel bar':[135, 0.4],
   'Gold bar':[65, 0.2], 'Mithril bar':[280, 1]};
+/* Giants' Foundry on an ironman: the crucible takes 28 bars of one metal or two (OSRS Wiki), and each task
+   gets its bars gathered right before it (the bot mines and smelts them: one ACQUIRE), at most steel:
+   iron and steel from 30 Smithing and 30 Mining (coal), else bronze and iron (15). The task names the alloy
+   (MINIGAME:GF:50:IRON_STEEL; the backend forces it that way, like its STEEL_MITHRIL example), so it uses
+   the gathered bars; without it an ironman's task picks from what the bank has.
+   A bar can only go in at the level that smelts it, so a task that starts below 30 uses bronze and iron
+   all the way. Before, nothing was gathered: the bot melted what metal the bank had (the iron chainbodies
+   bought for Black Knights' Fortress, 2 bars each), whose ACQUIRE then bought them again, in a loop.
+   XP a bar, cautious: about 2,400 a bronze and iron sword at the first moulds (the wiki's lowest tier),
+   about 6,000 an iron and steel one (the wiki has 9,400 at 81 Smithing with the best moulds); 10% spare
+   on top, in whole crucibles. Bars left over stay banked, so no gather drops below what it keeps. */
+const GF_BARS = [[['Iron bar', 'Steel bar'], 215, 'IRON_STEEL'], [['Bronze bar', 'Iron bar'], 85, 'BRONZE_IRON']];
+const GF_SMELT_XP = {'Bronze bar':6.2, 'Iron bar':12.5, 'Steel bar':17.5};
+const gfBars = S => GF_BARS.find(([b]) => b.every(n => canAcquire(n, S))) || null;
+/* the sim: a Foundry task uses banked bars for its XP, the best pair first */
+function consumeGF(S, level){
+  if(!S.items) return;
+  let gain = xpFor(level) - S.xp.SMITHING;
+  for(const [bars, per] of GF_BARS){
+    if(gain <= 0) break;
+    const ids = bars.map(n => n.toLowerCase());
+    if(ids.some(id => !(S.items[id] > 0))) continue;
+    const k = Math.min(Math.ceil(gain / per / ids.length - 1e-9), ...ids.map(id => S.items[id]));
+    ids.forEach(id => S.items[id] -= k);
+    gain -= k * ids.length * per;
+  }
+}
 const barOres = id => { const k = Object.keys(BAR_ORES).find(n => n.toLowerCase() === id); return k ? BAR_ORES[k] : null; };
 /* Ironman Cooking 1 to 35 (then the Mess hall): raw fish bought at Frankie's Fishing Emporium (Port
    Piscarilius, OSRS Wiki) with ACQUIRE, then cooked with SKILL:COOKING:<level>:BANK (cooks the raw food in
@@ -5238,6 +5269,60 @@ function addAcquires(list, start, o){
   };
   /* Doing a quest: pay its coin costs, gather its items, collect its coin reward */
   const busy = new Set();   /* quests being placed right now: never started again from inside */
+  /* Food is bought for the whole list ahead whenever the bank runs low: the fights and the combat training
+     from base task `from` on (counted on the base list), plus 10% spare, less the bank. A list with a food
+     ACQUIRE before every fight and crab chunk (swordfish, Strength, swordfish, Strength...) crashed the
+     client. One buy is kept within the Max task (about 10 food a minute of world hopping: 1,150 in 2 hours)
+     and the coins the account has after earning what it can there (less what the next tasks spend); a list that eats more buys again when
+     that runs out, a few times in all instead of before every chunk. */
+  const foodAhead = from => {
+    let n = 0;
+    for(let k = from; k < base.length; k++){
+      const q = parseRaw(base[k].raw), s0 = sim0.states[k];
+      if(!s0) continue;
+      if(q.kind === 'QUEST' && q.entry && !s0.done.has(q.key) && fightsIn(q.entry)) n += FOOD_PER_FIGHT;
+      else if(q.kind === 'SKILL' && !q.mod && COMBAT_TRAIN.has(q.skill) && q.level) n += combatFoodFor(q.skill, s0.xp[q.skill], xpFor(q.level));
+    }
+    return n;
+  };
+  /* [food to buy now, what it covers: 'all' (the rest of the list), 'ahead' (as much of it as one buy can)
+     or ''] for a need of `n` */
+  const foodBuy = n => {
+    const step = v => Math.floor(v / FOOD_PER_FIGHT) * FOOD_PER_FIGHT;
+    const want = step(foodAhead(pos) * 1.1 + FOOD_PER_FIGHT - 1) - Math.floor(foodHave(S.items));
+    let m = Math.max(n, Math.min(want, step(((o.capMin || 120) - 5) * 10)));
+    if(m <= n) return [n, ''];
+    /* coins kept back for what the next tasks spend besides food (quest costs, tools, supplies) */
+    const keep = base.slice(pos + 1, pos + 1 + COIN_AHEAD_TASKS).reduce((a, t, k) => { const q = parseRaw(t.raw), s0 = sim0.states[pos + 1 + k];
+      return a + (q.kind === 'QUEST' && q.entry && !S.done.has(q.key) ? questCost(q.entry.id) : 0)
+        + (q.kind === 'SKILL' && s0 && !COMBAT_TRAIN.has(q.skill) ? supplyCoins(s0, q) : 0); }, 0);
+    if(m * FOOD_PRICE + keep > coins) earnCoins(m * FOOD_PRICE + keep, `${FOOD_TEXT} for the list ahead (${m}, about ${(m * FOOD_PRICE).toLocaleString()} coins)`);
+    m = Math.max(n, Math.min(m, step(Math.max(0, coins - keep) / FOOD_PRICE)));
+    return m <= n ? [n, ''] : [m, m >= want ? 'all' : 'ahead'];
+  };
+  /* The bot refills an ACQUIRE whenever its item drops below the min (the user, 2026-12-08), so a list has
+     one food gather: the first, made when food is first needed. After that, food that runs out is bought
+     again by that same task, up to its max: no second food ACQUIRE (a list full of them crashed the
+     client). The planner counts each refill's coins (earned before the task it happens in) and banks the
+     food; the first gather's note says how many refills the list makes. */
+  let foodTask = null;
+  const foodFirst = () => {
+    const t = out[out.length - 1];
+    if(!t || !/^ACQUIRE:Swordfish/i.test(t.raw)) return;
+    const parts = t.raw.slice(8).split('&').map(x => { const m = x.match(/^(.*),\s*\d+\s*-\s*(\d+)$/); return m ? [m[1].trim().toLowerCase(), +m[2]] : null; }).filter(Boolean);
+    foodTask = {t, parts, size:parts.reduce((a, [, q]) => a + q, 0), refills:0, food:0, coins:0, what:[]};
+  };
+  /* the bank needs `n` food here: refills of the first food gather (each buys its max again) */
+  const foodRefill = (n, what) => {
+    const have = Math.floor(foodHave(S.items)), k = foodTask.size ? Math.ceil((n - have) / foodTask.size) : 0;
+    if(k <= 0) return;
+    const food = k * foodTask.size, cost = food * FOOD_PRICE;
+    if(cost > coins) earnCoins(cost, `${FOOD_TEXT} the food gather buys again for ${what} (${food}, about ${cost.toLocaleString()} coins)`);
+    coins -= cost;
+    foodTask.parts.forEach(([id, q]) => S.items[id] = (S.items[id] || 0) + k * q);
+    foodTask.refills += k; foodTask.food += food; foodTask.coins += cost;
+    if(!foodTask.what.includes(what)) foodTask.what.push(what);
+  };
   const doQuest = (t, p) => {
     if(busy.has(p.key) || S.done.has(p.key)) return;
     busy.add(p.key);
@@ -5247,12 +5332,14 @@ function addAcquires(list, start, o){
        earned first: coin quests, Sailing port tasks...) */
     const held = COINS_HELD[p.entry.id] || 0;
     if(held > coins) earnCoins(held, `${p.entry.name} (the bot wants ${held.toLocaleString()} coins banked)`);
-    if(fightsIn(p.entry) && Math.floor(foodHave(S.items)) < FOOD_PER_FIGHT){
-      const food = FOOD_BATCH * FOOD_PRICE;
-      if(food > coins) earnCoins(food, `${FOOD_TEXT} for ${p.entry.name} (${FOOD_BATCH}, about ${food.toLocaleString()} coins)`);
-      pushGather(foodRaw(S.items, FOOD_BATCH),
-        `${ACQUIRE_WHY}${p.entry.name}: food, ${FOOD_BATCH} ${FOOD_TEXT} bought cooked at the Shrimp and Parrot (Brimhaven, 2 swordfish and 3 lobsters a world, about ${food.toLocaleString()} coins; about ${FOOD_PER_FIGHT} eaten a fight)`);
+    if(fightsIn(p.entry) && Math.floor(foodHave(S.items)) < FOOD_PER_FIGHT && foodTask) foodRefill(FOOD_PER_FIGHT, p.entry.name);
+    else if(fightsIn(p.entry) && Math.floor(foodHave(S.items)) < FOOD_PER_FIGHT){
+      const [n, all] = foodBuy(FOOD_BATCH), food = n * FOOD_PRICE;
+      if(food > coins) earnCoins(food, `${FOOD_TEXT} for ${p.entry.name} (${n}, about ${food.toLocaleString()} coins)`);
+      pushGather(foodRaw(S.items, n),
+        `${ACQUIRE_WHY}${p.entry.name}: food, ${n} ${FOOD_TEXT} bought cooked at the Shrimp and Parrot (Brimhaven, 2 swordfish and 3 lobsters a world, about ${food.toLocaleString()} coins; ${all ? FOOD_ALL_TEXT[all] : `about ${FOOD_PER_FIGHT} eaten a fight`})`);
       coins -= food;
+      foodFirst();
     }
     questGather(p);
     /* a quest that costs nothing never sends the plan off to make money (even if earlier costs left the
@@ -5574,7 +5661,7 @@ function addAcquires(list, start, o){
     out.push(qi ? {raw, why, qi} : {raw, why});
     applyTask(S, parseRaw(raw));
   };
-  for(const t of base){
+  for(let t of base){
     pos = base.indexOf(t);
     const p = parseRaw(t.raw);
     if(needGp && !unlocked && pos >= floorAt && p.kind !== 'STARTER' && !t.hc) unlockValuables();
@@ -5602,7 +5689,10 @@ function addAcquires(list, start, o){
       if(!unlockChunk()) coinChunk();
       continue;
     }
-    gatherSupplies(p);
+    /* Giants' Foundry names the alloy of the bars just gathered (MINIGAME:GF:50:IRON_STEEL) */
+    const alloy = gatherSupplies(p);
+    if(alloy) t = Object.assign({}, t, {raw:`MINIGAME:GF:${p.level}:${alloy}`});
+    else if(p.methodId === 'GF' && o.mode === 'iron' && /^MINIGAME:GF:\d+:/.test(t.raw)) t = Object.assign({}, t, {raw:`MINIGAME:GF:${p.level}`});
     paySupplies(p);
     const m = taskMinutes(S, p, o);
     out.push(t);
@@ -5619,6 +5709,11 @@ function addAcquires(list, start, o){
     const most = -Math.min(...balAt.slice(neg));
     const t0 = out[neg];
     out[neg] = Object.assign({}, t0, {why:`${(t0.why || '').replace(GP_SHORT_RE, '')} (about ${most.toLocaleString()} coins short by here: too little to unlock stealing valuables for, so the bot needs them from elsewhere)`});
+  }
+  /* the food gather's refills, on its note */
+  if(foodTask && foodTask.refills){
+    const w = foodTask.what, list = w.length > 4 ? `${w.slice(0, 3).join(', ')} and ${w.length - 3} more` : w.join(', ');
+    foodTask.t.why += `. The bot buys it again whenever it runs out (it fires below its min): about ${foodTask.refills} refill${foodTask.refills === 1 ? '' : 's'} in this list, ${foodTask.food.toLocaleString()} food for about ${foodTask.coins.toLocaleString()} coins (${list}), each about ${Math.round(5 + foodTask.size / 10)} minutes`;
   }
   /* logs for Vale Totems chopped where their Woodcutting XP counts */
   return bankAfterSailing(logsAsWoodcutting(out, start, o), start, o);
@@ -5730,15 +5825,18 @@ function addAcquires(list, start, o){
     return trainingSupplies(S0, p, o, false, true).reduce((a, it) => a + (SHOP_PRICE[it.name] || 0) * it.qty, 0);
   }
   function paySupplies(p){
-    const c = supplyCoins(S, p);
+    let c = supplyCoins(S, p);
     if(!c) return;
-    const fish = combatFoodBuy(S, p);
+    let fish = combatFoodBuy(S, p), all = '';
+    if(fish && foodTask){ foodRefill(combatFoodFor(p.skill, S.xp[p.skill], xpFor(p.level)) + FOOD_PER_FIGHT, `${SKILL_LABEL(p.skill)} ${p.level}`); return; }
+    if(fish){ [fish, all] = foodBuy(fish); c = fish * FOOD_PRICE; }
     if(c > coins) earnCoins(c, fish ? `${FOOD_TEXT} for ${SKILL_LABEL(p.skill)} ${p.level} training (${fish}, about ${c.toLocaleString()} coins)` : `${SKILL_LABEL(p.skill)} ${p.level} supplies`);
     coins -= c;
     /* combat training: the food it eats, bought after the coins are made */
     if(fish){
       pushGather(foodRaw(S.items, fish),
-        `${ACQUIRE_WHY}${SKILL_LABEL(p.skill)} ${p.level}: food, ${fish} ${FOOD_TEXT} bought cooked at the Shrimp and Parrot (Brimhaven, about ${c.toLocaleString()} coins; about ${COMBAT_FOOD_PER_HOUR} eaten an hour of combat training, ${FOOD_BATCH} left for the fights after it)`);
+        `${ACQUIRE_WHY}${SKILL_LABEL(p.skill)} ${p.level}: food, ${fish} ${FOOD_TEXT} bought cooked at the Shrimp and Parrot (Brimhaven, about ${c.toLocaleString()} coins; ${all ? FOOD_ALL_TEXT[all] : `about ${COMBAT_FOOD_PER_HOUR} eaten an hour of combat training, ${FOOD_BATCH} left for the fights after it`})`);
+      foodFirst();
     }
   }
   /* SKILL:COOKING:<level>:BANK cooks every raw food in the bank, raw quest food included (its ACQUIRE would
@@ -5784,6 +5882,25 @@ function addAcquires(list, start, o){
     if(S.items){ for(const id of Object.keys(S.items)) if(/^raw /.test(id)) S.items[id] = 0; Object.assign(S.items, left); }
   }
   function gatherSupplies(p){
+    /* Giants' Foundry: its bars, in one gather (GF_BARS) */
+    if(p.methodId === 'GF'){
+      const pick = o.mode === 'iron' && p.level && lvl(S, 'SMITHING') < p.level ? gfBars(S) : null;
+      if(!pick) return;
+      /* smelting the bars gives Smithing XP first (6.2 a bronze bar, 12.5 iron, 17.5 steel), so fewer are
+         needed. Bars already banked aren't counted: this gather's min is the whole bank + 1, so the task
+         has to leave that many (it fires again below it) */
+      const [bars, per, alloy] = pick, unit = 28 / bars.length, smelt = bars.reduce((a, n) => a + (GF_SMELT_XP[n] || 0), 0);
+      const each = Math.ceil((xpFor(p.level) - S.xp.SMITHING) * 1.1 / (bars.length * per + 1.1 * smelt) / unit) * unit;
+      const parts = [], words = [];
+      for(const n of bars){
+        const q = each, min = stock(n) + 1;
+        parts.push(`${acquireName(n)},${min}-${min + q}`);
+        words.push(`${q} ${n.toLowerCase()}s`);
+      }
+      if(parts.length) pushGather('ACQUIRE:' + parts.join('&'),
+        `${ACQUIRE_WHY}Giants' Foundry ${p.level}: ${words.join(' and ')}, mined and smelted (${unit} of each a sword, about ${per} XP a bar, 10% spare), for the ${alloy.toLowerCase().replace('_', ' and ')} alloy the task names`);
+      return alloy;
+    }
     /* ironman training that burns or uses supplies: gather them right before the task */
     const vale = p.methodId === 'VALE';
     if((p.kind === 'SKILL' || vale) && p.skill && p.level && lvl(S, p.skill) < p.level){

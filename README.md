@@ -222,16 +222,20 @@ Buttons sink slightly when pressed. The page makes no sounds.
   in between (the inventory clean-up after Sailing). Coins are tracked through the list (quest costs, approximate shop prices, steel tools,
   coin rewards, and food: swordfish and lobsters from Alfonse the Waiter at the Shrimp and Parrot in Brimhaven,
   bought in the shop's own ratio (2 swordfish at 104 coins and 3 lobsters at 91 a world, so 5 food a world hop
-  instead of 2 with swordfish alone; about 97 coins each), 30 at a time (about 2,900 coins) with an
-  `ACQUIRE:Swordfish,1-12&Lobster,1-18` gather right before the first fight the bank's
-  food won't cover (Ernest the Chicken and Client of Kourend, which the bot won't start without food). The
+  instead of 2 with swordfish alone; about 97 coins each), with an `ACQUIRE:Swordfish,1-52&Lobster,1-78` gather right before the first fight the
+  bank's food won't cover (Ernest the Chicken and Client of Kourend, which the bot won't start without food). The
   coins come from Pandemonium and Sailing port tasks only (no coin quests: Sheep Herder got bot accounts banned and
   Ernest the Chicken needs food itself), so an ironman list opens Pandemonium, Sailing to about 18, a quest, X Marks the Spot,
-  then the food, about 5 eaten per quest that fights, so one
-  batch covers an early list's fights; coins for it are earned before the gather). Combat training at crabs
-  (`SKILL:ATTACK`, `STRENGTH`, `DEFENCE`, `RANGED`) eats food too, about 70 an hour (about 6,800 coins an
-  hour): right before each chunk, the coins are made (Sailing port tasks, later stealing valuables) and a gather
-  buys what the chunk eats plus a batch of 30 for the fights after it, less what the bank already has. Sailing counts too: the backend's cargo tasks (Sailing
+  then the food, about 5 eaten per quest that fights. Combat training at crabs (`SKILL:ATTACK`, `STRENGTH`,
+  `DEFENCE`, `RANGED`) eats food too, about 70 an hour (about 6,800 coins an hour). A list has one food
+  gather (a list with a food ACQUIRE before every crab chunk, swordfish, Strength, swordfish, Strength...,
+  crashed the client: lots of ACQUIRE tasks do). It buys for the whole list ahead: every fight and combat
+  training chunk after it, plus 10% spare, kept within the Max task (about 10 food a minute of world hopping: up
+  to 1,150 in 2 hours) and the coins there are, keeping back what the next 40 tasks spend besides food. The bot
+  refills an ACQUIRE whenever its item drops below the min, so when that food runs out the same gather buys
+  its max again: the planner counts those refills (their coins are made before the task they happen in, the
+  food is banked) and the gather's note says how many the list makes (none for a quest list, 1 for 60 Attack
+  and Strength, about 8 for 75 Attack, Strength and Defence). Refill time isn't in the list's total. Sailing counts too: the backend's cargo tasks (Sailing
   17 to 34) pay port coin bags, about 4 coins per Sailing XP (about 68,000 coins from 17 to 34, measured from a bot account's
   leftover coins); sea charting
   and Barracuda Trials pay none. Coin quests go first, then Sailing cargo tasks for the shortfall while stealing
@@ -293,6 +297,17 @@ Buttons sink slightly when pressed. The page makes no sounds.
   reaches about 8 Smithing and 20 Mining). Ironman anvil Smithing is one task per bar tier (bronze to 15, then
   the next tier), never merged across one, so each gather smelts the bar its level allows; from 15 the planner
   usually picks Giant's Foundry. Smithing uses each bar in its level band, so the bars are counted as used up.
+- **Ironman Giants' Foundry bars**: each `MINIGAME:GF` task gets its bars gathered right before it, in one
+  ACQUIRE the bot mines and smelts (`ACQUIRE:Iron bar,19-173&Steel bar,1-155`), at most steel: iron and steel from
+  30 Smithing and 30 Mining, else bronze and iron (a task that starts below 30 uses bronze and iron throughout,
+  since a bar only goes in at the level that smelts it). The task names that alloy, `MINIGAME:GF:50:IRON_STEEL` or
+  `MINIGAME:GF:40:BRONZE_IRON` (the backend forces an alloy named in the task; without one an ironman's task
+  picks from what the bank has). The crucible takes 28 bars of one or two
+  metals (OSRS Wiki), so the bars come in whole swords' worth (14 of each), sized at a cautious 85 XP a bronze or
+  iron bar and 215 an iron or steel one, less the smelting XP, plus 10% spare. Bars already banked aren't counted,
+  so the task never takes the bank below the gather's minimum (it would gather again). Before, nothing was gathered:
+  the bot melted the metal it found in the bank, the 2 iron chainbodies bought for Black Knights' Fortress (2 bars
+  each, never a full crucible), and their ACQUIRE bought them again, in a loop.
 - **Quest XP that opens up partway**: skill training stops at each level where a quest that gives that skill's
   XP opens up; that quest and every other quest the account can already do that gives the skill's XP are done,
   then training goes on (Smithing to 15, then Sleeping Giants' 6,000 Smithing XP, for The Tourist Trap's 20,
