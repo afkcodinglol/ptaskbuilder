@@ -1653,10 +1653,7 @@ function onLibClick(id){
     if(deep.length) setTimeout(() => toast(`${p.name}: ${deep.map(k => DB[k].name).join(', ')} left out (deep Wilderness, never on a hardcore ironman)`, 'warn'), 50);
     const targets = (p.all ? allQuestKeys() : (p.targets || [])).filter(k => !deep.includes(k)).map(k => ({key:k, why:`Goal: ${p.name}`}));
     const skills = (p.skills || []).map(([s, l]) => ({skill:s, level:l, why:`Goal: ${p.name}`, forced:(p.methods || {})[s]}));
-    /* a profile's Wilderness tasks (the black chinchompa farm) are never planned on a hardcore ironman */
-    const wildOut = p.wildExtra && isHardcore();
-    if(wildOut) setTimeout(() => toast(`${p.name}: ${p.extra.split('|').map(r => DB[parseRaw(r).key].name).join(', ')} left out (Wilderness, never on a hardcore ironman)`, 'warn'), 50);
-    const acts = (p.all ? repeatingActs() : p.extra && !wildOut ? p.extra.split('|').map(raw => ({key:parseRaw(raw).key, raw, why:`Goal: ${p.name}`})) : []);
+    const acts = (p.all ? repeatingActs() : p.extra ? p.extra.split('|').map(raw => ({key:parseRaw(raw).key, raw, why:`Goal: ${p.name}`})) : []);
     /* Autofill off: every quest not already done goes in as single tasks, in the guide's order with each
        quest's prerequisites always ahead of it (requirements are still up to the user) */
     if(!settings.autofill && p.all){

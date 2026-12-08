@@ -398,7 +398,7 @@ Buttons sink slightly when pressed. The page makes no sounds.
   else). **Grey, Red and
   Black Chinchompa Hunter**: Eagles' Peak (box traps), 53, 63 or 73 Hunter, then a farm of that chinchompa
   (HUNTER_FARM), always last; a hunter farm on a chinchompa needs its Hunter level and Eagles' Peak, so it is
-  never moved ahead of them, and a hardcore ironman never gets the black chinchompa farm (Wilderness).
+  never moved ahead of them; the black chinchompa farm (Wilderness) is planned on hardcore ironmen too.
   **Zulrah**: Regicide (Zul-Andra), Animal Magnetism (Ava's accumulator), 80 Magic, Ranged and Hitpoints and
   45 Prayer; the Hitpoints that 80 Ranged doesn't give come from melee training, so it's a long list.
   **Blast Furnace**: the coal bag from Motherlode Mine first, 50 Mining, then Smithing to 41 on gold bars at

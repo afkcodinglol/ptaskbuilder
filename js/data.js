@@ -599,8 +599,8 @@ const PRESETS = [
     skills:[['AGILITY',64],['MINING',55],['SMITHING',75],['FISHING',53],['HERBLORE',25],['MAGIC',66],['WOODCUTTING',61],['HUNTER',67],['SLAYER',68]]},
   /* Profiles (their own library tab): whole task lists for one kind of account. methods forces a skill's
      training method (Guardians of the Rift, not the Arceuus Library ironmen get by default); actsFirst plans
-     the extra tasks before the levels (the coal bag before Blast Furnace smithing); wildExtra marks extra tasks
-     in the Wilderness, never planned on a hardcore ironman. Guardians of the Rift rewards (the Raiments of the
+     the extra tasks before the levels (the coal bag before Blast Furnace smithing). The black chinchompa farm
+     (Wilderness) is planned on hardcore ironmen too. Guardians of the Rift rewards (the Raiments of the
      Eye, the abyssal needle, the pouches) are spent by hand: the backend only trains Runecraft there. The
      colossal pouch is stitched from the four others with the needle (25 Runecraft, 56 Crafting); 75 Runecraft
      uses the giant pouch */
@@ -620,9 +620,9 @@ const PRESETS = [
     targets:['QUEST:EAGLES_PEAK'], skills:[['HUNTER',53]], extra:'HUNTER_FARM:GREY_CHINCHOMPA'},
   {name:'Red Chinchompa Hunter', sub:"Eagles' Peak (box traps), 63 Hunter, then a red chinchompa farm", profile:true, icon:'Red_chinchompa',
     targets:['QUEST:EAGLES_PEAK'], skills:[['HUNTER',63]], extra:'HUNTER_FARM:RED_CHINCHOMPA'},
-  {name:'Black Chinchompa Hunter', sub:"Eagles' Peak (box traps), 73 Hunter, then a black chinchompa farm (Wilderness: not on a hardcore ironman)", profile:true, icon:'Black_chinchompa',
-    targets:['QUEST:EAGLES_PEAK'], skills:[['HUNTER',73]], extra:'HUNTER_FARM:BLACK_CHINCHOMPA', wildExtra:true},
-  {name:'Zulrah', sub:"Regicide (Zul-Andra), Animal Magnetism (Ava's accumulator), 80 Magic, Ranged and Hitpoints, 45 Prayer", profile:true, icon:'Pet_snakeling',
+  {name:'Black Chinchompa Hunter', sub:"Eagles' Peak (box traps), 73 Hunter, then a black chinchompa farm (Wilderness)", profile:true, icon:'Black_chinchompa',
+    targets:['QUEST:EAGLES_PEAK'], skills:[['HUNTER',73]], extra:'HUNTER_FARM:BLACK_CHINCHOMPA'},
+  {name:'Zulrah', sub:"Regicide (Zul-Andra), Animal Magnetism (Ava's accumulator), 80 Magic, Ranged and Hitpoints, 45 Prayer", profile:true, icon:'Toxic_blowpipe',
     targets:['QUEST:REGICIDE', 'QUEST:ANIMAL_MAGNETISM'], skills:[['MAGIC',80],['RANGED',80],['HITPOINTS',80],['PRAYER',45]]},
   {name:'Blast Furnace', sub:'Coal bag from Motherlode Mine, 50 Mining, Smithing to gold bars at the Blast Furnace (the bot gets the ice gloves itself)', profile:true, icon:'Ice_gloves',
     skills:[['MINING',50],['SMITHING',41]], methods:{SMITHING:'BF_GOLD'}, extra:'MINIGAME:MLM:COALBAG', actsFirst:true}
