@@ -2000,8 +2000,14 @@ function openOptimizeNow(){
   const newTasks = buildOptimized();
   const after = simulate(newTasks, startState(), opts());
   /* quests, diaries and milestones match by name, whatever their lamp skill (a lamp the plan changed is
-     not a removed task) */
-  const norm = r => { const p = parseRaw(r); return p.entry && (p.kind === 'QUEST' || p.kind === 'DIARY' || p.kind === 'MILESTONE') ? p.key : r.trim().toUpperCase(); };
+     not a removed task); gathers match by their items, whatever the amounts (gathers are made again for the
+     new list, so Feather 1-1277 becoming 1-1282 is the same gather, not one removed and one added) */
+  const norm = r => {
+    const p = parseRaw(r);
+    if(p.entry && (p.kind === 'QUEST' || p.kind === 'DIARY' || p.kind === 'MILESTONE')) return p.key;
+    if(p.key === 'ACQUIRE') return 'ACQUIRE:' + r.trim().replace(/^ACQUIRE:/i, '').split('&').map(x => x.split(',')[0].trim().toLowerCase()).sort().join('&');
+    return r.trim().toUpperCase();
+  };
   const pos = new Map();
   tasks.forEach((t, i) => { const k = norm(t.raw); if(!pos.has(k)) pos.set(k, []); pos.get(k).push(i); });
   const used = new Array(tasks.length).fill(false);
@@ -2016,6 +2022,15 @@ function openOptimizeNow(){
     else if(r.redundant) why = r.redundant;
     else if(settings.defPure && (r.p.skill === 'DEFENCE' || (r.p.entry && pureBlocked(r.p.key)))) why = 'Gives Defence XP (pure)';
     else if(r.p.kind === 'SKILL' || (r.p.kind === 'ACTIVITY' && r.p.skill)) why = 'Replaced by goal-based training or quest XP';
+    else if(r.p.key === 'ACQUIRE'){
+      /* gathers are made again for the new list: one goes when what it was for (its "Gather for X: ..." reason)
+         isn't in the new list, or the new list gets the item elsewhere */
+      /* the name ends at ": " followed by the details ("1 needed", "food, ..."), so "RFD: Freeing the Goblin
+         Generals" stays whole */
+      const m = (t.why || '').match(/^Gather for (.+?)(?=: [^A-Z]|$)/), what = m ? m[1].trim() : '';
+      const gone = what && !after.rows.some(nr => titleText(nr.p) === what || (nr.p.entry || {}).name === what);
+      why = gone ? `Was for ${what}, which the new list doesn't have` : 'Not needed: the gathers are made again for the new list';
+    }
     removed.push({i, t, p:r.p, why});
   });
   const common = []; newTasks.forEach((t, j) => { if(matchNew[j] >= 0) common.push({j, i:matchNew[j]}); });

@@ -337,7 +337,9 @@ Buttons sink slightly when pressed. The page makes no sounds.
   can change what the planner does after it, so Optimize also builds the list without these quests and keeps
   whichever is quicker. Its summary shows tasks, quests, training XP and unmet requirements. A lamp skill you chose that is still too low where the planner puts
   the task stays yours, and the task moves to where the skill is high enough. Quests, diaries and milestones
-  match by name in the summary, so a changed lamp isn't shown as removed; shuffle
+  match by name in the summary, so a changed lamp isn't shown as removed, and gathers match by their items, so
+  a gather made again with a new amount (Feather 1-1277 to 1-1282) isn't shown as removed and added again; a
+  gather that does go says what it was for (a quest the new list doesn't have); shuffle
   reorders slightly without breaking requirements or adding training. Shuffle moves big shop buys first (an
   ironman's ACQUIRE of 50 or more of an item an NPC shop sells: feathers, raw fish, molten glass),
   each to a random place 3 to 20 tasks away that keeps the list valid, so accounts running shuffled copies of
