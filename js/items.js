@@ -721,9 +721,10 @@ function fishCost(price, stock, n){
   for(let i = 0; i < n; i++) c += Math.floor(price * (1 + 0.01 * (i % stock)));
   return c;
 }
-/* coins made right before the fish buy, as a share of its estimated cost: an account with 11,000 banked
-   ran out on a buy estimated at 9,000 (the user, 2026-12-09) */
-const FISH_COIN_SPARE = 2;
+/* coins banked before the fish buy, as a share of its estimated cost (the user, 2026-12-09: 1.3 to 1.4x is
+   safe; an account ran out with 11,000 banked after charter ships, about 2,400 a trip, ate its coins, so
+   the bot no longer charters) */
+const FISH_COIN_SPARE = 1.35;
 /* share of fish cooked (not burnt) at a level: about half at the fish's level, all at its stop-burn level */
 const cookSuccess = (l, from, stop) => Math.max(0.45, Math.min(1, 0.45 + 0.55 * (l - from) / Math.max(1, stop - from)));
 /* Ironman Crafting past 20: the best glass item to blow per level band [item, XP, from, to] (OSRS Wiki).
@@ -1822,11 +1823,9 @@ function addAcquires(list, start, o){
       total += cost; cooked += q;
     }
     if(!parts.length) return;
-    /* the coins are made right before the buy, twice its estimate, whatever the planner thinks is banked:
-       an account the planner had at 40,000 coins here had 11,000 (food eaten in training and other costs
-       it doesn't count), and ran out on the buy (the user, 2026-12-09) */
+    /* the coins are made first, if short of 1.35x the estimate */
     const want = Math.ceil(total * FISH_COIN_SPARE);
-    earnCoins(coins + want, `raw fish for Cooking ${to} (about ${total.toLocaleString()} coins: ${want.toLocaleString()} made right before the buy)`);
+    if(want > coins) earnCoins(want, `raw fish for Cooking ${to} (about ${total.toLocaleString()} coins, ${want.toLocaleString()} banked first)`);
     coins -= total;
     const r = `ACQUIRE:${parts.join('&')}`;
     const m = taskMinutes(S, parseRaw(r), o);
