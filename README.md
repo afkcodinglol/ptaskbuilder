@@ -234,7 +234,8 @@ Buttons sink slightly when pressed. The page makes no sounds.
   with Pandemonium, its first task short of coins saying by how much. In Pandemonium its hammer and saw are picked up from crates at the Port Sarim shipyard during the quest
   (OSRS Wiki), so they're no longer bought for it, and later quests that need a hammer or saw use those.
   Sailing port tasks then pay for the first purchases (general store tools now have prices), with a quest
-  in between (the inventory clean-up after Sailing). Coins are tracked through the list (quest costs, approximate shop prices, steel tools,
+  in between (the inventory clean-up after Sailing). Coins are tracked through the list (quest costs, approximate shop prices, steel tools
+  (the steel axe only after Ardougne Easy, the one way the bot's gather for it works; before that the bot keeps its axe),
   coin rewards, and food: swordfish and lobsters from Alfonse the Waiter at the Shrimp and Parrot in Brimhaven,
   bought in the shop's own ratio (3 swordfish at 104 coins and 3 lobsters at 91 a world, swordfish in whole
   worlds of 3 and lobsters for the rest; about 97 coins each), with an `ACQUIRE:Swordfish,1-12&Lobster,1-15` gather right before the first fight the

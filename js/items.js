@@ -444,7 +444,9 @@ const ACQUIRE_ITEMS = (() => {
   const m = {};
   const add = (names, req, pre) => names.split('|').forEach(n => m[n] = {req:parseKV(req || ''), pre:keyList(pre || '')});
   /* NPC shops */
-  add('Hammer|Chisel|Knife|Spade|Pickaxe|Axe|Saw|Needle|Thread|Pestle and mortar|Tinderbox|Rake|Seed dibber|Secateurs|Watering can|Gardening trowel|Shears|Fishing rod|Small fishing net|Lobster pot|Cake tin|Steel pickaxe|Steel axe');
+  add('Hammer|Chisel|Knife|Spade|Pickaxe|Axe|Saw|Needle|Thread|Pestle and mortar|Tinderbox|Rake|Seed dibber|Secateurs|Watering can|Gardening trowel|Shears|Fishing rod|Small fishing net|Lobster pot|Cake tin|Steel pickaxe');
+  /* the backend's steel axe gather only works once Ardougne Easy is done (the user, 2026-12-09) */
+  add('Steel axe', '', 'DIARY:ARDOUGNE_EASY');
   add('Bucket|Pot|Bowl|Vial|Vial of water|Bucket of water|Jug of water|Rope|Feather|Fishing bait|Eye of newt|Cheese|Silk|Unlit candle|Plant cure');
   add('Air rune|Water rune|Earth rune|Fire rune|Mind rune|Chaos rune|Death rune|Law rune|Nature rune|Cosmic rune|Blood rune');
   /* Greenman's ale is left out: the backend's ACQUIRE can't buy it (RFD: Another Cook's Quest needs one,
@@ -1505,7 +1507,9 @@ function addAcquires(list, start, o){
   const finishUnlock = () => { for(let g = 0; g < 40 && unlockChunk(); g++) if(lvl(S, 'THIEVING') < 50) fillerQuest(); };
   const ensureSteel = skill => {
     const tool = STEEL_TOOL[skill];
-    if(!tool || gotTool.has(tool)) return;
+    /* not gatherable yet (the steel axe waits for Ardougne Easy): the bot keeps its current tool, and the
+       next Woodcutting work after that asks again */
+    if(!tool || gotTool.has(tool) || !canAcquire(tool, S)) return;
     gotTool.add(tool);
     if(userAcq.has(`ACQUIRE:${acquireName(tool).toUpperCase()},1-1`)) return;
     const price = TOOL_PRICE[tool];
