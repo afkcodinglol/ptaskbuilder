@@ -237,16 +237,16 @@ Buttons sink slightly when pressed. The page makes no sounds.
   in between (the inventory clean-up after Sailing). Coins are tracked through the list (quest costs, approximate shop prices, steel tools,
   coin rewards, and food: swordfish and lobsters from Alfonse the Waiter at the Shrimp and Parrot in Brimhaven,
   bought in the shop's own ratio (2 swordfish at 104 coins and 3 lobsters at 91 a world, so 5 food a world hop
-  instead of 2 with swordfish alone; about 97 coins each), with an `ACQUIRE:Swordfish,1-52&Lobster,1-78` gather right before the first fight the
+  instead of 2 with swordfish alone; about 97 coins each), with an `ACQUIRE:Swordfish,1-11&Lobster,1-16` gather right before the first fight the
   bank's food won't cover (Ernest the Chicken and Client of Kourend, which the bot won't start without food). The
   coins come from Pandemonium and Sailing port tasks only (no coin quests: Sheep Herder got bot accounts banned and
   Ernest the Chicken needs food itself), so a new ironman list opens Agility 5, the spade, X Marks the Spot, Pandemonium, Sailing, a quest,
   then the food, about 5 eaten per quest that fights. Combat training at crabs (`SKILL:ATTACK`, `STRENGTH`,
   `DEFENCE`, `RANGED`) eats food too, about 70 an hour (about 6,800 coins an hour). A list has one food
   gather (a list with a food ACQUIRE before every crab chunk, swordfish, Strength, swordfish, Strength...,
-  crashed the client: lots of ACQUIRE tasks do). It buys for the whole list ahead: every fight and combat
-  training chunk after it, plus 10% spare, kept within the Max task (about 10 food a minute of world hopping: up
-  to 1,150 in 2 hours) and the coins there are, keeping back what the next 40 tasks spend besides food. The bot
+  crashed the client: lots of ACQUIRE tasks do). It buys at most 27 food (11 swordfish and 16 lobsters, about
+  2,600 coins), fewer if the list ahead eats less, so it is always affordable, keeping back what the next 40
+  tasks spend besides food. The bot
   refills an ACQUIRE whenever its item drops below the min, so when that food runs out the same gather buys
   its max again: the planner counts those refills (their coins are made before the task they happen in, the
   food is banked) and the gather's note says how many the list makes (none for a quest list, 1 for 60 Attack
