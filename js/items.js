@@ -195,7 +195,7 @@ const QUEST_GEAR = {
 };
 
 /* Tools: needed once, not per quest */
-const TOOL_ITEMS = new Set(['Hammer','Pickaxe','Spade','Chisel','Knife','Tinderbox','Saw','Needle','Pestle and mortar','Axe','Rake',
+const TOOL_ITEMS = new Set(["Chef's hat",'Hammer','Pickaxe','Spade','Chisel','Knife','Tinderbox','Saw','Needle','Pestle and mortar','Axe','Rake',
   'Seed dibber','Secateurs','Watering can','Gardening trowel','Shears','Ghostspeak amulet','Dramen staff','Climbing boots','Gas mask',
   'Ice gloves','Lobster pot','Small fishing net','Fishing rod','Fly fishing rod','Barbarian rod',"M'speak amulet",'Catspeak amulet',
   'Bullseye lantern','Ring mould','Necklace mould','Cake tin','Iron spit','Glassblowing pipe','Bird snare','Butterfly net','Silver sickle',
@@ -220,6 +220,8 @@ const SHOP_PRICE = {'Air rune':5, 'Water rune':5, 'Earth rune':5, 'Fire rune':5,
   'Law rune':240, 'Nature rune':180, 'Cosmic rune':100, 'Blood rune':400, 'Feather':3, 'Rope':18, 'Silk':30, 'Shantay pass':5,
   'Desert shirt':40, 'Desert robe':40, 'Desert boots':20, 'Bronze med helm':24, 'Iron chainbody':210, 'Karamjan rum':30,
   /* general store tools (a 0-coin account buys these first): about their value */
+  /* Cooks' Guild Pie Shop (12) and the chef's hat that gets in (Fancy Clothes Store, Varrock; Shayzien Styles: 2) */
+  'Redberry pie':12, "Chef's hat":2,
   'Spade':5, 'Hammer':1, 'Chisel':1, 'Tinderbox':1, 'Needle':1, 'Shears':1,
   'Lobster pot':20, 'Saw':13, 'Knife':6, 'Rake':6, 'Seed dibber':6, 'Secateurs':5, 'Watering can':8, 'Gardening trowel':12,
   'Plant cure':25, 'Cake tin':10, 'Steel nails':2, 'Fishing rod':5, 'Small fishing net':5,
@@ -509,6 +511,12 @@ const ACQUIRE_ITEMS = (() => {
   /* swordfish and lobsters (food for fights): bought cooked at the Shrimp and Parrot in Brimhaven, any Cooking level */
   add('Swordfish|Lobster');   /* and lobsters (food too), from the same shop */
   add('Raw shrimps|Raw herring');   /* Frankie's Fishing Emporium (raw cod, sardine and others are listed with the shop items) */
+  /* redberry pie (The Knight's Sword, Prying Times): the bot buys it at the Pie Shop in the Cooks' Guild,
+     which lets in 32 Cooking with a chef's hat worn (the user, 2026-12-09), so the hat is gathered first
+     (with: items gathered once before this one) */
+  add("Chef's hat");
+  add('Redberry pie', 'COO:32');
+  m['Redberry pie'].with = ["Chef's hat"];
   return m;
 })();
 /* Quest items the backend's ACQUIRE can't get (checked against its supported activities and the OSRS Wiki
@@ -1067,9 +1075,10 @@ function addAcquires(list, start, o){
   let wtWithWc = false;
   /* ironman plan that trains Cooking: 1-35 is done before any raw quest food is bought (see cookEarly) */
   const cookPlanned = o.mode === 'iron' && base.some(t => { const q = parseRaw(t.raw); return q.kind === 'SKILL' && q.skill === 'COOKING' && q.mod !== 'BANK' && q.level > lvl(start, 'COOKING'); });
-  /* early Cooking goes only as far as the plan needs (35 at most): RFD: Another Cook's Quest's 10 Cooking
-     is not worth 470 cod to 35 */
-  const cookTo = Math.min(COOK_TOP, Math.max(0, ...base.map(t => { const q = parseRaw(t.raw); return q.kind === 'SKILL' && q.skill === 'COOKING' && q.mod !== 'BANK' ? q.level : 0; })));
+  /* Cooking on bought fish always goes to 35, its top (the user, 2026-12-09): all the raw fish are bought
+     in one ACQUIRE, so it never fires again for a later Cooking need (32 for the Cooks' Guild's redberry
+     pie, 35 for others) */
+  const cookTo = COOK_TOP;
   let cookEarlyDone = false;   /* Wintertodt already played at 50+ Woodcutting (reward carts can give magic logs) */
   /* ---- Coins and steel tools ----
      Steel tools are the best value upgrade for an ironman (usable at 6). Coins are tracked through the
@@ -1119,6 +1128,18 @@ function addAcquires(list, start, o){
           wtWithWc = true;
         }
         continue;
+      }
+      /* what the gather needs first (a chef's hat for the Cooks' Guild's redberry pie): gathered once */
+      for(const w of (ACQUIRE_ITEMS[it.name].with || [])){
+        if(gotTool.has(w) || (S.items && S.items[acquireName(w).toLowerCase()] > 0)) continue;
+        const wr = `ACQUIRE:${acquireName(w)},1-1`;
+        if(!userAcq.has(wr.toUpperCase())){
+          const wp = SHOP_PRICE[w] || 0;
+          if(wp > coins) earnCoins(wp, `${w.toLowerCase()} for ${p.entry.name}`);
+          coins -= wp;
+          pushGather(wr, `${ACQUIRE_WHY}${p.entry.name}: ${w.toLowerCase()} for the ${it.name.toLowerCase()} (worn to get in where it's bought)`, {name:w, tool:true});
+        }
+        gotTool.add(w);
       }
       const tool = TOOL_ITEMS.has(it.name);
       /* a tool already gathered, or one a quest handed out (Pandemonium's hammer and saw) */
@@ -1729,7 +1750,7 @@ function addAcquires(list, start, o){
     if(p.skill === 'COOKING' && !p.mod && lvl(S0, 'COOKING') < COOK_TOP){
       let c = 0;
       for(const [, x, a, b, price, stop] of COOK_FISH){
-        const lo = Math.max(S0.xp.COOKING, xpFor(a)), hi = Math.min(xpFor(Math.min(p.level, COOK_TOP)), xpFor(b));
+        const lo = Math.max(S0.xp.COOKING, xpFor(a)), hi = Math.min(xpFor(COOK_TOP), xpFor(b));   /* bought fish go to 35 */
         if(hi > lo) c += Math.ceil((hi - lo) / x / ((cookSuccess(lvlOf(lo), a, stop) + cookSuccess(lvlOf(hi), a, stop)) / 2) * 1.1 * price * FISH_PRICE_RISE);
       }
       return c;

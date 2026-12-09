@@ -297,7 +297,7 @@ Buttons sink slightly when pressed. The page makes no sounds.
   Wannai Trio, 70 Ranged for Monkey Madness II), so the bot goes into the fights prepared. Other accounts
   show them as warnings. Some quests have a level only hardcores need: Haunted Mine waits for 62 Magic (the
   Treus Dayth fight is brutal without good damage); other accounts still do it at 39.
-- **Ironman Cooking**: up to the highest Cooking level the plan needs (35 at most) on raw fish bought at Frankie's Fishing Emporium (Port Piscarilius), the
+- **Ironman Cooking**: a plan that trains Cooking at all takes it to 35 on raw fish bought at Frankie's Fishing Emporium (Port Piscarilius), so the fish are bought once and never again for a later Cooking need, the
   best fish the level allows: sardine, herring from 5, mackerel from 10, cod from 18 to 35. All of it is
   bought in one trip (one `ACQUIRE` with the fish joined by `&`), then cooked in one go with
   `SKILL:COOKING:35:BANK`, which cooks the lowest-level fish first and moves on as Cooking rises until
@@ -306,6 +306,10 @@ Buttons sink slightly when pressed. The page makes no sounds.
   fish; from 35 Cooking is the Mess hall. Cooking the bank cooks every raw food in it, so 1-35 comes
   before the first raw food bought for a quest (raw chicken, sardine, cod), and raw quest food is never
   moved into the gather-everything-first block.
+- **Redberry pie** (The Knight's Sword, Prying Times): ironmen buy it at the Pie Shop in the Cooks' Guild
+  (12 coins), which lets in 32 Cooking with a chef's hat worn. So the quest waits for 32 Cooking (Cooking to
+  35 on bought fish), and the chef's hat (2 coins: Fancy Clothes Store in Varrock, Shayzien Styles) is
+  gathered once, right before the pie.
 - **Ironman Smithing bars**: the bot mines the ores and smelts the bars an `ACQUIRE` asks for, so a bar gather
   counts the ores' Mining XP (bronze: a tin and a copper ore, 35 XP a bar; iron about 2 ores a bar, as half the
   smelts fail; steel an iron ore and 2 coal) and the smelting XP (6.2 a bronze bar), with its mining and smelting
