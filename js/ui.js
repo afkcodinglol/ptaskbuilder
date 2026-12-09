@@ -190,7 +190,7 @@ function pushUndo(){
   redoStack = [];
   saveUndo();
 }
-const VIEW_NAME = {iron:'Ironman', hcim:'Hardcore ironman', main:'Main', 'main+pure':'Pure'};
+const VIEW_NAME = {iron:'Ironman', hcim:'Hardcore ironman', main:'Main', hcw:'Hardcore Worlds', 'main+pure':'Pure'};
 function stepUndo(from, to, word){
   if(!from.length){ toast(`Nothing to ${word.toLowerCase()}`); return; }
   const was = viewKey();
@@ -212,8 +212,9 @@ const VARIETY = 3;
 function opts(extra){
   setSlayerCfg({on:!!settings.slayerCombat, style:settings.slayerStyle || 'MELEE', lim:Object.assign({}, DEFAULTS.slayerLim, settings.slayerLim), defPure:!!settings.defPure});
   return Object.assign({mode:settings.mode, variety:VARIETY, capMin:settings.capMin, minChunk:12,
-    /* hardcore ironmen always train recommended stats (the bot goes into fights prepared) */
-    questXp:settings.questXp, skipCanifis:settings.skipCanifis !== false, enforceRec:recOn(), partner:settings.partner, defPure:settings.defPure, hardcore:isHardcore(),
+    /* one-life accounts (hardcore ironmen, Hardcore Worlds) always train recommended stats (the bot goes
+       into fights prepared) and stay out of the deep Wilderness */
+    questXp:settings.questXp, skipCanifis:settings.skipCanifis !== false, enforceRec:recOn(), partner:settings.partner, defPure:settings.defPure, hardcore:oneLife(),
     questUnlock:true, questFactor:0.3,
     gatherReqs:settings.mode === 'iron' && settings.acquire, gatherMaxMin:300, combatRoute:!!settings.combatRoute, farmRoute:!!settings.farmRoute, farmRuns:!!settings.farmRuns, lampCfg:settings.lampCfg,
     /* a new account has 25 coins in its bank (the user, 2026-12-09), which the bot sees once a quest has
@@ -224,7 +225,7 @@ function opts(extra){
        account with stats bought its first swordfish with coins it didn't have */
     startCoins:settings.startMode === 'custom' ? 0 : 25, coinsBanked:settings.startMode !== 'custom'}, extra || {});
 }
-function recOn(){ return isHardcore(); }
+function recOn(){ return oneLife(); }
 function startState(){ return newState(settings.startMode === 'custom' ? settings.startLevels : null); }
 
 /* Pure accounts: why a task can't go on the list ('' when it can). S: the account at that point. */
@@ -255,7 +256,7 @@ function ensureUids(list){
   list.forEach(t => { if(!t.uid || seen.has(t.uid)) t.uid = Date.now().toString(36) + '.' + (uidN++).toString(36); seen.add(t.uid); });
 }
 function resetViews(){ views = {list:[]}; }
-const modeName = () => isHardcore() ? 'hcim' : settings.mode;
+const modeName = () => isHardcore() ? 'hcim' : isHcw() ? 'hcw' : settings.mode;
 const viewKey = () => modeName() + (settings.defPure ? '+pure' : '');
 /* The ironman-only settings come on when switching to Ironman or Hardcore and go off when switching to
    Main or turning Pure on; in between they stay as set in Planner settings */
@@ -265,11 +266,12 @@ function ironDefaults(key){
   /* a neon sweep across the settings button: its settings just changed */
   const b = $('#settingsBtn');
   b.classList.remove('shine'); void b.offsetWidth; b.classList.add('shine');
-  const on = !key.endsWith('+pure') && key !== 'main';
+  const on = !key.endsWith('+pure') && key !== 'main' && key !== 'hcw';
   IRON_SETTINGS.forEach(k => settings[k] = on);
 }
-function setView(k){ const [m, p] = k.split('+'); settings.mode = m === 'hcim' ? 'iron' : m; settings.hardcore = m === 'hcim'; settings.defPure = p === 'pure'; }
-const viewParent = k => k.endsWith('+pure') ? k.slice(0, -5) : k === 'iron' ? null : 'iron';
+function setView(k){ const [m, p] = k.split('+'); settings.mode = m === 'hcim' ? 'iron' : m === 'hcw' ? 'main' : m;
+  settings.hardcore = m === 'hcim'; settings.hcw = m === 'hcw'; settings.defPure = p === 'pure'; }
+const viewParent = k => k.endsWith('+pure') ? k.slice(0, -5) : k === 'iron' ? null : k === 'hcw' ? 'main' : 'iron';
 function viewRoute(a, b){
   const up = k => { const l = [k]; while((k = viewParent(k))) l.push(k); return l; };
   const A = up(a), B = up(b), top = A.find(k => B.includes(k));
@@ -863,15 +865,17 @@ function setStartLevel(s, v){
    The type also sets the planner's account type (Normal is Main, Ultimate is planned as an Ironman), and is
    checked against the type Wise Old Man has for the account. A 1 Defence pure needs no button of its own:
    a normal account with 0 Defence XP and combat trained (Wise Old Man's build def1 or hp10) is set to Pure.
-   Pure is a main account here, so an ironman with 1 Defence stays an Ironman (with a note). */
+   Pure is a main account here, so an ironman with 1 Defence stays an Ironman (with a note). HC Worlds
+   (Hardcore Worlds, one life) reads Jagex's own table instead (jagexLookup) and sets the Hardcore Worlds type. */
 const HS_TYPES = [
   {key:'main', name:'Normal', view:'main', icon:'Infernal_cape'},
   {key:'iron', name:'Ironman', view:'iron', icon:'Ironman_chat_badge', ok:t => ['ironman', 'hardcore', 'ultimate'].includes(t)},
   {key:'hcim', name:'Hardcore', view:'hcim', icon:'Hardcore_ironman_chat_badge', ok:t => t === 'hardcore'},
-  {key:'uim', name:'Ultimate', view:'iron', icon:'Ultimate_ironman_chat_badge', ok:t => t === 'ultimate'}];
+  {key:'uim', name:'Ultimate', view:'iron', icon:'Ultimate_ironman_chat_badge', ok:t => t === 'ultimate'},
+  {key:'hcw', name:'HC Worlds', full:'Hardcore Worlds', view:'hcw', icon:'Hardcore_Worlds_icon', jagex:'hiscore_oldschool_hardcore_mains'}];
 const WOM_TYPE = {regular:'a normal account', ironman:'an Ironman', hardcore:'a Hardcore ironman', ultimate:'an Ultimate ironman'};
 const hsType = () => HS_TYPES.find(t => t.key === settings.hsType)
-  || HS_TYPES.find(t => t.key === (settings.defPure ? 'main' : isHardcore() ? 'hcim' : settings.mode)) || HS_TYPES[0];
+  || HS_TYPES.find(t => t.key === (settings.defPure ? 'main' : modeName())) || HS_TYPES[0];
 const ago = iso => { const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
   return m < 2 ? 'just now' : m < 90 ? `${m} min ago` : m < 36 * 60 ? `${Math.round(m / 60)} hours ago` : `${Math.round(m / 1440)} days ago`; };
 function hsMsg(html, cls){ const el = $('#hsMsg'); el.className = 'hs-msg' + (cls ? ' ' + cls : ''); el.innerHTML = html; }
@@ -879,6 +883,30 @@ function renderHs(){
   const cur = hsType().key;
   $('#hsTypes').innerHTML = HS_TYPES.map(t => `<button type="button" data-hs="${t.key}" class="${t.key === cur ? 'active' : ''}" aria-pressed="${t.key === cur}"
     title="${t.full || t.name} hiscores"><img src="${spriteUrl(t.icon)}" alt="" onerror="this.style.visibility='hidden'">${t.name}</button>`).join('');
+}
+/* Hardcore Worlds characters are main accounts (they trade) on their own hiscores table, which Wise Old Man
+   doesn't read (it gives the name's normal-world stats), and Jagex's index_lite.json has no CORS header. So
+   it's read through Jina Reader (r.jina.ai), which fetches a page and returns its text to any site; the time
+   in the URL keeps it from serving a cached copy. A name not on the table ends at Jagex's 404 page; any other
+   reply that isn't the hiscores is tried once more. */
+const jagexPage = (T, name) => `https://secure.runescape.com/m=${T.jagex}/hiscorepersonal?user1=${encodeURIComponent(name)}`;
+async function jagexLookup(name, T, retry = 1){
+  const src = `https://secure.runescape.com/m=${T.jagex}/index_lite.json?player=${encodeURIComponent(name)}&_=${Date.now()}`;
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 25000);
+  let r, txt;
+  try{ r = await fetch('https://r.jina.ai/' + src, {signal:ac.signal}); txt = await r.text(); }
+  catch(e){ return {fail: e.name === 'AbortError' ? 'the hiscores took too long' : 'the hiscores could not be reached'}; }
+  finally{ clearTimeout(tm); }
+  if(/error404|returned error 404|^Title: Error - RuneScape|Page not found/m.test(txt)) return {notFound:true};
+  let j = null;
+  try{ const a = txt.indexOf('{'), b = txt.lastIndexOf('}'); if(a >= 0 && b > a) j = JSON.parse(txt.slice(a, b + 1)); }catch(e){}
+  if((!j || !Array.isArray(j.skills)) && retry && r.status !== 429) return jagexLookup(name, T, retry - 1);
+  if(!j || !Array.isArray(j.skills))
+    return {fail: r.status === 429 ? 'too many lookups right now' : r.ok ? 'the hiscores sent an unexpected reply' : `error ${r.status}`};
+  /* the same shape as Wise Old Man's skills: an unranked skill (rank -1) has -1 XP */
+  const snap = {};
+  j.skills.forEach(x => { snap[x.name.toLowerCase().replace(/^runecraft$/, 'runecrafting')] = {level:x.level, experience:x.rank < 0 ? -1 : x.xp}; });
+  return {d:{displayName:j.name || name}, snap};
 }
 let hsBusy = false;
 async function hsLookup(){
@@ -889,6 +917,15 @@ async function hsLookup(){
   const T = hsType(), url = 'https://api.wiseoldman.net/v2/players/' + encodeURIComponent(name);
   hsBusy = true; $('#hsGo').disabled = true;
   hsMsg(`Looking up <b>${esc(name)}</b> on the ${T.full || T.name} hiscores`, 'busy');
+  if(T.jagex){
+    const res = await jagexLookup(name, T);
+    hsBusy = false; $('#hsGo').disabled = false;
+    const page = `<a href="${jagexPage(T, name)}" target="_blank" rel="noopener">Jagex's page</a>`;
+    if(res.notFound){ hsMsg(`<b>${esc(name)}</b> isn't on the ${T.full} hiscores (${page}). Check the name (a character shows up once it has a ranked skill).`, 'err'); return; }
+    if(!res.snap){ hsMsg(`Couldn't look up <b>${esc(name)}</b>: ${esc(res.fail)}. Try again in a minute, or set the levels from ${page} by hand.`, 'err'); return; }
+    hsApply(T, name, res.d, res.snap, 'Hiscores checked just now.');
+    return;
+  }
   /* an account updated in the last minute can't be updated again (PLAYER_IS_RATE_LIMITED): its copy is
      that recent, so it's used as is; one not on the hiscores isn't read from an old copy */
   let d = null, fail = '', fresh = true, recent = false;
@@ -911,9 +948,14 @@ async function hsLookup(){
   hsBusy = false; $('#hsGo').disabled = false;
   const snap = d && d.latestSnapshot && d.latestSnapshot.data && d.latestSnapshot.data.skills;
   if(!snap){ hsMsg(`Couldn't look up <b>${esc(name)}</b>: ${esc(fail || 'not on the hiscores')}`, 'err'); return; }
-  const who = esc(d.displayName || name);
   if(T.ok && !T.ok(d.type)){
-    hsMsg(`<b>${who}</b> isn't on the ${T.name} hiscores (Wise Old Man has ${WOM_TYPE[d.type] || 'its type as unknown'}). Pick another type.`, 'err'); return; }
+    hsMsg(`<b>${esc(d.displayName || name)}</b> isn't on the ${T.name} hiscores (Wise Old Man has ${WOM_TYPE[d.type] || 'its type as unknown'}). Pick another type.`, 'err'); return; }
+  hsApply(T, name, d, snap, fresh ? `Hiscores checked ${recent ? ago(d.latestSnapshot.createdAt || d.updatedAt) : 'just now'}.`
+    : `Wise Old Man's copy from ${ago(d.latestSnapshot.createdAt || d.updatedAt)} (update failed: ${esc(fail)}).`);
+}
+/* Sets the Stats (and the account type) from a lookup's skills, Wise Old Man's or Jagex's */
+function hsApply(T, name, d, snap, when){
+  const who = esc(d.displayName || name);
   const lv = {}, unranked = [];
   SKILLS.forEach(s => {
     const x = snap[s === 'RUNECRAFT' ? 'runecrafting' : s.toLowerCase()];
@@ -929,12 +971,11 @@ async function hsLookup(){
   settings.startMode = Object.keys(lv).length ? 'custom' : 'fresh';
   const view = def1 && T.key === 'main' ? 'main+pure' : T.view;
   const kind = view === 'main+pure' ? 'Pure (1 Defence)' : T.full || T.name;
-  const ironPure = def1 && T.key !== 'main' ? ' Defence is 1, but Pure here is for main accounts, so this is planned as an Ironman (Defence may be trained).' : '';
+  const ironPure = !def1 || T.key === 'main' ? '' : T.key === 'hcw' ? ' Defence is 1, but Pure here has no one-life rules, so this is planned as Hardcore Worlds (Defence may be trained).'
+    : ' Defence is 1, but Pure here is for main accounts, so this is planned as an Ironman (Defence may be trained).';
   if(view !== viewKey()){ pushUndo(); ironDefaults(view); goView(view, true); } else renderAll();
   const total = SKILLS.reduce((a, s) => a + (lv[s] || startLvl(s)), 0);
-  hsMsg(`<b>${who}</b>, ${kind}: total level ${total.toLocaleString()}. `
-    + (fresh ? `Hiscores checked ${recent ? ago(d.latestSnapshot.createdAt || d.updatedAt) : 'just now'}.`
-      : `Wise Old Man's copy from ${ago(d.latestSnapshot.createdAt || d.updatedAt)} (update failed: ${esc(fail)}).`)
+  hsMsg(`<b>${who}</b>, ${kind}: total level ${total.toLocaleString()}. ` + when
     + (unranked.length ? ` Not ranked, so check these by hand: ${unranked.join(', ')}.` : '') + ironPure, '');
   toast(`Stats set from ${d.displayName || name}'s hiscores`, 'ok');
 }
@@ -1207,7 +1248,7 @@ function renderToolbar(){
   $('#pureBtn').classList.toggle('active', !!settings.defPure);
   $('#pureBtn').setAttribute('aria-pressed', String(!!settings.defPure));
   /* Pure is an account type of its own (a main with no Defence): the other three are only lit without it */
-  $$('#modeSeg button[data-mode]').forEach(b => b.classList.toggle('active', !settings.defPure && b.dataset.mode === (isHardcore() ? 'hcim' : settings.mode)));
+  $$('#modeSeg button[data-mode]').forEach(b => b.classList.toggle('active', !settings.defPure && b.dataset.mode === modeName()));
   $('#capSel').value = String(settings.capMin);
 }
 
@@ -1229,6 +1270,11 @@ function recentSkills(pos){
    With the ironman starter in the list (it does these quests) only Hardcore keeps 9 Magic and Witch's
    House in front of it. Opener tasks are flagged (hc) and always stay at the front of the list. */
 const isHardcore = () => settings.mode === 'iron' && !!settings.hardcore;
+/* Hardcore Worlds: a main account with one life (it trades, so it's planned as a Main, with no ironman
+   opener), kept apart from settings.hardcore so a saved Main never turns into one. With Hardcore ironman
+   it gets the one-life rules: recommended levels trained, no deep Wilderness. */
+const isHcw = () => settings.mode === 'main' && !!settings.hcw && !settings.defPure;
+const oneLife = () => isHardcore() || isHcw();
 const openerOn = () => settings.mode === 'iron';
 const hasStarterTask = () => tasks.some(t => parseRaw(t.raw).kind === 'STARTER');
 function emitOpener(P, starter = false, route = false){
@@ -1576,7 +1622,7 @@ function renderBaseGoals(){
    and every repeating task */
 function maxCapeTargets(start){
   const ok = e => !start.done.has(e.key) && (settings.partner || !e.partner) && !(e.noIron && settings.mode === 'iron')
-    && !(isHardcore() && e.wild === 'deep');
+    && !(oneLife() && e.wild === 'deep');
   const pick = type => Object.values(DB).filter(e => e.type === type && ok(e)).map(e => e.key);
   return {quests:pick('QUEST'), diaries:pick('DIARY'), miles:pick('MILESTONE')};
 }
@@ -1654,9 +1700,9 @@ function onLibClick(id){
       planAndInsert({targets:r.keys.map(k => ({key:k, why:`Goal: ${p.name} (${p.rfdPick} RFD subquests)`})), label:`${p.name} (${r.keys.map(k => DB[k].name.replace(/^RFD: (Freeing )?/, '')).join(', ')})`});
       return;
     }
-    /* hardcore ironmen stay out of the deep Wilderness: a preset's deep-Wilderness quest (Mage Arena I) is left out */
-    const deep = isHardcore() && !p.all ? (p.targets || []).filter(k => DB[k] && DB[k].wild === 'deep') : [];
-    if(deep.length) setTimeout(() => toast(`${p.name}: ${deep.map(k => DB[k].name).join(', ')} left out (deep Wilderness, never on a hardcore ironman)`, 'warn'), 50);
+    /* one-life accounts stay out of the deep Wilderness: a preset's deep-Wilderness quest (Mage Arena I) is left out */
+    const deep = oneLife() && !p.all ? (p.targets || []).filter(k => DB[k] && DB[k].wild === 'deep') : [];
+    if(deep.length) setTimeout(() => toast(`${p.name}: ${deep.map(k => DB[k].name).join(', ')} left out (deep Wilderness, never on a ${isHcw() ? 'Hardcore Worlds account' : 'hardcore ironman'})`, 'warn'), 50);
     const targets = (p.all ? allQuestKeys() : (p.targets || [])).filter(k => !deep.includes(k)).map(k => ({key:k, why:`Goal: ${p.name}`}));
     const skills = (p.skills || []).map(([s, l]) => ({skill:s, level:l, why:`Goal: ${p.name}`, forced:(p.methods || {})[s]}));
     const acts = (p.all ? repeatingActs() : p.extra ? p.extra.split('|').map(raw => ({key:parseRaw(raw).key, raw, why:`Goal: ${p.name}`})) : []);
@@ -2425,10 +2471,11 @@ function bind(){
     ironDefaults(key);
     const res = goView(key, true);
     if(!res) return;
-    const name = {main:'Main', iron:'Ironman', hcim:'Hardcore ironman'}[modeName()];
+    const name = VIEW_NAME[modeName()];
     const what = [res.in ? `${res.in} task${res.in === 1 ? '' : 's'} ${res.restored ? 'back' : 'added'}` : '', res.out ? `${res.out} set aside` : ''].filter(Boolean).join(', ');
     if(what) toast(`${name} view: ${what}. ${res.restored ? 'Restored as you left it.' : 'Switching back restores the list.'}`);
-    else if(modeName() === 'hcim' && !tasks.length) toast('Hardcore: new plans start with 9 Magic and Witch\'s House'); });
+    else if(modeName() === 'hcim' && !tasks.length) toast('Hardcore: new plans start with 9 Magic and Witch\'s House');
+    else if(modeName() === 'hcw' && !tasks.length) toast('Hardcore Worlds: a Main with one life. Recommended levels are trained, no deep Wilderness'); });
   $('#capSel').addEventListener('change', e => { settings.capMin = +e.target.value; save(); applyCap(); });
   $('#undoBtn').addEventListener('click', undo);
   $('#redoBtn').addEventListener('click', redo);

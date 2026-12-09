@@ -11,11 +11,13 @@ It is a single HTML file: no install, no server, nothing leaves your browser.
 Use it online at **https://afkcodinglol.github.io/ptaskbuilder/**, or run it offline:
 
 1. Download `index.html` (from the latest release or this repository) and open it in any modern browser.
-2. Pick an account type: Ironman, Hardcore ironman, Main or Pure (a main account with no Defence).
+2. Pick an account type: Ironman, Hardcore ironman, Main, HC Worlds (a
+   [Hardcore Worlds](https://oldschool.runescape.wiki/w/Hardcore_Worlds) main with one life) or Pure (a main
+   account with no Defence).
 3. To plan for an account you already have, type its levels into the top box of each skill in Stats (Enter or
    Tab moves to the next skill). That adds no tasks: the list is planned from those levels. The bottom number
    is the level at the end of the list; Reset goes back to a fresh account. Or look the account up: above Stats,
-   pick its type (Normal, Ironman, Hardcore, Ultimate), type the name and press Enter (clicking a type with a
+   pick its type (Normal, Ironman, Hardcore, Ultimate, HC Worlds), type the name and press Enter (clicking a type with a
    name typed searches too), like RuneLite's hiscores panel. Its hiscores levels fill in Stats and the account
    type switches to match (Normal is Main, Ultimate is planned as an Ironman). A 1 Defence pure is found as
    Normal and set to Pure by itself (0 Defence XP with combat trained); Pure is a main account here, so an
@@ -25,7 +27,12 @@ Use it online at **https://afkcodinglol.github.io/ptaskbuilder/**, or run it off
    [Wise Old Man](https://wiseoldman.net), which reads the same hiscores (and starts tracking the account
    there). It updates from the hiscores each time; an account updated in the last minute uses that copy, and
    if the update fails, Wise Old Man's last copy is used and its age shown. Skills that aren't ranked on the
-   hiscores are listed so you can set them by hand.
+   hiscores are listed so you can set them by hand. **HC Worlds** looks up a
+   [Hardcore Worlds](https://oldschool.runescape.wiki/w/Hardcore_Worlds) character (one life, but a main
+   account that trades) and sets the HC Worlds account type. Those have their own hiscores table, which Wise Old Man doesn't
+   read (it would give the name's normal-world stats), so this reads Jagex's table directly through
+   [Jina Reader](https://jina.ai/reader) (r.jina.ai), which passes the page on to any site. A failed lookup
+   links Jagex's page for the name.
    Under Stats, **Every skill to** has Base 70s, Base 80s, Base 90s and Max cape (99 in every skill, Sailing
    included). Max cape does everything the account can: every quest, diary and milestone not done yet (no
    partner quests with partner off, no imp-bead quests on ironmen, no deep Wilderness on hardcore) and every
@@ -283,9 +290,10 @@ Buttons sink slightly when pressed. The page makes no sounds.
   these quests) the opener is left out. Without the opener (the starter in the list) The Ascent of Arceuus
   still gets its 12 Hunter from quests, not training: early quests that give Hunter XP, the Natural History
   Quiz, then the earliest lamps if still short (never Client of Kourend's, which stay on Magic).
-- **Hardcore ironman**: deep Wilderness quests (Mage Arena I and II, level 53-56 Wilderness with
-  player-killers) are never planned.
-- **Recommended stats**: hardcore ironmen always train quests' recommended levels (65 Fishing for Tai Bwo
+- **Hardcore ironman and Hardcore Worlds**: deep Wilderness quests (Mage Arena I and II, level 53-56
+  Wilderness with player-killers) are never planned. HC Worlds is a main account with one life: planned like
+  Main (it trades, so no ironman opener or item gathering) with the hardcore rules here.
+- **Recommended stats**: hardcore ironmen and HC Worlds accounts always train quests' recommended levels (65 Fishing for Tai Bwo
   Wannai Trio, 70 Ranged for Monkey Madness II), so the bot goes into the fights prepared. Other accounts
   show them as warnings. Some quests have a level only hardcores need: Haunted Mine waits for 62 Magic (the
   Treus Dayth fight is brutal without good damage); other accounts still do it at 39.
@@ -364,11 +372,12 @@ Buttons sink slightly when pressed. The page makes no sounds.
   With Pure on, nothing that isn't for pures can go on the list: library clicks, inserts, edits and
   imports that train Defence, give or need Defence XP, or fight on the Defence style are refused (an
   import leaves those lines out and says how many).
-- **Account views**: Main, Ironman and Hardcore, each with or without Pure, are views of the same list.
+- **Account views**: Main, Ironman, Hardcore, HC Worlds and Pure are views of the same list.
   Switching sets aside what the new view can't use (ACQUIRE tasks on a main, Imp Catcher on an ironman,
   Defence tasks on a pure, the tasks the ironman opener replaces) and adds what it needs, and remembers
   both. Switching back restores the list exactly as it was; tasks you added or removed in between are
-  kept. The views form a tree with Ironman in the middle, so Hardcore to Main goes through Ironman.
+  kept. The views form a tree with Ironman in the middle, so Hardcore to Main goes through Ironman, and HC
+  Worlds hangs off Main.
 - **Optimize, Shuffle and variety**: optimize rebuilds the list from the tasks you added (everything the planner
   added is planned again with your current settings) and shows a summary of the changes. It never drops a diary
   or milestone (even one the planner added), tries both the guide's quest order and your list's order and keeps
