@@ -252,8 +252,9 @@ Buttons sink slightly when pressed. The page makes no sounds.
   its max again: the planner counts those refills (their coins are made before the task they happen in, the
   food is banked) and the gather's note says how many the list makes (none for a quest list, 1 for 60 Attack
   and Strength, about 8 for 75 Attack, Strength and Defence). Refill time isn't in the list's total. Sailing counts too: the backend's cargo tasks (Sailing
-  17 to 34) pay port coin bags, about 4 coins per Sailing XP (about 68,000 coins from 17 to 34, measured from a bot account's
-  leftover coins); sea charting
+  17 to 34) pay port coin bags, about 1 coin per Sailing XP (about 18,000 coins from 17 to 34; a bot account makes 15,000
+  to 20,000 from Sailing 1 to 34); stealing valuables pays about 0.85 coins per Thieving XP (a bot account made
+  about 31,000 from Thieving 50 to 53); sea charting
   and Barracuda Trials pay none. Coin quests go first, then Sailing cargo tasks for the shortfall while stealing
   valuables isn't unlocked yet (Pandemonium first if Sailing isn't unlocked; below 17 the task charts the sea up to
   17 first, about 11 minutes), just enough before each quest that needs the coins; if the plan still needs a lot
@@ -304,7 +305,9 @@ Buttons sink slightly when pressed. The page makes no sounds.
   `SKILL:COOKING:35:BANK`, which cooks the lowest-level fish first and moves on as Cooking rises until
   every raw fish is cooked. Each fish is sized for its
   level band with a cautious burn rate plus 10% spare. The coin budget counts the burnt fish and the shop's 1% price rise per
-  fish; from 35 Cooking is the Mess hall. Cooking the bank cooks every raw food in it, so 1-35 comes
+  fish below its stock (cod has 100 a world, so 470 cod cost about 15 each), and twice that estimate (about 18,000)
+  is made right before the buy (stealing valuables, or Sailing below 34), whatever the planner thinks is banked: an
+  account with 11,000 banked ran out on it; from 35 Cooking is the Mess hall. Cooking the bank cooks every raw food in it, so 1-35 comes
   before the first raw food bought for a quest (raw chicken, sardine, cod), and raw quest food is never
   moved into the gather-everything-first block.
 - **Redberry pie** (The Knight's Sword, Prying Times): ironmen buy it at the Pie Shop in the Cooks' Guild

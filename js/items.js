@@ -236,9 +236,10 @@ const SHOP_PRICE = {'Air rune':5, 'Water rune':5, 'Earth rune':5, 'Fire rune':5,
   'Spice':230, 'Iron spear':91, 'Mithril axe':520, 'Steel full helm':715, 'Oak plank':250, 'Teak plank':500, 'Mahogany plank':1500,
   'Oak longbow':160, 'Willow longbow':320};
 /* Stealing valuables (Civitas illa Fortis, 50 Thieving, Children of the Sun) is the ironman coin
-   method: 45 Thieving XP and 55 coins per valuable (OSRS Wiki), so about 1.2 coins per XP. The backend
-   uses it for plain SKILL:THIEVING tasks on ironmen from 50. */
-const GP_PER_THIEVING_XP = 1.2;
+   method: 45 Thieving XP and 55 coins per valuable (OSRS Wiki), about 1.2 coins per XP on paper, but a bot
+   account's Thieving 50 to 53 (about 35,000 XP) made about 31,000 coins (the user, 2026-12-09), so 0.85
+   is used. The backend uses it for plain SKILL:THIEVING tasks on ironmen from 50. */
+const GP_PER_THIEVING_XP = 0.85;
 /* the ironman list's first coins: Pandemonium costs 30, X Marks the Spot pays 200 with no levels or food, and
    Agility to 5 (no items, coins or food) opens the bank before the first purchase */
 const BANK_WHY = 'Bank first:';
@@ -246,10 +247,11 @@ const PANDEMONIUM_COINS = 30, OPENER_COIN_QUEST = 'QUEST:X_MARKS_THE_SPOT',
   BANK_OPENER_SKILL = 'AGILITY', BANK_OPENER_LEVEL = 5;
 /* Sailing coins: the backend's cargo tasks (Sailing 17-34) pay a port coin bag on 4 tasks in 5, sized by the
    task's XP (tiny 800-1,200 coins under 400 XP up to medium 2,400-3,600 for 1,000-2,499 XP; OSRS Wiki). The
-   wiki's bag sizes come to about 1.6 coins per Sailing XP, but a bot account ended an Ardougne Easy list
-   (Sailing 17 to 26, planned 9,000 coins) with about 20,000 coins left over, so the bot's tasks pay about
-   4.5 coins per XP: 4 is used, a little under that. Sea charting and Barracuda Trials pay none. */
-const GP_PER_SAILING_XP = 4, SAIL_GP_FROM = 17, SAIL_GP_TO = 34;
+   wiki's bag sizes come to about 1.6 coins per Sailing XP; a bot account's Sailing 1 to 34 (paid from 17,
+   about 17,800 XP) makes 15,000 to 20,000 coins (the user, 2026-12-09), so 1 is used (an earlier 4, from one
+   Ardougne Easy list's leftover coins, planned 98,000 coins where the account had 11,000). Sea charting and
+   Barracuda Trials pay none. */
+const GP_PER_SAILING_XP = 1, SAIL_GP_FROM = 17, SAIL_GP_TO = 34;
 function sailingCoins(S, L){
   const from = Math.max(S.xp.SAILING, xpFor(SAIL_GP_FROM)), to = Math.min(xpFor(L), xpFor(SAIL_GP_TO));
   return to > from ? Math.round((to - from) * GP_PER_SAILING_XP) : 0;
@@ -706,11 +708,22 @@ const barOres = id => { const k = Object.keys(BAR_ORES).find(n => n.toLowerCase(
    the bank, stops at the level): [raw name, XP, Cooking from, to, price, stop-burn level on a fire].
    The best fish the level allows: sardine, herring from 5, mackerel from 10, cod from 18 (75 XP for 10
    coins). Each stage buys enough for its level with a cautious burn rate plus 10% spare, so its cook never
-   runs out (and restocks) before the level; spares are cooked by the next stage. Prices rise 1% per fish
-   bought: about 15% on average with world hops. */
-const COOK_FISH = [['Raw sardine', 40, 1, 5, 10, 38], ['Raw herring', 50, 5, 10, 10, 41], ['Raw mackerel', 60, 10, 18, 15, 45], ['Raw cod', 75, 18, 35, 10, 51]];
+   runs out (and restocks) before the level; spares are cooked by the next stage. Prices rise 1% of the
+   base price per fish bought below the shop's stock (OSRS Wiki: sardine 500, herring 250, mackerel 250,
+   cod 100 a world), so 470 cod (about 5 worlds) cost about 15 each, not 10: fishCost counts that.
+   [raw name, XP, Cooking from, to, price, stop-burn level, stock a world] */
+const COOK_FISH = [['Raw sardine', 40, 1, 5, 10, 38, 500], ['Raw herring', 50, 5, 10, 10, 41, 250], ['Raw mackerel', 60, 10, 18, 15, 45, 250], ['Raw cod', 75, 18, 35, 10, 51, 100]];
 const COOK_FISH_IDS = new Set(COOK_FISH.map(f => f[0].toLowerCase()));
-const COOK_TOP = 35, FISH_PRICE_RISE = 1.15;
+const COOK_TOP = 35;
+/* coins for n of a fish, each world's stock bought out from full (whole coins, the price floored) */
+function fishCost(price, stock, n){
+  let c = 0;
+  for(let i = 0; i < n; i++) c += Math.floor(price * (1 + 0.01 * (i % stock)));
+  return c;
+}
+/* coins made right before the fish buy, as a share of its estimated cost: an account with 11,000 banked
+   ran out on a buy estimated at 9,000 (the user, 2026-12-09) */
+const FISH_COIN_SPARE = 2;
 /* share of fish cooked (not burnt) at a level: about half at the fish's level, all at its stop-burn level */
 const cookSuccess = (l, from, stop) => Math.max(0.45, Math.min(1, 0.45 + 0.55 * (l - from) / Math.max(1, stop - from)));
 /* Ironman Crafting past 20: the best glass item to blow per level band [item, XP, from, to] (OSRS Wiki).
@@ -1292,7 +1305,7 @@ function addAcquires(list, start, o){
     const xpFor$ = c => S.xp.THIEVING + c / GP_PER_THIEVING_XP;
     const lvAt = xp => { let L = lvlOf(xp); if(XP[L] < xp) L++; return Math.min(99, Math.max(lvl(S, 'THIEVING') + 1, L)); };
     let L = lvAt(xpFor$((need - coins) * 1.1));
-    /* before the rogue outfit only what is needed right now (50 to 51 already pays about 12,000): the rest
+    /* before the rogue outfit only what is needed right now (50 to 51 already pays about 8,500): the rest
        of the stealing waits for the outfit's faster rate */
     if(!rogueWanted() || !valuablesOn()){ const want = coinsAhead(pos) - coins; L = chunkEnd(L, want); }
     coinTask(L, reason);
@@ -1411,7 +1424,7 @@ function addAcquires(list, start, o){
   /* coin quests not in the list yet can be pulled in before any thieving */
   const inBase = new Set(base.map(t => parseRaw(t.raw).key));
   COIN_QUESTS.forEach(id => { const k = 'QUEST:' + id; if(!start.done.has(k) && !inBase.has(k)) income += COIN_REWARDS[id] - questCost(id); });
-  /* and Sailing port tasks up to 34 (about 28,000 coins from 17), before stealing valuables is worth unlocking */
+  /* and Sailing port tasks up to 34 (about 18,000 coins from 17), before stealing valuables is worth unlocking */
   const sailListed = base.reduce((a, t, bi) => { const q = parseRaw(t.raw); return a + (q.kind === 'SKILL' && q.skill === 'SAILING' && q.level ? sailingCoins(sim0.states[bi], q.level) : 0); }, 0);
   income += Math.max(0, sailingCoins(start, SAIL_GP_TO) - sailListed);
   const short = spend - income;
@@ -1754,9 +1767,9 @@ function addAcquires(list, start, o){
     if(fish) return fish * FOOD_PRICE;
     if(p.skill === 'COOKING' && !p.mod && lvl(S0, 'COOKING') < COOK_TOP){
       let c = 0;
-      for(const [, x, a, b, price, stop] of COOK_FISH){
+      for(const [, x, a, b, price, stop, stockW] of COOK_FISH){
         const lo = Math.max(S0.xp.COOKING, xpFor(a)), hi = Math.min(xpFor(COOK_TOP), xpFor(b));   /* bought fish go to 35 */
-        if(hi > lo) c += Math.ceil((hi - lo) / x / ((cookSuccess(lvlOf(lo), a, stop) + cookSuccess(lvlOf(hi), a, stop)) / 2) * 1.1 * price * FISH_PRICE_RISE);
+        if(hi > lo) c += fishCost(price, stockW, Math.ceil(Math.ceil((hi - lo) / x) / ((cookSuccess(lvlOf(lo), a, stop) + cookSuccess(lvlOf(hi), a, stop)) / 2) * 1.1));
       }
       return c;
     }
@@ -1796,12 +1809,12 @@ function addAcquires(list, start, o){
        cod at 18). Amounts per level band, with a cautious burn rate plus 10% spare. */
     const parts = [], words = [], left = {};
     let total = 0, cooked = 0;
-    for(const [name, x, a, b, price, stop] of COOK_FISH){
+    for(const [name, x, a, b, price, stop, stockW] of COOK_FISH){
       const lo = Math.max(S.xp.COOKING, xpFor(a)), hi = Math.min(xpFor(to), xpFor(b));
       if(hi <= lo) continue;
       const q = Math.ceil((hi - lo) / x);
       const ok = (cookSuccess(lvlOf(lo), a, stop) + cookSuccess(lvlOf(hi), a, stop)) / 2;
-      const raw = Math.ceil(q / ok * 1.1), cost = Math.ceil(raw * price * FISH_PRICE_RISE);
+      const raw = Math.ceil(q / ok * 1.1), cost = fishCost(price, stockW, raw);
       const h = stock(name);
       parts.push(`${acquireName(name)},${h + 1}-${h + 1 + raw}`);
       words.push(`${raw} ${name.toLowerCase().replace('raw ', '')} (${a}+)`);
@@ -1809,11 +1822,15 @@ function addAcquires(list, start, o){
       total += cost; cooked += q;
     }
     if(!parts.length) return;
-    if(total > coins) earnCoins(total, `raw fish for Cooking ${to}`);
+    /* the coins are made right before the buy, twice its estimate, whatever the planner thinks is banked:
+       an account the planner had at 40,000 coins here had 11,000 (food eaten in training and other costs
+       it doesn't count), and ran out on the buy (the user, 2026-12-09) */
+    const want = Math.ceil(total * FISH_COIN_SPARE);
+    earnCoins(coins + want, `raw fish for Cooking ${to} (about ${total.toLocaleString()} coins: ${want.toLocaleString()} made right before the buy)`);
     coins -= total;
     const r = `ACQUIRE:${parts.join('&')}`;
     const m = taskMinutes(S, parseRaw(r), o);
-    out.push({raw:r, why:`Cooking ${to}: buy every fish in one trip to Frankie's (Port Piscarilius): ${words.join(', ')}, about ${total.toLocaleString()} coins with burns, 10% spare and price rises; each kept 1 so it does not trigger again`, glass});
+    out.push({raw:r, why:`Cooking ${to}: buy every fish in one trip to Frankie's (Port Piscarilius): ${words.join(', ')}, about ${total.toLocaleString()} coins with burns, 10% spare and price rises (1% a fish, stock bought out each world); each kept 1 so it does not trigger again`, glass});
     applyTask(S, parseRaw(r)); placed(null, m);
     const ck = `SKILL:COOKING:${to}:BANK`, pk = parseRaw(ck), mk = taskMinutes(S, pk, o);
     out.push({raw:ck, why:`Cooking ${to}: cook all the banked fish in one go (about ${cooked} cooked)`, glass});
