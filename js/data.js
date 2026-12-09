@@ -173,7 +173,9 @@ q('RFD_EVIL_DAVE','RFD: Freeing Evil Dave',1,'i','COO:25','RFD_COOK,GERTRUDES_CA
 q('RFD_PIRATE','RFD: Freeing Pirate Pete',1,'i','COO:31','RFD_COOK','COO:1000,CRA:1000,FIS:1000,SMI:1000',{series:'RFD'});
 q('RFD_GUIDE','RFD: Freeing the Lumbridge Guide',1,'i','COO:40','RFD_COOK,BIG_CHOMPY_BIRD_HUNTING,BIOHAZARD,DEMON_SLAYER,MURDER_MYSTERY,NATURE_SPIRIT,WITCHS_HOUSE','COO:2500,MAG:2500',{series:'RFD'});
 q('RFD_MONKEY','RFD: Freeing King Awowogei',1,'e','COO:70,AGI:48','RFD_COOK,MONKEY_MADNESS_I','AGI:10000,COO:10000',{series:'RFD',rec:'MAG:55'});
-q('RFD_AMIK_VARZE','RFD: Freeing Sir Amik Varze',1,'e','QP:107,AGI:50,CRA:50,HER:45,MAG:56,MIN:52,PRA:42,SMI:50,STR:50,THI:50,WC:50','RFD_COOK,FAMILY_CREST,HEROES_QUEST,SHILO_VILLAGE,UNDERGROUND_PASS,WATERFALL_QUEST','COO:4000,HP:4000',{series:'RFD',note:"Starts Legends' Quest automatically for jungle access"});
+/* the bot kills the black dragon in the Evil Chicken's lair (its dragon token) with Ranged, and needs 60
+   (recReq: required, the user 2026-12-09) */
+q('RFD_AMIK_VARZE','RFD: Freeing Sir Amik Varze',1,'e','QP:107,AGI:50,CRA:50,HER:45,MAG:56,MIN:52,PRA:42,SMI:50,STR:50,THI:50,WC:50','RFD_COOK,FAMILY_CREST,HEROES_QUEST,SHILO_VILLAGE,UNDERGROUND_PASS,WATERFALL_QUEST','COO:4000,HP:4000',{series:'RFD',rec:'RNG:60',recReq:'RNG',note:"Starts Legends' Quest automatically for jungle access; the bot kills the black dragon with 60 Ranged"});
 q('RFD_CULINAROMANCER','RFD: Defeating the Culinaromancer',1,'m','QP:175','RFD_COOK,RFD_DWARF,RFD_GOBLINS,RFD_PIRATE,RFD_GUIDE,RFD_EVIL_DAVE,RFD_OGRE,RFD_AMIK_VARZE,RFD_MONKEY','',{series:'RFD',note:'Auto-buys Barrows gloves afterwards',lamp:'20,000 XP lamp (skill of 50+)',lamps:[[20000,1,null,50]]});
 q('SHIELD_OF_ARRAV','Shield of Arrav',1,'n','','','',{partner:1,note:'Websocket matchmaking partner',lamp:'500 XP lamp',lamps:[[500,1]]});
 q('HEROES_QUEST',"Heroes' Quest",1,'e','QP:55,COO:53,FIS:53,HER:25,MIN:50','SHIELD_OF_ARRAV,LOST_CITY,MERLINS_CRYSTAL,DRAGON_SLAYER_I','ATT:3075,COO:2825,DEF:3075,FM:1575,FIS:2725,HER:1325,HP:3075,MIN:2575,RNG:2075,SMI:2275,STR:3075,WC:1575',{partner:1,note:'Websocket matchmaking partner'});

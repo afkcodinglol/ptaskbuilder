@@ -220,7 +220,7 @@ const SHOP_PRICE = {'Air rune':5, 'Water rune':5, 'Earth rune':5, 'Fire rune':5,
   'Law rune':240, 'Nature rune':180, 'Cosmic rune':100, 'Blood rune':400, 'Feather':3, 'Rope':18, 'Silk':30, 'Shantay pass':5,
   'Desert shirt':40, 'Desert robe':40, 'Desert boots':20, 'Bronze med helm':24, 'Iron chainbody':210, 'Karamjan rum':30,
   /* general store tools (a 0-coin account buys these first): about their value */
-  'Spade':3, 'Hammer':1, 'Chisel':1, 'Tinderbox':1, 'Needle':1, 'Shears':1,
+  'Spade':5, 'Hammer':1, 'Chisel':1, 'Tinderbox':1, 'Needle':1, 'Shears':1,
   'Lobster pot':20, 'Saw':13, 'Knife':6, 'Rake':6, 'Seed dibber':6, 'Secateurs':5, 'Watering can':8, 'Gardening trowel':12,
   'Plant cure':25, 'Cake tin':10, 'Steel nails':2, 'Fishing rod':5, 'Small fishing net':5,
   /* molten glass: a bucket of sand and soda ash, 5 coins each at the charter ships; planks: the
@@ -237,8 +237,11 @@ const SHOP_PRICE = {'Air rune':5, 'Water rune':5, 'Earth rune':5, 'Fire rune':5,
    method: 45 Thieving XP and 55 coins per valuable (OSRS Wiki), so about 1.2 coins per XP. The backend
    uses it for plain SKILL:THIEVING tasks on ironmen from 50. */
 const GP_PER_THIEVING_XP = 1.2;
-/* pickpocketing men (the backend's Thieving 1-5 method): 3 coins and 8 XP a success */
-const PICKPOCKET_TO = 5, GP_PER_PICKPOCKET_XP = 3 / 8, PANDEMONIUM_COINS = 30;
+/* the ironman list's first coins: Pandemonium costs 30, X Marks the Spot pays 200 with no levels or food, and
+   Agility to 5 (no items, coins or food) opens the bank before the first purchase */
+const BANK_WHY = 'Bank first:';
+const PANDEMONIUM_COINS = 30, OPENER_COIN_QUEST = 'QUEST:X_MARKS_THE_SPOT',
+  BANK_OPENER_SKILL = 'AGILITY', BANK_OPENER_LEVEL = 5;
 /* Sailing coins: the backend's cargo tasks (Sailing 17-34) pay a port coin bag on 4 tasks in 5, sized by the
    task's XP (tiny 800-1,200 coins under 400 XP up to medium 2,400-3,600 for 1,000-2,499 XP; OSRS Wiki). The
    wiki's bag sizes come to about 1.6 coins per Sailing XP, but a bot account ended an Ardougne Easy list
@@ -312,7 +315,9 @@ const COMBAT_REQ = new Set(['ATTACK', 'STRENGTH', 'DEFENCE', 'RANGED', 'HITPOINT
 const FIGHT_QUESTS = new Set(['ERNEST_THE_CHICKEN', 'CLIENT_OF_KOUREND', 'WITCHS_HOUSE', 'DEMON_SLAYER', 'VAMPYRE_SLAYER', 'DRAGON_SLAYER_I', 'MONKEY_MADNESS_I', 'MONKEY_MADNESS_II',
   'THE_GRAND_TREE', 'LOST_CITY', 'MERLINS_CRYSTAL', 'HOLY_GRAIL', 'HEROES_QUEST', 'FAMILY_CREST', 'DESERT_TREASURE_I', 'HORROR_FROM_THE_DEEP',
   'THE_FREMENNIK_TRIALS', 'REGICIDE', 'UNDERGROUND_PASS', 'HAUNTED_MINE', 'RFD_CULINAROMANCER', 'RFD_EVIL_DAVE', 'RFD_MONKEY', 'RFD_AMIK_VARZE',
-  'SONG_OF_THE_ELVES', 'MOURNINGS_END_PART_I', 'ROVING_ELVES', 'SHILO_VILLAGE', 'KINGS_RANSOM', 'GRIM_TALES', 'FAIRYTALE_I', 'NATURE_SPIRIT']);
+  'SONG_OF_THE_ELVES', 'MOURNINGS_END_PART_I', 'ROVING_ELVES', 'SHILO_VILLAGE', 'KINGS_RANSOM', 'GRIM_TALES', 'FAIRYTALE_I', 'NATURE_SPIRIT',
+  /* no fight a wiki lists, but the bot takes food for them (the user, 2026-12-09) */
+  'HAZEEL_CULT', 'MURDER_MYSTERY', 'CLOCK_TOWER']);
 /* quests whose combat requirement is only there to survive, with no fight to buy food for: Waterfall
    Quest is safe with the Hitpoints from Witch's House */
 const NO_FOOD_QUESTS = new Set(['WATERFALL_QUEST']);
@@ -1532,19 +1537,36 @@ function addAcquires(list, start, o){
     out.push(qi ? {raw, why, qi} : {raw, why});
     applyTask(S, parseRaw(raw));
   };
-  /* An account with no coins can't start Pandemonium (30 coins, the user 2026-12-09), the first coin source:
-     an ironman list opens by pickpocketing men to 5 Thieving (the backend's Thieving 1-5 method, 3 coins and
-     8 XP a success: about 145 coins in about 8 minutes). Above 5 the backend steals cakes, which pay nothing,
-     so an account already at 5 Thieving gets none. */
-  if(!S.done.has('QUEST:PANDEMONIUM') && DB['QUEST:PANDEMONIUM'] && coins < PANDEMONIUM_COINS && lvl(S, 'THIEVING') < PICKPOCKET_TO
-     && !S.done.has('IRON_STARTER_PART1') && !(o.defPure && pureBlocked('QUEST:PANDEMONIUM', S))){
-    const raw = `SKILL:THIEVING:${PICKPOCKET_TO}`, pk = parseRaw(raw);
-    const got = Math.round((xpFor(PICKPOCKET_TO) - S.xp.THIEVING) * GP_PER_PICKPOCKET_XP);
-    out.push({raw, why:`${GP_WHY}pickpocketing men to ${PICKPOCKET_TO} Thieving (about ${got} coins): the account starts with none, and Pandemonium costs ${PANDEMONIUM_COINS}`});
-    const m0 = taskMinutes(S, pk, o);
-    applyTask(S, pk);
+  /* A new account has 25 coins in its bank (the user, 2026-12-09), too few for Pandemonium (30), the first
+     coin source, and the bot only knows the bank once it has opened it: an ACQUIRE first stops the bot (no
+     coins on it). So an ironman list opens with a short skill task that needs no items, coins or food
+     (Agility to 5, at the Draynor course near Lumbridge, where a new account starts; quests, even Rune
+     Mysteries, need food), which opens the bank and caches it; then the spade
+     (5 coins at a general store) and X Marks the Spot (200 coins, no food: pickpocketing, Hazeel Cult,
+     Murder Mystery and Clock Tower all need food), then Pandemonium. Either quest moves to the front if
+     it's further down the list. An account with entered stats starts from 0 coins and can't. */
+  const toFront = (key, why) => {
+    const i = base.findIndex(t => parseRaw(t.raw).key === key);
+    const t = i >= 0 ? base.splice(i, 1)[0] : {raw:lampFor(key)};
+    const keep = (t.why || '').replace(/^(Coin quest|Bank first):[^|]*(\| )?/, '');
+    t.why = why + (keep ? ' | ' + keep : '');
+    const pk = parseRaw(t.raw), m0 = taskMinutes(S, pk, o);
+    if(isCoinWhy(why)) coinKeys.add(key);
+    doQuest(t, pk);
     placed(pk, m0);
-    coins += got;
+  };
+  if(!S.done.has('QUEST:PANDEMONIUM') && DB['QUEST:PANDEMONIUM'] && coins < PANDEMONIUM_COINS && !S.done.has(OPENER_COIN_QUEST)
+     && DB[OPENER_COIN_QUEST] && (coins >= SHOP_PRICE.Spade || S.items.spade > 0) && !S.done.has('IRON_STARTER_PART1')
+     && !(o.defPure && pureBlocked(OPENER_COIN_QUEST, S))){
+    /* a rebuild finds the last build's opener in the list: placed again here, not twice */
+    for(let i = base.length - 1; i >= 0; i--) if((base[i].why || '').startsWith(BANK_WHY)) base.splice(i, 1);
+    if(o.coinsBanked && lvl(S, BANK_OPENER_SKILL) < BANK_OPENER_LEVEL){
+      const raw = `SKILL:${BANK_OPENER_SKILL}:${BANK_OPENER_LEVEL}`, pk = parseRaw(raw), m0 = taskMinutes(S, pk, o);
+      out.push({raw, why:`${BANK_WHY} a skill task that needs no items, coins or food opens the bank, so the bot knows the ${coins} coins a new account has banked (an ACQUIRE first stops it: no coins on it)`});
+      applyTask(S, pk);
+      placed(pk, m0);
+    }
+    toFront(OPENER_COIN_QUEST, `${COIN_WHY}: ${COIN_REWARDS.X_MARKS_THE_SPOT} coin reward; a new account has ${o.coinsBanked ? coins : 'no'} coins, and Pandemonium costs ${PANDEMONIUM_COINS} (X Marks the Spot needs no food, and its spade costs ${SHOP_PRICE.Spade})`);
   }
   for(let t of base){
     pos = base.indexOf(t);
@@ -1909,7 +1931,8 @@ function bankAfterSailing(list, start, o){
     let j = i - 1;
     while(j >= 0 && lead(cur[j])) j--;
     const T = j >= 0 ? cur[j] : null, pt = T && parseRaw(T.raw);
-    if(T && pt.kind !== 'STARTER' && !isSail(T) && ok(cur.slice(0, j).concat(cur.slice(j + 1, i + 1), [T], cur.slice(i + 1)))) continue;
+    /* never the quest that paid for the coin tasks or the task that opened the bank (X Marks the Spot, Agility 5) */
+    if(T && pt.kind !== 'STARTER' && !isSail(T) && !isCoinWhy(T.why) && !(T.why || '').startsWith(BANK_WHY) && ok(cur.slice(0, j).concat(cur.slice(j + 1, i + 1), [T], cur.slice(i + 1)))) continue;
     /* nothing ahead of it to swap with (the list opens with the coin tasks): a later quest that needs no
        items, coins or food (the Natural History Quiz) moves in right after the Sailing */
     for(let k = i + 2; k < Math.min(cur.length, i + 30); k++){
