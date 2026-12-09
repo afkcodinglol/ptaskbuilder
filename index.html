@@ -710,7 +710,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-09 09:19">v1.126</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-09 09:23">v1.127</span></h1></div></div>
   <div class="top-stats" id="topStats"></div>
 </header>
 
@@ -4469,28 +4469,28 @@ function valuablesShards(S, target){
   return n;
 }
 /* Food for combat quests: swordfish and lobsters, bought cooked from Alfonse the Waiter at the Shrimp and
-   Parrot in Brimhaven (OSRS Wiki: swordfish 104 coins, 2 in stock; lobsters 91 coins, 3 in stock). Swordfish
-   alone meant hopping a world for every 2, so both are bought in the shop's own ratio, 2 swordfish to 3
-   lobsters: 5 food a world, about 97 coins each with the price rising as the stock goes down. One gather
-   buys at most 27 (11 swordfish and 16 lobsters, about 2,600 coins, the user, 2026-12-09: a bigger buy
+   Parrot in Brimhaven (swordfish 104 coins, lobsters 91; 3 of each a world in game, the user, 2026-12-09,
+   though the OSRS Wiki lists 2 swordfish). Both are bought, swordfish in whole worlds of 3 and lobsters for
+   the rest: about 97 coins each with the price rising as the stock goes down. One gather buys at most 27
+   (12 swordfish and 15 lobsters, about 2,600 coins, the user, 2026-12-09: a bigger buy
    wasn't affordable when Sailing paid less than planned); the bot buys again when it runs out, and each
    quest that fights eats about 5. The coins come from coin quests, then Sailing port (cargo) tasks, then stealing
    valuables if the plan needs a lot (earnCoins). */
 const FOOD_PER_FIGHT = 5, FOOD_BATCH = 27, FOOD_PRICE = 97;   /* FOOD_BATCH: the most one gather buys */
-const FOOD_SHOP = [['Swordfish', 2], ['Lobster', 3]];   /* [item, stock a world] */
+const FOOD_SHOP = [['Swordfish', 3], ['Lobster', 3]];   /* [item, stock a world] */
 const FOOD_IDS = new Set(FOOD_SHOP.map(([n]) => n.toLowerCase()));
 const FOOD_TEXT = 'swordfish and lobsters';
 const FOOD_ALL_TEXT = {all:'all the food the rest of the list eats, its fights and combat training, in one trip: about 10% spare',
   ahead:`food for the fights and combat training ahead, at most ${FOOD_BATCH} a trip: the bot buys again when it runs out`};
 /* banked food (swordfish and lobsters together) */
 const foodHave = items => FOOD_SHOP.reduce((a, [n]) => a + ((items || {})[n.toLowerCase()] || 0), 0);
-/* one gather for n food, split like the shop's stock (2 swordfish to 3 lobsters), each part's min just
-   above what is banked so it fires now */
+/* one gather for n food, split like the shop's stock: swordfish rounded down to whole worlds of 3, lobsters
+   the rest (27: 12 and 15), each part's min just above what is banked so it fires now */
 function foodRaw(items, n){
   const per = FOOD_SHOP.reduce((a, [, k]) => a + k, 0);
   let left = n;
   const parts = FOOD_SHOP.map(([nm, k], i) => {
-    const q = i === FOOD_SHOP.length - 1 ? left : Math.round(n * k / per);
+    const q = i === FOOD_SHOP.length - 1 ? left : Math.floor(n / per) * k;
     left -= q;
     const h = Math.floor((items || {})[nm.toLowerCase()] || 0);
     return q > 0 ? `${nm},${h + 1}-${h + q}` : null;
@@ -4935,7 +4935,7 @@ function acquireMinutes(S, raw){
     else if(FLETCH_BOW_IDS.has(id)) t += (max - have) / 250 * 60;
     else if(FOOD_IDS.has(id)) food[id] = max - have;
   });
-  /* food: the trip to Brimhaven, then a world hop (about 30 seconds) for each 2 swordfish and 3 lobsters */
+  /* food: the trip to Brimhaven, then a world hop (about 30 seconds) for each 3 swordfish and 3 lobsters */
   const hops = Math.max(0, ...FOOD_SHOP.map(([nm, k]) => (food[nm.toLowerCase()] || 0) / k));
   if(Object.keys(food).length) t += 5 + hops / 2;
   return t;
@@ -5431,7 +5431,7 @@ function addAcquires(list, start, o){
       const [n, all] = foodBuy(FOOD_BATCH), food = n * FOOD_PRICE;
       if(food > coins) earnCoins(food, `${FOOD_TEXT} for ${p.entry.name} (${n}, about ${food.toLocaleString()} coins)`);
       pushGather(foodRaw(S.items, n),
-        `${ACQUIRE_WHY}${p.entry.name}: food, ${n} ${FOOD_TEXT} bought cooked at the Shrimp and Parrot (Brimhaven, 2 swordfish and 3 lobsters a world, about ${food.toLocaleString()} coins; ${all ? FOOD_ALL_TEXT[all] : `about ${FOOD_PER_FIGHT} eaten a fight`})`);
+        `${ACQUIRE_WHY}${p.entry.name}: food, ${n} ${FOOD_TEXT} bought cooked at the Shrimp and Parrot (Brimhaven, 3 swordfish and 3 lobsters a world, about ${food.toLocaleString()} coins; ${all ? FOOD_ALL_TEXT[all] : `about ${FOOD_PER_FIGHT} eaten a fight`})`);
       coins -= food;
       foodFirst();
     }

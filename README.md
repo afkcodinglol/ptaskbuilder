@@ -236,15 +236,15 @@ Buttons sink slightly when pressed. The page makes no sounds.
   Sailing port tasks then pay for the first purchases (general store tools now have prices), with a quest
   in between (the inventory clean-up after Sailing). Coins are tracked through the list (quest costs, approximate shop prices, steel tools,
   coin rewards, and food: swordfish and lobsters from Alfonse the Waiter at the Shrimp and Parrot in Brimhaven,
-  bought in the shop's own ratio (2 swordfish at 104 coins and 3 lobsters at 91 a world, so 5 food a world hop
-  instead of 2 with swordfish alone; about 97 coins each), with an `ACQUIRE:Swordfish,1-11&Lobster,1-16` gather right before the first fight the
+  bought in the shop's own ratio (3 swordfish at 104 coins and 3 lobsters at 91 a world, swordfish in whole
+  worlds of 3 and lobsters for the rest; about 97 coins each), with an `ACQUIRE:Swordfish,1-12&Lobster,1-15` gather right before the first fight the
   bank's food won't cover (Ernest the Chicken and Client of Kourend, which the bot won't start without food). The
   coins come from Pandemonium and Sailing port tasks only (no coin quests: Sheep Herder got bot accounts banned and
   Ernest the Chicken needs food itself), so a new ironman list opens Agility 5, the spade, X Marks the Spot, Pandemonium, Sailing, a quest,
   then the food, about 5 eaten per quest that fights. Combat training at crabs (`SKILL:ATTACK`, `STRENGTH`,
   `DEFENCE`, `RANGED`) eats food too, about 70 an hour (about 6,800 coins an hour). A list has one food
   gather (a list with a food ACQUIRE before every crab chunk, swordfish, Strength, swordfish, Strength...,
-  crashed the client: lots of ACQUIRE tasks do). It buys at most 27 food (11 swordfish and 16 lobsters, about
+  crashed the client: lots of ACQUIRE tasks do). It buys at most 27 food (12 swordfish and 15 lobsters, about
   2,600 coins), fewer if the list ahead eats less, so it is always affordable, keeping back what the next 40
   tasks spend besides food. The bot
   refills an ACQUIRE whenever its item drops below the min, so when that food runs out the same gather buys
