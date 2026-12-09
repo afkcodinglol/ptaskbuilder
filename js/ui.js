@@ -1008,7 +1008,10 @@ function libItems(){
     return [{header:'Milestones'}].concat(Object.values(DB).filter(e => e.type === 'MILESTONE').map(e => ({id:e.key, name:e.name, entry:e})),
       [{header:'For pures'}], pure.map(preset), [{header:'Unlocks'}], unlocks.map(preset));
   }
-  if(tab === 'profiles') return PRESETS.map((p, i) => i).filter(i => PRESETS[i].profile).map(preset);
+  /* profiles: whole task lists for one kind of account. Goldfarm profiles are profile:true; pure and main
+     profiles are profile:'pure' and profile:'main' (none yet) */
+  const kind = {profiles:true, pureprofiles:'pure', mainprofiles:'main'}[tab];
+  if(kind) return PRESETS.map((p, i) => i).filter(i => PRESETS[i].profile === kind).map(preset);
   if(tab === 'repeating'){
     const acts = Object.values(DB).filter(e => e.type === 'ACTIVITY'), item = e => ({id:e.key, name:e.name, entry:e});
     return [{header:'Runs and Kingdom'}].concat(acts.filter(e => e.group === 'Repeating').map(item),
@@ -1176,7 +1179,8 @@ function renderLibrary(){
       ${status ? `<span class="status ${status.cls}" title="${esc(status.title || '')}">${status.text}</span>` : ''}
     </div>`;
   }
-  $('#libList').innerHTML = html || '<div class="lib-empty">Nothing matches that search.</div>';
+  const kinds = {pureprofiles:'pure', mainprofiles:'main'};
+  $('#libList').innerHTML = html || `<div class="lib-empty">${kinds[settings.libTab] && !q ? `No ${kinds[settings.libTab]} profiles yet.` : 'Nothing matches that search.'}</div>`;
 }
 function allQuestKeys(){ return Object.values(DB).filter(e => e.type === 'QUEST' && (settings.partner || !e.partner) && !(e.noIron && settings.mode === 'iron')).map(e => e.key); }
 

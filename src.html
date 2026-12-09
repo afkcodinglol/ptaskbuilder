@@ -90,8 +90,12 @@ input,select,textarea{font-family:inherit;color:var(--text)}
 .tabs{display:flex;gap:2px;background:#0d0e11;border:1px solid var(--border);border-radius:7px;padding:2px}
 .tabs button{flex:1;background:none;border:none;color:var(--muted);padding:5px 4px;border-radius:5px;cursor:pointer;font-size:.74rem;font-weight:600}
 .tabs button.active{background:var(--card-hover);color:var(--gold);box-shadow:inset 0 0 0 1px var(--border)}
-/* six library tabs don't fit one row of the 320px column: two rows of three */
-#libTabs{display:grid;grid-template-columns:repeat(3,1fr)}
+/* eight library tabs in the 320px column: three rows (three, two wide, the three kinds of profile), each with
+   its sprite; a profile tab's name may wrap to two lines */
+#libTabs{display:grid;grid-template-columns:repeat(6,1fr)}
+#libTabs button{grid-column:span 2;display:flex;align-items:center;justify-content:center;gap:4px;line-height:1.15}
+#libTabs button.wide{grid-column:span 3}
+#libTabs button img{width:16px;height:16px;object-fit:contain;flex:none;image-rendering:pixelated}
 .scroll{overflow-y:auto;flex:1;min-height:0}
 
 /* Library */
@@ -743,8 +747,9 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
     <div class="panel-head">
       <div class="panel-title"><span>Library</span></div>
       <div class="tabs" id="libTabs">
-        <button data-tab="quests">Quests</button><button data-tab="skills">Skills</button><button data-tab="diaries">Diaries</button>
-        <button data-tab="milestones">Milestones</button><button data-tab="repeating">Repeating</button><button data-tab="profiles">Profiles</button>
+        <button data-tab="quests"><img src="https://oldschool.runescape.wiki/images/Quest_list_icon.png" alt="" loading="lazy">Quests</button><button data-tab="skills"><img src="https://oldschool.runescape.wiki/images/Stats_icon.png" alt="" loading="lazy">Skills</button><button data-tab="diaries"><img src="https://oldschool.runescape.wiki/images/Achievement_Diaries_icon.png" alt="" loading="lazy">Diaries</button>
+        <button data-tab="milestones" class=wide><img src="https://oldschool.runescape.wiki/images/Dragon_defender.png" alt="" loading="lazy">Milestones</button><button data-tab="repeating" class=wide><img src="https://oldschool.runescape.wiki/images/Grimy_ranarr_weed.png" alt="" loading="lazy">Repeating</button>
+        <button data-tab="profiles"><img src="https://oldschool.runescape.wiki/images/Coin_pouch_(Wealthy_citizen).png" alt="" loading="lazy">Goldfarm Profiles</button><button data-tab="pureprofiles"><img src="https://oldschool.runescape.wiki/images/Dragon_scimitar.png" alt="" loading="lazy">Pure Profiles</button><button data-tab="mainprofiles"><img src="https://oldschool.runescape.wiki/images/Helm_of_Neitiznot.png" alt="" loading="lazy">Main Profiles</button>
       </div>
       <div class="search"><input id="libSearch" placeholder="Search the library"></div>
       <div class="lib-sort" id="libSortWrap"><span class="tb-label">Order</span>

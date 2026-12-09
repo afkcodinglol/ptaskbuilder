@@ -420,8 +420,12 @@ Buttons sink slightly when pressed. The page makes no sounds.
   Rock... (partial) and the boss kills are left to you, and a hardcore ironman never gets Mage Arena I), Milestones (dragon defender, Piety, Rogues' outfit and the like, then unlocks such as Barrows
   gloves, Mithril gloves, Ancient Magicks and Prifddinas) and Repeating (farming and birdhouse runs, Kingdom
   of Miscellania, minigames, and other repeatable tasks; one already in your task list shows Added, with how
-  many times when it is in more than once), and Profiles: whole task lists for one kind of account (the
-  tabs sit in two rows of three). **Runecraft Alt**: Temple of the Eye, then Runecraft to 75 at Guardians of
+  many times when it is in more than once), and three profile tabs, whole task lists for one kind of account:
+  Goldfarm Profiles (below), Pure Profiles and Main Profiles (none yet: a preset joins one with `profile:'pure'`
+  or `profile:'main'`). The tabs sit in three rows (Quests, Skills, Diaries; Milestones, Repeating; the three
+  profile tabs), each with an OSRS Wiki sprite: the quest list icon, the stats icon, the Achievement Diaries
+  icon, a dragon defender, a grimy ranarr weed, a coin pouch, a dragon scimitar and a helm of Neitiznot.
+  **Runecraft Alt**: Temple of the Eye, then Runecraft to 75 at Guardians of
   the Rift (forced, also on ironmen, who otherwise train at the Arceuus Library) and 56 Crafting, which the
   colossal pouch needs (stitched from the four other pouches with the abyssal needle). The backend only trains
   there: spend the points on the Raiments of the Eye, the needle and the pouches yourself. **Abyss
