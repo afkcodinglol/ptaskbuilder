@@ -214,9 +214,11 @@ Buttons sink slightly when pressed. The page makes no sounds.
   stays valid and about as quick), on every rebuild, Shuffle and Optimize included.
 - **Ironman coins**: every ironman list starts from 0 coins, also when the Stats were entered or looked up
   (the hiscores have levels, not the bank: those used to count as a million coins, so the first swordfish
-  were bought with coins the account didn't have). A list never opens by buying something, and the first
-  coins come from nothing that needs food or bought items (Thieving does: pickpocketing hurts). Pandemonium
-  comes first: its hammer and saw are picked up from crates at the Port Sarim shipyard during the quest
+  were bought with coins the account didn't have). A list never opens by buying something. Pandemonium,
+  the first coin source, costs 30 coins, so an ironman list opens by pickpocketing men to 5 Thieving
+  (`SKILL:THIEVING:5`, the backend's Thieving 1-5 method: 3 coins a success, about 145 coins in about 8 minutes);
+  an account already at 5 Thieving or more can't (above 5 the backend steals cakes, which pay nothing), and the
+  first task short of coins says by how much. In Pandemonium its hammer and saw are picked up from crates at the Port Sarim shipyard during the quest
   (OSRS Wiki), so they're no longer bought for it, and later quests that need a hammer or saw use those.
   Sailing port tasks then pay for the first purchases (general store tools now have prices), with a quest
   in between (the inventory clean-up after Sailing). Coins are tracked through the list (quest costs, approximate shop prices, steel tools,
@@ -225,7 +227,7 @@ Buttons sink slightly when pressed. The page makes no sounds.
   instead of 2 with swordfish alone; about 97 coins each), with an `ACQUIRE:Swordfish,1-52&Lobster,1-78` gather right before the first fight the
   bank's food won't cover (Ernest the Chicken and Client of Kourend, which the bot won't start without food). The
   coins come from Pandemonium and Sailing port tasks only (no coin quests: Sheep Herder got bot accounts banned and
-  Ernest the Chicken needs food itself), so an ironman list opens Pandemonium, Sailing to about 18, a quest, X Marks the Spot,
+  Ernest the Chicken needs food itself), so an ironman list opens Thieving 5, the spade, Pandemonium, Sailing, a quest, X Marks the Spot,
   then the food, about 5 eaten per quest that fights. Combat training at crabs (`SKILL:ATTACK`, `STRENGTH`,
   `DEFENCE`, `RANGED`) eats food too, about 70 an hour (about 6,800 coins an hour). A list has one food
   gather (a list with a food ACQUIRE before every crab chunk, swordfish, Strength, swordfish, Strength...,
@@ -423,7 +425,7 @@ Buttons sink slightly when pressed. The page makes no sounds.
   many times when it is in more than once), and three profile tabs, whole task lists for one kind of account:
   Goldfarm Profiles (below), Pure Profiles and Main Profiles (none yet: a preset joins one with `profile:'pure'`
   or `profile:'main'`). The tabs sit in three rows (Quests, Skills, Diaries; Milestones, Repeating; the three
-  profile tabs), each with an OSRS Wiki sprite: the quest list icon, the stats icon, the Achievement Diaries
+  profile tabs), each with an OSRS Wiki sprite: the quest tab icon, the stats icon, the Achievement Diaries
   icon, a dragon defender, a grimy ranarr weed, a coin pouch, a dragon scimitar and a helm of Neitiznot.
   **Runecraft Alt**: Temple of the Eye, then Runecraft to 75 at Guardians of
   the Rift (forced, also on ironmen, who otherwise train at the Arceuus Library) and 56 Crafting, which the

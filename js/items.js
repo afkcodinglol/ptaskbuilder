@@ -145,6 +145,7 @@ MONKEY_MADNESS_II|Lemon:1;Grapes:1;Pestle and mortar:1;Logs:1;Hammer:1;Chisel:1;
 TAI_BWO_WANNAI_TRIO|Knife:1;Sliced banana:1;Small fishing net:1;Pestle and mortar:1;Logs:2;Iron spear:1;Agility potion(4):1;Jogre bones:1;Seaweed:1;Karamjan rum:1
 BARBARIAN_TRAINING|Seed:1;Spade:1;Sapling:1;Axe:1;Bow:1;Oak logs:1;Tinderbox:1;Feather:1;Knife:1;Hammer:1;Metal bar:2;Logs:2;Attack potion:1;Roe:1
 THE_FREMENNIK_ISLES|Raw tuna:1;Tin ore:1;Rope:9;Knife:1;Split log:8;Neitiznot shield:1;Yak-hide armour (top):1;Yak-hide armour (legs):1;Silly jester costume:1
+PANDEMONIUM|Coins:30
 PRYING_TIMES|Hammer:1;Steel bar:1;Redberry pie:1;Captain's log:1
 CURRENT_AFFAIRS|Charcoal:1;Coins:50
 MA1|Knife:1
@@ -236,6 +237,8 @@ const SHOP_PRICE = {'Air rune':5, 'Water rune':5, 'Earth rune':5, 'Fire rune':5,
    method: 45 Thieving XP and 55 coins per valuable (OSRS Wiki), so about 1.2 coins per XP. The backend
    uses it for plain SKILL:THIEVING tasks on ironmen from 50. */
 const GP_PER_THIEVING_XP = 1.2;
+/* pickpocketing men (the backend's Thieving 1-5 method): 3 coins and 8 XP a success */
+const PICKPOCKET_TO = 5, GP_PER_PICKPOCKET_XP = 3 / 8, PANDEMONIUM_COINS = 30;
 /* Sailing coins: the backend's cargo tasks (Sailing 17-34) pay a port coin bag on 4 tasks in 5, sized by the
    task's XP (tiny 800-1,200 coins under 400 XP up to medium 2,400-3,600 for 1,000-2,499 XP; OSRS Wiki). The
    wiki's bag sizes come to about 1.6 coins per Sailing XP, but a bot account ended an Ardougne Easy list
@@ -1529,6 +1532,20 @@ function addAcquires(list, start, o){
     out.push(qi ? {raw, why, qi} : {raw, why});
     applyTask(S, parseRaw(raw));
   };
+  /* An account with no coins can't start Pandemonium (30 coins, the user 2026-12-09), the first coin source:
+     an ironman list opens by pickpocketing men to 5 Thieving (the backend's Thieving 1-5 method, 3 coins and
+     8 XP a success: about 145 coins in about 8 minutes). Above 5 the backend steals cakes, which pay nothing,
+     so an account already at 5 Thieving gets none. */
+  if(!S.done.has('QUEST:PANDEMONIUM') && DB['QUEST:PANDEMONIUM'] && coins < PANDEMONIUM_COINS && lvl(S, 'THIEVING') < PICKPOCKET_TO
+     && !S.done.has('IRON_STARTER_PART1') && !(o.defPure && pureBlocked('QUEST:PANDEMONIUM', S))){
+    const raw = `SKILL:THIEVING:${PICKPOCKET_TO}`, pk = parseRaw(raw);
+    const got = Math.round((xpFor(PICKPOCKET_TO) - S.xp.THIEVING) * GP_PER_PICKPOCKET_XP);
+    out.push({raw, why:`${GP_WHY}pickpocketing men to ${PICKPOCKET_TO} Thieving (about ${got} coins): the account starts with none, and Pandemonium costs ${PANDEMONIUM_COINS}`});
+    const m0 = taskMinutes(S, pk, o);
+    applyTask(S, pk);
+    placed(pk, m0);
+    coins += got;
+  }
   for(let t of base){
     pos = base.indexOf(t);
     const p = parseRaw(t.raw);
