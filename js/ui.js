@@ -1964,6 +1964,16 @@ function buildOptimized(){
   if(iron){ list = fill(addAcquires(list, start, o)); list = addAcquires(list, start, o); }
   return list;
 }
+/* Turning Autofill on fills in a list built with it off: the skill levels its tasks are missing are planned
+   just above them, as Optimize does (the user, 2026-12-10). Undo puts the list back. */
+function fillOnAutofill(){
+  const next = buildOptimized(), n = next.length - tasks.length;
+  if(next.length === tasks.length && next.every((t, i) => t.raw === tasks[i].raw)){ toast('Autofill on: your list isn\'t missing any skill levels'); return; }
+  pushUndo();
+  tasks = next;
+  renderAll();
+  toast(`Autofill on: ${n > 0 ? `${n} task${n === 1 ? '' : 's'} of training added` : 'gathers made again'} for the levels your list was missing. Undo (Ctrl+Z) puts the old list back.`);
+}
 /* Optimize's yardstick: the list's estimated time, quests and training together (a quest that gives more XP
    than training gets in its time makes a list quicker); the same time either way goes to less training XP */
 const quicker = (x, y) => x.total < y.total - 1 || (Math.abs(x.total - y.total) <= 1 && trainingXp(null, x) < trainingXp(null, y));
@@ -2410,7 +2420,9 @@ function bind(){
   $('#libList').addEventListener('mouseleave', hideTip);
 
   /* Toolbar */
-  $('#autofillToggle').addEventListener('change', e => { settings.autofill = e.target.checked; renderAll(); toast(settings.autofill ? 'Autofill on: goals load full optimized task lists' : 'Autofill off: clicks add single tasks, requirements are up to you (cards show what each task gives)'); });
+  $('#autofillToggle').addEventListener('change', e => { settings.autofill = e.target.checked; renderAll();
+    if(settings.autofill && tasks.length){ withPlanning('Adding missing training', fillOnAutofill); return; }
+    toast(settings.autofill ? 'Autofill on: goals load full optimized task lists' : 'Autofill off: clicks add single tasks, requirements are up to you (cards show what each task gives)'); });
   $('#modeSeg').addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if(!b) return;
     const key = b.dataset.mode;
     /* the undo step is taken before the ironman settings change with the account type */
