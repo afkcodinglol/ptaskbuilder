@@ -233,7 +233,9 @@ const SHOP_PRICE = {'Air rune':5, 'Water rune':5, 'Earth rune':5, 'Fire rune':5,
   'Raw shark':170, 'Pink skirt':2, 'Fake beard':1, 'Kharidian headpiece':1, 'Bolt of cloth':650, 'Bronze axe':16, 'Steel longsword':500,
   'Steel mace':225, 'Steel warhammer':640, 'Steel dagger':125, 'Black dagger':240, 'Mithril 2h sword':2600, 'Black full helm':1372,
   'Black platebody':3840, 'Black platelegs':1920, 'Steel platebody':2000, 'Steel platelegs':1000, 'Cooked meat':4, 'Cup of tea':10,
-  'Spice':230, 'Iron spear':91, 'Mithril axe':520, 'Steel full helm':715, 'Oak plank':250, 'Teak plank':500, 'Mahogany plank':1500,
+  'Spice':230, 'Iron spear':91, 'Mithril axe':520, 'Steel full helm':715,
+  /* hardcore armour (OSRS Wiki: Barbarian Village Helmet Shop, Horvik and Fortis Blacksmith, Louie) */
+  'Mithril full helm':1430, 'Mithril platebody':5200, 'Mithril platelegs':2600, 'Oak plank':250, 'Teak plank':500, 'Mahogany plank':1500,
   'Oak longbow':160, 'Willow longbow':320};
 /* Stealing valuables (Civitas illa Fortis, 50 Thieving, Children of the Sun) is the ironman coin
    method: 45 Thieving XP and 55 coins per valuable (OSRS Wiki), about 1.2 coins per XP on paper, but a bot
@@ -284,8 +286,9 @@ function valuablesShards(S, target){
    valuables if the plan needs a lot (earnCoins). */
 const FOOD_PER_FIGHT = 5, FOOD_BATCH = 27, FOOD_PRICE = 97;   /* FOOD_BATCH: the most one gather buys */
 const FOOD_SHOP = [['Swordfish', 3], ['Lobster', 3]];   /* [item, stock a world] */
-/* hardcore ironman armour, worn from the first fight on (hcGear) */
-const HC_DEFENCE = 5, HC_ARMOUR = ['Steel full helm', 'Steel platebody', 'Steel platelegs'];
+/* hardcore ironman armour (hcGear): mithril, worn once the early quests reach these levels */
+const HC_WHY = 'Hardcore safety: ';   /* the Defence task it adds: made again on every plan */
+const HC_DEFENCE = 20, HC_ARMOUR = ['Mithril full helm', 'Mithril platebody', 'Mithril platelegs'], HC_READY = {ATTACK:40, STRENGTH:30};
 const FOOD_IDS = new Set(FOOD_SHOP.map(([n]) => n.toLowerCase()));
 const FOOD_TEXT = 'swordfish and lobsters';
 const FOOD_ALL_TEXT = {all:'all the food the rest of the list eats, its fights and combat training, in one trip: about 10% spare',
@@ -468,6 +471,7 @@ const ACQUIRE_ITEMS = (() => {
   add('Pink skirt|Fake beard|Kharidian headpiece|Bolt of cloth');
   add('Bronze axe|Steel longsword|Steel mace|Steel warhammer|Steel dagger|Black dagger|Mithril 2h sword');
   add('Black full helm|Black platebody|Black platelegs|Steel platebody|Steel platelegs');
+  add('Mithril full helm|Mithril platebody|Mithril platelegs');   /* hardcore ironman armour */
   add('Cooked meat', '', 'PLAGUE_CITY');   /* West Ardougne general store */
   add('Cup of tea|Spice|Iron spear|Mithril axe|Steel full helm', '', 'CHILDREN_OF_THE_SUN');   /* Varlamore shops */
   add('Potato seed|Onion seed|Cabbage seed|Marigold seed');
@@ -1080,7 +1084,7 @@ function addAcquires(list, start, o){
     return [{raw:t.glass.raw, why:t.glass.why}];
   });
   const base = list.filter(t => !((t.raw.toUpperCase().startsWith('ACQUIRE:') || t.raw.toUpperCase().startsWith('MINIGAME:WINTERTODT:')) && (t.why || '').startsWith(ACQUIRE_WHY))
-    && !(t.why || '').startsWith(GP_WHY) && !(t.why || '').startsWith(UNSTRUNG_WHY));
+    && !(t.why || '').startsWith(GP_WHY) && !(t.why || '').startsWith(UNSTRUNG_WHY) && !(t.why || '').startsWith(HC_WHY));
   if(o.mode !== 'iron') return base;
   base.splice(0, base.length, ...foundryBeforeGear(base, start, o));
   const S = cloneState(start);
@@ -1240,27 +1244,28 @@ function addAcquires(list, start, o){
     if(!foodTask.what.includes(what)) foodTask.what.push(what);
   };
   /* Hardcore ironman safety (the user, 2026-12-10, after a hardcore ironman died in Twilight's Promise with
-     1 Defence): 5 Defence and steel armour (full helm, platebody, platelegs, about 3,700 coins) before the
-     first quest that fights; the helm comes from the Varlamore shops, so it waits for Children of the Sun
-     and is gathered before the next fight after it. Not on a pure (no Defence). */
-  let hcBusy = false;
-  const hcGear = name => {
-    if(hcBusy || o.mode !== 'iron' || !o.hardcore || o.defPure) return;
-    hcBusy = true;
+     1 Defence): once the early quests reach 40 Attack and 30 Strength, Defence to 20 and a mithril full
+     helm, platebody and platelegs (about 9,200 coins; the bot wears the best gear it has). 5 Defence and
+     steel first was a waste of coins (the user). Not on a pure (no Defence). */
+  let hcBusy = false, hcDone = false;
+  const hcGear = () => {
+    if(hcDone || hcBusy || o.mode !== 'iron' || !o.hardcore || o.defPure) return;
+    if(Object.entries(HC_READY).some(([k, v]) => lvl(S, k) < v)) return;
+    hcBusy = true; hcDone = true;
     try {
-      /* the coins for every piece first, so Defence (or the quest) sits between the Sailing and the gathers */
+      /* the coins for every piece first, so the Defence task sits between any Sailing and the gathers */
       const need = HC_ARMOUR.filter(it => !gotTool.has(it) && !(stock(it) > 0) && canAcquire(it, S));
       const cost = need.reduce((a, it) => a + (SHOP_PRICE[it] || 0), 0);
-      if(cost > coins) earnCoins(cost, `steel armour for hardcore safety (${cost.toLocaleString()} coins)`);
+      if(cost > coins) earnCoins(cost, `mithril armour for hardcore safety (${cost.toLocaleString()} coins)`);
       if(lvl(S, 'DEFENCE') < HC_DEFENCE){
         const raw = `SKILL:DEFENCE:${HC_DEFENCE}`, pd = parseRaw(raw), m = taskMinutes(S, pd, o);
         paySupplies(pd);
-        out.push({raw, why:`Hardcore safety: ${HC_DEFENCE} Defence to wear steel armour before ${name}`});
+        out.push({raw, why:`${HC_WHY}${HC_DEFENCE} Defence to wear mithril armour (40 Attack and 30 Strength reached)`});
         applyTask(S, pd); placed(pd, m);
       }
       for(const it of need){
         const price = SHOP_PRICE[it] || 0;
-        pushGather(`ACQUIRE:${acquireName(it)},1-1`, `${ACQUIRE_WHY}hardcore safety: ${it.toLowerCase()} (${price.toLocaleString()} coins) to wear from ${name} on`, {name:it, tool:true});
+        pushGather(`ACQUIRE:${acquireName(it)},1-1`, `${ACQUIRE_WHY}hardcore safety: ${it.toLowerCase()} (${price.toLocaleString()} coins), worn by the bot from here on`, {name:it, tool:true});
         gotTool.add(it);
         coins -= price;
       }
@@ -1269,7 +1274,7 @@ function addAcquires(list, start, o){
   const doQuest = (t, p) => {
     if(busy.has(p.key) || S.done.has(p.key)) return;
     busy.add(p.key);
-    if(fightsIn(p.entry)) hcGear(p.entry.name);
+    hcGear();
     const cost = (QUEST_ITEMS[p.entry.id] || []).filter(it => it.name === 'Coins').reduce((a, it) => a + it.qty, 0)
       + (QUEST_ITEMS[p.entry.id] || []).filter(it => SHOP_PRICE[it.name] && !canAcquire(it.name, S)).reduce((a, it) => a + SHOP_PRICE[it.name] * it.qty, 0);
     /* food: a batch of 27 swordfish and lobsters bought before a fight the bank's food won't cover (coins
@@ -1642,6 +1647,7 @@ function addAcquires(list, start, o){
     pos = base.indexOf(t);
     const p = parseRaw(t.raw);
     if(needGp && !unlocked && pos >= floorAt && p.kind !== 'STARTER' && !t.hc) unlockValuables();
+    hcGear();   /* hardcore: Defence 20 and mithril as soon as 40 Attack and 30 Strength are reached */
     /* a coin quest pulled earlier: skip its later copy */
     if((p.kind === 'QUEST' || p.kind === 'MILESTONE') && coinKeys.has(p.key) && S.done.has(p.key)) continue;
     if(p.kind === 'STARTER' && !S.done.has('IRON_STARTER_PART1')) coins += 50000;

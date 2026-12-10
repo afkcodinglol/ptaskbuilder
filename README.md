@@ -295,11 +295,11 @@ Buttons sink slightly when pressed. The page makes no sounds.
 - **Hardcore ironman and Hardcore Worlds**: deep Wilderness quests (Mage Arena I and II, level 53-56
   Wilderness with player-killers) are never planned. HC Worlds is a main account with one life: planned like
   Main (it trades, so no ironman opener or item gathering) with the hardcore rules here.
-- **Hardcore ironman armour**: before the first quest that fights, a hardcore ironman trains 5 Defence and
-  gathers a steel platebody and platelegs (coins first, so a Defence task sits between the Sailing and the
-  gathers); the steel full helm comes from the Varlamore shops, so it's gathered before the first fight after
-  Children of the Sun (about 3,700 coins in all). A hardcore ironman with 1 Defence died in Twilight's Promise.
-  Not on a pure.
+- **Hardcore ironman armour**: once the early quests reach 40 Attack and 30 Strength, a hardcore ironman
+  trains Defence to 20 and gathers a mithril full helm, platebody and platelegs (about 9,200 coins: Barbarian
+  Village Helmet Shop 1,430, Horvik 5,200, Louie 2,600; coins first, so the Defence task sits between any Sailing
+  and the gathers). The bot wears the best gear it has. A hardcore ironman with 1 Defence died in Twilight's
+  Promise. Not on a pure.
 - **Recommended stats**: hardcore ironmen and HC Worlds accounts always train quests' recommended levels (65 Fishing for Tai Bwo
   Wannai Trio, 70 Ranged for Monkey Madness II), so the bot goes into the fights prepared. Other accounts
   show them as warnings. Some quests have a level only hardcores need: Haunted Mine waits for 62 Magic (the
