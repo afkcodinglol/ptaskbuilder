@@ -2123,5 +2123,5 @@ function finishPlan(list, start, o, acquire){
       list = addAcquires(keep, start, o);
     }
   }
-  return assignOpenLamps(fixFarmWaits(list, start, o), start, o);
+  return assignOpenLamps(tidyTraining(fixFarmWaits(list, start, o), start, o), start, o);
 }

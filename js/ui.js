@@ -2005,7 +2005,7 @@ function buildOptimized(){
     list = addAcquires(fill(addAcquires(list, start, o)), start, o);
     if(!simulate(list, start, o).rows.some(x => lvlIssues(x).length)) break;
   }
-  return dedupeList(list);
+  return tidyTraining(dedupeList(list), start, o);
 }
 /* Turning Autofill on fills in a list built with it off: the skill levels its tasks are missing are planned
    just above them, as Optimize does (the user, 2026-12-10). Undo puts the list back. */

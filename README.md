@@ -133,7 +133,11 @@ Buttons sink slightly when pressed. The page makes no sounds.
 - **Training in chunks**: skill training is split at tool, gear and method milestones and sized to the Max task
   time. Max task is a preference, not a hard limit: a chunk ends at the level closest to it (at most a fifth
   over) instead of leaving a short piece, and same-skill chunks left back to back become one (also at most a
-  fifth over). A single level that takes longer than Max task (high Thieving, Wintertodt) stays one task. Max task holds for a run
+  fifth over). That join runs once more at the very end of every plan, Autofill fill and Optimize, after the
+  ironman gathers are made (an ironman's Cooking from 35 only becomes Mess hall tasks then: Cooking 57 to 70
+  came out one level a task). A training task of under 5 minutes is left out at the end when a later task
+  of its skill covers it and nothing becomes unmet (one a quest needs right there stays, like Cooking 41 for
+  RFD: Skrach Uglogwee). A single level that takes longer than Max task (high Thieving, Wintertodt) stays one task. Max task holds for a run
   of one skill too: training tasks of the same skill back to back (coin Thieving included) count as one
   stretch, and where it would pass the Max task the nearest later task that can safely go there (another
   skill's training first, then quests) moves in between, as long as nothing becomes unmet and the list

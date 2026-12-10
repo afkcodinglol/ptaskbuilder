@@ -2345,6 +2345,26 @@ function mergeRepeats(list, start, o){
   return simulate(out, start, o).issues > s.issues ? list : out;
 }
 
+/* The last tidy of a finished list. A training task of under 5 minutes (quest XP took the level nearly there:
+   Cooking 41 for a minute) is left out when nothing more becomes unmet without it and a later task of its skill
+   still trains past it; one right after its gather stays (the gather is for it). Then training of one skill
+   and method left back to back becomes one task (mergeRepeats): an ironman's Cooking from 35 turns into Mess
+   hall tasks only when the gathers are made, after the planner's own merge, and the fill of Autofill and
+   Optimize never merged at all (Cooking 57 to 70 came out one level a task). */
+const TINY_MIN = 5;
+function tidyTraining(list, start, o){
+  let out = list, s = simulate(out, start, o);
+  for(let i = out.length - 1; i >= 0; i--){
+    const t = out[i], r = s.rows[i], p = r.p;
+    if(!levelTask(p) || p.kind !== 'SKILL' || t.hc || (r.minutes || 0) >= TINY_MIN || /BANK/i.test(p.mod || '')) continue;
+    if(i > 0 && /^ACQUIRE:/i.test(out[i - 1].raw.trim())) continue;
+    if(!out.slice(i + 1).some((u, j) => { const q = s.rows[i + 1 + j].p; return levelTask(q) && q.skill === p.skill && q.level > p.level; })) continue;
+    const next = out.slice(0, i).concat(out.slice(i + 1)), s2 = simulate(next, start, o);
+    if(s2.issues > s.issues) continue;
+    out = next; s = s2;
+  }
+  return mergeRepeats(out, start, o);
+}
 /* Training that what comes before it has already covered (birdhouse Hunter XP, logs or ore gathered with
    their XP, Motherlode Mine past a Mining task) does nothing when the bot runs it: it is left out. The last
    task of each skill stays (the goal, in case the XP comes slower than planned), so does the first task of
