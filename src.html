@@ -357,20 +357,21 @@ body.has-bg select option{background:#21242b}
 .osw-ph{display:flex;flex-direction:column;gap:1px}
 .osw-ph b{font-size:.88rem;color:#ff981f}
 .osw-ph span{font-size:.66rem;color:#c8b48a}
-.osw-list{display:flex;flex-direction:column;gap:3px;min-height:52px;max-height:330px;overflow-y:auto}
+.osw-list{display:flex;flex-direction:column;gap:3px;min-height:52px}
 .osw .lp-row{display:flex;align-items:center;gap:8px;padding:3px 5px;cursor:grab;color:#fff;background:linear-gradient(#4f4436,#40372b);border:1px solid #1c1710;box-shadow:inset 0 1px 0 #6a5c46}
 .osw .lp-row:first-child{background:linear-gradient(#6b5a33,#4b3e22);box-shadow:inset 0 1px 0 #a88f55}
-.osw .lp-row.dragging{opacity:.45}
-.osw .lp-row.over{outline:2px solid #ffff00;outline-offset:-2px}
+.osw .lp-row{user-select:none;touch-action:none}
+.osw .lp-row.lifted{cursor:grabbing;filter:brightness(1.25);box-shadow:inset 0 1px 0 #a88f55,0 3px 10px rgba(0,0,0,.6);position:relative;z-index:1}
+.osw-add[hidden]{display:none}
 .osw .lp-rank{width:18px;text-align:center;font-weight:700;font-size:.78rem;color:#ffff00}
 .osw .lp-ic{width:24px;height:24px;object-fit:contain;image-rendering:pixelated}
 .osw .lp-name{flex:1;font-weight:700;font-size:.8rem;color:#fff}
 .osw .lp-until{display:flex;align-items:center;gap:4px;font-size:.68rem;color:#c8b48a}
 .osw .lp-until input{width:30px;height:20px;padding:0;text-align:center;font:700 .76rem Verdana,sans-serif;color:#ffff00;text-shadow:1px 1px 0 #000;
-  background:#1f1a13;border:1px solid #0e0b07;box-shadow:inset 0 0 0 1px #3a3126;-moz-appearance:textfield;appearance:textfield;cursor:ns-resize}
+  background:#1f1a13;border:1px solid #0e0b07;box-shadow:inset 0 0 0 1px #3a3126;-moz-appearance:textfield;appearance:textfield;cursor:text}
 .osw .lp-until input::-webkit-inner-spin-button,.osw .lp-until input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .osw .lp-until input::placeholder{color:#8a7a5c;text-shadow:none}
-.osw .lp-until input:focus{outline:1px solid #ff981f;cursor:text}
+.osw .lp-until input:focus{outline:1px solid #ff981f}
 .osw .lp-btns{display:flex;gap:2px}
 .osw .lp-mv,.osw .lp-rm{width:21px;height:21px;display:grid;place-items:center;cursor:pointer;color:#ff981f;border:1px solid #1c1710;
   background:linear-gradient(#5a4d3a,#3e3428);box-shadow:inset 0 1px 0 #7a6a50}
@@ -418,17 +419,18 @@ body.has-bg select option{background:#21242b}
 /* the skill picker: laid out like the game's Skills tab */
 .osw-pick{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:rgba(0,0,0,.55)}
 .osw-pick[hidden]{display:none}
-.osw-pickbox{width:380px;max-width:92%;display:flex;flex-direction:column;gap:8px;padding:10px 12px 12px;background:#3e3529;border:3px solid #1c1710;border-radius:3px;
+.osw-pickbox{width:450px;max-width:92%;display:flex;flex-direction:column;gap:8px;padding:10px 12px 12px;background:#3e3529;border:3px solid #1c1710;border-radius:3px;
   box-shadow:inset 0 0 0 1px #6a5c46,inset 0 0 0 3px #2b241b,0 10px 30px rgba(0,0,0,.7);animation:lampIn .18s cubic-bezier(.2,.9,.3,1.2)}
 .osw-picktitle{text-align:center;font-weight:700;font-size:.84rem;color:#ff981f}
 .osw-picktitle b{color:#ffff00}
-.osw-pickgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:4px;background:#2e271e;border:1px solid #1c1710}
-.osw-sk{display:flex;align-items:center;gap:6px;padding:3px 6px;cursor:pointer;text-align:left;font:700 .7rem Verdana,sans-serif;color:#ffff00;
+.osw-pickgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:4px;background:#2e271e;border:1px solid #1c1710}
+.osw-sk{min-width:0;display:flex;align-items:center;gap:6px;padding:3px 6px;cursor:pointer;text-align:left;font:700 .7rem Verdana,sans-serif;color:#ffff00;
   background:linear-gradient(#4f4436,#3c3328);border:1px solid #1c1710;box-shadow:inset 0 1px 0 #6a5c46}
 .osw-sk:hover{filter:brightness(1.3)}
 .osw-sk.on{background:linear-gradient(#6b5a33,#4b3e22);outline:2px solid #ffff00;outline-offset:-2px}
 .osw-sk-order{grid-column:1/-1;justify-content:center;color:#ff981f}
-.osw-skic{width:24px;height:24px;object-fit:contain;image-rendering:pixelated}
+.osw-skic{width:24px;height:24px;flex-shrink:0;object-fit:contain;image-rendering:pixelated}
+.osw-sk span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .osw-pickbox .osw-btn{align-self:center}
 /* lamp picker: a stone tablet */
 #lampModal.lamp-fade,#xpfModal.lamp-fade{opacity:0;transition:opacity 1.2s ease-out}

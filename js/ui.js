@@ -773,7 +773,7 @@ function renderLampPrio(){
   for(const L of LP_LISTS){
     const arr = d[L.key];
     $(L.list).innerHTML = arr.length ? arr.map((x, i) => `
-    <div class="lp-row" draggable="true" data-i="${i}" data-l="${L.key}">
+    <div class="lp-row${L.key === lpDragList && i === lpDrag ? ' lifted' : ''}" data-i="${i}" data-l="${L.key}">
       <span class="lp-rank">${i + 1}</span>${skillImg(x.s, 'lp-ic')}<span class="lp-name">${SKILL_LABEL(x.s)}</span>
       <label class="lp-until" title="Stop putting lamps here once the skill reaches this level (empty: never stop)">until
         <input type="number" min="2" max="99" placeholder="99" value="${x.until || ''}" data-i="${i}" data-l="${L.key}"></label>
@@ -784,8 +784,7 @@ function renderLampPrio(){
       </span>
     </div>`).join('') : `<div class="lp-empty">${L.empty}</div>`;
     const left = L.pool().filter(sk => !arr.some(x => x.s === sk)), add = $(`#lpWin .osw-add[data-add="${L.key}"]`);
-    add.disabled = !left.length;
-    add.textContent = left.length ? '+ Add skill' : 'Every skill is in';
+    add.hidden = !left.length;
   }
   /* quest lamps: every quest and diary that gives lamps, the ones set to a skill first */
   const q = ($('#lpQuestFilter').value || '').trim().toLowerCase();
@@ -799,7 +798,7 @@ function renderLampPrio(){
     const tip = why && cur === why[0] ? `${e.name}: ${why[1]}` : `${e.name}: choose the skill for its lamps`;
     return `<button class="osw-q${cur ? ' set' : ''}" data-q="${e.id}" title="${esc(tip)}">
       <img class="osw-qi" src="${e.type === 'DIARY' ? DIARY_ICON : QP_ICON}" alt="" onerror="this.style.visibility='hidden'">
-      <span class="osw-qn"><b>${esc(e.name)}</b><span>${why && cur === why[0] ? `<i class="osw-qtag">!</i>${why[0] === 'MAGIC' ? '9 Magic early' : '12 Hunter for Ascent'}` : xpText(e) + (min > 1 ? `, skill ${min}+` : '')}</span></span>
+      <span class="osw-qn"><b>${esc(e.name)}</b><span>${why && cur === why[0] ? `<i class="osw-qtag">!</i>${why[2]}` : xpText(e) + (min > 1 ? `, skill ${min}+` : '')}</span></span>
       <span class="osw-qs">${cur ? skillImg(cur, 'osw-qsk') : `<img src="${LAMP_ICON}" class="osw-qsk" alt="">`}<small>${cur ? SKILL_LABEL(cur) : 'Skill order'}</small></span>
 
     </button>`;
@@ -814,7 +813,7 @@ function renderLampPrio(){
 function openLampPick(title, skills, cur, withOrder, cb){
   $('#lpPickTitle').innerHTML = title;
   const tiles = OSRS_SKILL_TAB.filter(s => skills.includes(s)).map(s =>
-    `<button class="osw-sk${cur === s ? ' on' : ''}" data-s="${s}">${skillImg(s, 'osw-skic')}<span>${SKILL_LABEL(s)}</span></button>`);
+    `<button class="osw-sk${cur === s ? ' on' : ''}" data-s="${s}" title="${cur === s ? 'Chosen: click again to follow the skill order' : SKILL_LABEL(s)}">${skillImg(s, 'osw-skic')}<span>${SKILL_LABEL(s)}</span></button>`);
   if(withOrder) tiles.unshift(`<button class="osw-sk osw-sk-order${cur ? '' : ' on'}" data-s=""><img src="${LAMP_ICON}" class="osw-skic" alt=""><span>Follow the skill order</span></button>`);
   $('#lpPickGrid').innerHTML = tiles.join('');
   lpPickCb = cb;
@@ -844,12 +843,22 @@ function bindLampPrio(){
       if(v >= 2 && v <= 99) x.until = v; else delete x.until;
       renderLampPrio();
     });
-    list.addEventListener('dragstart', e => { const r = e.target.closest('.lp-row'); if(!r) return; lpDrag = +r.dataset.i; lpDragList = L.key; r.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; });
-    list.addEventListener('dragend', () => { lpDrag = -1; $$('.lp-row').forEach(r => r.classList.remove('dragging', 'over')); });
-    list.addEventListener('dragover', e => { const r = e.target.closest('.lp-row'); if(!r || lpDrag < 0 || lpDragList !== L.key) return; e.preventDefault(); $$(L.list + ' .lp-row').forEach(x => x.classList.toggle('over', x === r)); });
-    list.addEventListener('drop', e => {
-      const r = e.target.closest('.lp-row'); if(!r || lpDrag < 0 || lpDragList !== L.key) return; e.preventDefault();
-      const to = +r.dataset.i, o = lpDraft[L.key]; const [it] = o.splice(lpDrag, 1); o.splice(to, 0, it); lpDrag = -1; renderLampPrio();
+    /* drag a row to reorder: the list reorders live under the pointer (no drag ghost) */
+    list.addEventListener('pointerdown', e => {
+      const r = e.target.closest('.lp-row');
+      if(!r || e.button !== 0 || e.target.closest('button, input, label')) return;
+      e.preventDefault();
+      lpDrag = +r.dataset.i; lpDragList = L.key; renderLampPrio();
+      const move = ev => {
+        const el = document.elementFromPoint(ev.clientX, ev.clientY), t = el && el.closest(L.list + ' .lp-row');
+        if(!t) return;
+        const to = +t.dataset.i;
+        if(to === lpDrag) return;
+        const o = lpDraft[L.key]; const [it] = o.splice(lpDrag, 1); o.splice(to, 0, it);
+        lpDrag = to; renderLampPrio();
+      };
+      const up = () => { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); lpDrag = -1; lpDragList = ''; renderLampPrio(); };
+      document.addEventListener('pointermove', move); document.addEventListener('pointerup', up);
     });
     $(`#lpWin .osw-add[data-add="${L.key}"]`).addEventListener('click', () => {
       const left = L.pool().filter(sk => !lpDraft[L.key].some(x => x.s === sk));
@@ -860,7 +869,9 @@ function bindLampPrio(){
     const b = e.target.closest('.osw-q'); if(!b) return;
     const ent = lampEntriesAll().find(x => x.id === b.dataset.q); if(!ent) return;
     const skills = ent.lamps[0].skills || LAMP_GRID;
-    openLampPick(`Choose the stat for <b>${esc(ent.name)}</b>`, skills, lpDraft.quests[ent.id] || '', true, s => {
+    const was = lpDraft.quests[ent.id] || '';
+    openLampPick(`Choose the stat for <b>${esc(ent.name)}</b>`, skills, was, false, pick => {
+      const s = pick === was ? '' : pick;   /* the chosen skill clicked again: back to the skill order */
       const set = () => { if(s) lpDraft.quests[ent.id] = s; else delete lpDraft.quests[ent.id]; renderLampPrio(); };
       const why = LAMP_STRATEGY[ent.id];
       if(why && s !== why[0] && lpDraft.quests[ent.id] === why[0]) lampWarn(ent.name, why, s, set); else set();
