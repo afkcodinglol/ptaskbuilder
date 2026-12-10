@@ -164,9 +164,12 @@ Buttons sink slightly when pressed. The page makes no sounds.
 - **Pop ups don't stack**: a warning flashes its border red once. The same message again (clicking the same
   thing over and over) doesn't add a second card: the one showing flashes red again and stays up longer.
 - **No duplicate tasks**: a task already in the list isn't added again (adding it says so), and the same quest,
-  diary or milestone counts once whatever skill its lamps go on. Importing a list removes duplicates and keeps
-  the earliest copy of each (appending leaves out tasks the list already has). ACQUIRE tasks are exempt: the
-  same gather can come before several quests.
+  diary or milestone counts once whatever skill its lamps go on, and so does a repeating task (herb runs,
+  compost runs) whatever level it runs to. Skill training is a duplicate only at the same level (Firemaking 27
+  then 30 is two tasks). Importing a list removes duplicates and keeps the earliest copy of each (appending
+  leaves out tasks the list already has), and so do Optimize and turning Autofill on. ACQUIRE tasks are exempt:
+  the same gather can come before several quests. Optimize and Autofill never fill in the training they add
+  themselves, and keep training only when the task it was for ends up short of fewer levels.
 - **Undo and Redo**: every change to the list is a step (adding, deleting, moving, shuffling, optimizing,
   clearing, importing, switching account type, saving the lamp priority). Undo (Ctrl+Z) and Redo (Ctrl+Y or
   Ctrl+Shift+Z) walk the steps both ways; undoing an account switch also brings back the old account type
@@ -302,9 +305,9 @@ Buttons sink slightly when pressed. The page makes no sounds.
   Promise. Not on a pure.
 - **Imp Catcher on ironmen**: the beads are an ACQUIRE, which the backend can only do once Children of the Sun
   is done, so the quest and its bead gather wait for it. The four beads are one gather, directly before the
-  quest, so the bot hands them in while they're still in its inventory. The bot kills imps for them with Wind
-  Strike, so a staff of air (once, 1,500 coins) and 250 mind runes are gathered first, with food, and the coins
-  for them are made beforehand.
+  quest, so the bot hands them in while they're still in its inventory. The bot kills imps for them with Fire
+  Strike (13 Magic, which the planner reaches first), so a staff of fire (once, 1,500 coins) and 300 mind runes
+  are gathered first, with food, and the coins for them are made beforehand: two of each bead is about 90 kills.
 - **Recommended stats**: hardcore ironmen and HC Worlds accounts always train quests' recommended levels (65 Fishing for Tai Bwo
   Wannai Trio, 70 Ranged for Monkey Madness II), so the bot goes into the fights prepared. Other accounts
   show them as warnings. Some quests have a level only hardcores need: Haunted Mine waits for 62 Magic (the

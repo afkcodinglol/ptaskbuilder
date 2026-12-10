@@ -445,6 +445,19 @@ function guideIdx(k, mode){
 /* a task that trains a skill to a level and does nothing once it is reached: SKILL tasks and training
    minigames (Arceuus Library, Wintertodt...) */
 const levelTask = p => p.kind === 'SKILL' || (p.kind === 'ACTIVITY' && /^MINIGAME:/.test(p.key || '') && !!p.methodId && !!p.level);
+/* What makes two tasks the same (a second copy is a duplicate, the earliest one counts): a quest, diary or
+   milestone by its name, whatever skill its lamps go on, and a repeating task (herb runs, compost runs) by its
+   name, whatever level it runs to: both are done once (the user, 2026-12-10). Skill training only at the same
+   level (Firemaking 27 then 30 is two tasks). ACQUIRE tasks never: the same gather can come before several
+   quests. */
+function dupSig(raw){
+  const p = parseRaw(raw);
+  if(p.key === 'ACQUIRE' || /^ACQUIRE:/i.test(raw.trim())) return null;
+  if(p.kind === 'STARTER') return 'STARTER';
+  if(p.entry && (p.kind === 'QUEST' || p.kind === 'DIARY' || p.kind === 'MILESTONE')) return p.key;
+  if(/^REPEATING:/i.test(raw.trim())) return raw.trim().toUpperCase().split(':').slice(0, 2).join(':');
+  return raw.trim().replace(/\s+/g, '').toUpperCase();
+}
 function simulate(tasks, start, o){
   const S = cloneState(start);
   S.gp = o.mode !== 'iron';
@@ -455,9 +468,9 @@ function simulate(tasks, start, o){
     states.push(cloneState(S));
     const p = parseRaw(t.raw);
     const row = {p, issues:[], warns:[], redundant:'', minutes:0, dup:false};
-    const ku = t.raw.trim().toUpperCase();
-    if(seen.has(ku) && !ku.startsWith('ACQUIRE:')) row.dup = true;   /* the same gather task may repeat before several quests */
-    seen.set(ku, true);
+    const ku = dupSig(t.raw);
+    if(ku !== null && seen.has(ku)) row.dup = true;
+    if(ku !== null) seen.set(ku, true);
     if(p.entry && p.kind !== 'STARTER'){
       if((p.kind === 'QUEST' || p.kind === 'DIARY' || p.kind === 'MILESTONE') && S.done.has(p.key)) row.redundant = 'Already completed earlier';
       else {

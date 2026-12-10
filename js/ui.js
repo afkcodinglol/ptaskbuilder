@@ -1455,17 +1455,9 @@ function planBuild({start, targets = [], skills = [], acts = [], together = fals
     return P;
   }, opts());
 }
-/* Duplicates: the same task twice (case and spaces aside), or the same quest, diary or milestone twice (a
-   quest is done once, whatever skill its lamps go on). ACQUIRE tasks are never duplicates: the same gather
-   can come before several quests. A list keeps the earliest of each (adding never puts a second copy in;
-   an import drops the later copies) */
-function taskSig(raw){
-  const p = parseRaw(raw);
-  if(p.key === 'ACQUIRE' || /^ACQUIRE:/i.test(raw.trim())) return null;
-  if(p.kind === 'STARTER') return 'STARTER';
-  if(p.entry && (p.kind === 'QUEST' || p.kind === 'DIARY' || p.kind === 'MILESTONE')) return p.key;
-  return raw.trim().replace(/\s+/g, '').toUpperCase();
-}
+/* Duplicates (dupSig): a list keeps the earliest of each (adding never puts a second copy in; an import drops
+   the later copies) */
+const taskSig = dupSig;
 function dedupeList(list){
   const seen = new Set();
   return list.filter(t => { const k = taskSig(t.raw); if(k === null) return true; if(seen.has(k)) return false; seen.add(k); return true; });
@@ -1939,30 +1931,51 @@ const userTask = t => { const w = (t.why || '').trim(); return !w || w.startsWit
    ironman-only levels on ironmen, recommended levels on hardcore accounts) gets the training planned just
    above it. Nothing is removed or moved; on an ironman with Acquire on, the gathers are made again. */
 function buildOptimized(){
-  const start = startState(), o = opts(), po = opts({variety:0, questXp:false});
+  const start = startState(), o = opts(), pos = [opts({variety:0, questXp:false}), opts({variety:0})];
   const iron = settings.mode === 'iron' && settings.acquire;
+  const lvlIssues = r => r.issues.filter(m => m.t === 'skill' || m.t === 'cb' || m.t === 'sum');
+  /* a task short of a quest it needs first (Bone Voyage for farm runs put ahead of your Dig Site): training
+     whose own tasks are short of a quest is not used */
+  const preShort = r => r.issues.some(m => m.t === 'pre' || m.t === 'qp');
   const fill = list => {
     const skip = new Set();
     for(let g = 0; g < 300; g++){
       const s = simulate(list, start, o);
-      const i = s.rows.findIndex((r, k) => !skip.has(list[k]) && r.issues.some(m => m.t === 'skill' || m.t === 'cb' || m.t === 'sum'));
+      const i = s.rows.findIndex((r, k) => !skip.has(list[k]) && lvlIssues(r).length);
       if(i < 0) break;
       const r = s.rows[i], name = r.p.entry ? r.p.entry.name : titleText(r.p);
-      const P = createPlanner(s.states[i], po);
-      P.trainMany(r.issues.filter(m => m.t === 'skill' || m.t === 'cb' || m.t === 'sum').map(m =>
+      const jobs = lvlIssues(r).map(m =>
         m.t === 'cb' ? {special:'cb', target:m.need, why:`${name} needs combat ${m.need}`}
         : m.t === 'sum' ? {special:'sum', target:m.need, why:`${name} needs Attack + Strength ${m.need}`}
         : m.skill === 'HITPOINTS' ? {special:'hp', target:m.need, why:`${name} needs ${m.need} Hitpoints`}
-        : {skill:m.skill, target:m.need, why:`${name} needs ${m.need} ${SKILL_LABEL(m.skill)}`}));
+        : {skill:m.skill, target:m.need, why:`${name} needs ${m.need} ${SKILL_LABEL(m.skill)}`});
       skip.add(list[i]);
-      if(P.out.length) list = list.slice(0, i).concat(spread(P.out, s.states[i], []), list.slice(i));
+      /* training first; where training alone can't get there (an ironman's Herblore before herb runs: The Dig
+         Site's 10), the planner's quest XP too (Druidic Ritual, Recruitment Drive) */
+      for(const po of pos){
+        const P = createPlanner(s.states[i], po);
+        P.trainMany(jobs);
+        if(!P.out.length) continue;
+        /* the training planned here is never filled in again itself (its own unmet steps: farm runs before
+           Bone Voyage), and it stays only if the task it was for ends up short of fewer levels: a block that
+           doesn't help was added again and again before every later task (its gathers come after, when the
+           list's gathers are made again) */
+        const add = spread(P.out, s.states[i], []);
+        const next = dedupeList(list.slice(0, i).concat(add, list.slice(i))), j = next.indexOf(list[i]);
+        const s2 = simulate(next, start, o);
+        const added = new Set(add);
+        if(j < 0 || lvlIssues(s2.rows[j]).length >= lvlIssues(r).length || next.some((t, k) => added.has(t) && preShort(s2.rows[k]))) continue;
+        add.forEach(t => skip.add(t));
+        list = next;
+        break;
+      }
     }
     return list;
   };
-  let list = fill(tasks.slice());
+  let list = fill(dedupeList(tasks.slice()));
   /* gathers made again for the new list can move a level (molten glass's Crafting), so the levels are checked again */
   if(iron){ list = fill(addAcquires(list, start, o)); list = addAcquires(list, start, o); }
-  return list;
+  return dedupeList(list);
 }
 /* Turning Autofill on fills in a list built with it off: the skill levels its tasks are missing are planned
    just above them, as Optimize does (the user, 2026-12-10). Undo puts the list back. */
