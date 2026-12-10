@@ -311,7 +311,7 @@ Buttons sink slightly when pressed. The page makes no sounds.
   bought in one trip (one `ACQUIRE` with the fish joined by `&`), then cooked in one go with
   `SKILL:COOKING:35:BANK`, which cooks the lowest-level fish first and moves on as Cooking rises until
   every raw fish is cooked. Each fish is sized for its
-  level band with a cautious burn rate plus 10% spare. The coin budget counts the burnt fish and the shop's 1% price rise per
+  level band with a cautious burn rate plus 10% spare (and 25 more mackerel: a bank cook once stopped short of 18). The coin budget counts the burnt fish and the shop's 1% price rise per
   fish below its stock (cod has 100 a world, so 470 cod cost about 15 each), and 1.35x that estimate (about 12,100)
   is banked before the buy, coin tasks first if short (stealing valuables, or Sailing below 34). Charter ship
   fares (about 2,400 a trip) aren't counted: the bot doesn't charter; from 35 Cooking is the Mess hall. Cooking the bank cooks every raw food in it, so 1-35 comes

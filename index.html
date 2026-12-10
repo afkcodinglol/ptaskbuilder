@@ -710,7 +710,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-10 06:07">v1.136</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-10 06:14">v1.137</span></h1></div></div>
   <div class="top-stats" id="topStats"></div>
 </header>
 
@@ -4918,6 +4918,9 @@ const barOres = id => { const k = Object.keys(BAR_ORES).find(n => n.toLowerCase(
 const COOK_FISH = [['Raw sardine', 40, 1, 5, 10, 38, 500], ['Raw herring', 50, 5, 10, 10, 41, 250], ['Raw mackerel', 60, 10, 18, 15, 45, 250], ['Raw cod', 75, 18, 35, 10, 51, 100]];
 const COOK_FISH_IDS = new Set(COOK_FISH.map(f => f[0].toLowerCase()));
 const COOK_TOP = 35;
+/* raw fish bought on top of a band's estimate: a bank cook stopped short of 18 Cooking for want of mackerel
+   (In Aid of the Myreque's raw mackerel was taken from the same bank), so 25 more (the user, 2026-12-10) */
+const COOK_FISH_EXTRA = {'Raw mackerel':25};
 /* coins for n of a fish, each world's stock bought out from full (whole coins, the price floored) */
 function fishCost(price, stock, n){
   let c = 0;
@@ -6001,9 +6004,9 @@ function addAcquires(list, start, o){
     if(fish) return fish * FOOD_PRICE;
     if(p.skill === 'COOKING' && !p.mod && lvl(S0, 'COOKING') < COOK_TOP){
       let c = 0;
-      for(const [, x, a, b, price, stop, stockW] of COOK_FISH){
+      for(const [name, x, a, b, price, stop, stockW] of COOK_FISH){
         const lo = Math.max(S0.xp.COOKING, xpFor(a)), hi = Math.min(xpFor(COOK_TOP), xpFor(b));   /* bought fish go to 35 */
-        if(hi > lo) c += fishCost(price, stockW, Math.ceil(Math.ceil((hi - lo) / x) / ((cookSuccess(lvlOf(lo), a, stop) + cookSuccess(lvlOf(hi), a, stop)) / 2) * 1.1));
+        if(hi > lo) c += fishCost(price, stockW, Math.ceil(Math.ceil((hi - lo) / x) / ((cookSuccess(lvlOf(lo), a, stop) + cookSuccess(lvlOf(hi), a, stop)) / 2) * 1.1) + (COOK_FISH_EXTRA[name] || 0));
       }
       return c;
     }
@@ -6048,7 +6051,7 @@ function addAcquires(list, start, o){
       if(hi <= lo) continue;
       const q = Math.ceil((hi - lo) / x);
       const ok = (cookSuccess(lvlOf(lo), a, stop) + cookSuccess(lvlOf(hi), a, stop)) / 2;
-      const raw = Math.ceil(q / ok * 1.1), cost = fishCost(price, stockW, raw);
+      const raw = Math.ceil(q / ok * 1.1) + (COOK_FISH_EXTRA[name] || 0), cost = fishCost(price, stockW, raw);
       const h = stock(name);
       parts.push(`${acquireName(name)},${h + 1}-${h + 1 + raw}`);
       words.push(`${raw} ${name.toLowerCase().replace('raw ', '')} (${a}+)`);
