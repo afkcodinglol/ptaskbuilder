@@ -300,6 +300,8 @@ Buttons sink slightly when pressed. The page makes no sounds.
   Village Helmet Shop 1,430, Horvik 5,200, Louie 2,600; coins first, so the Defence task sits between any Sailing
   and the gathers). The bot wears the best gear it has. A hardcore ironman with 1 Defence died in Twilight's
   Promise. Not on a pure.
+- **Imp Catcher on ironmen**: the bot kills imps for the beads itself (no shop sells them, so no ACQUIRE), and
+  it waits for Children of the Sun.
 - **Recommended stats**: hardcore ironmen and HC Worlds accounts always train quests' recommended levels (65 Fishing for Tai Bwo
   Wannai Trio, 70 Ranged for Monkey Madness II), so the bot goes into the fights prepared. Other accounts
   show them as warnings. Some quests have a level only hardcores need: Haunted Mine waits for 62 Magic (the
@@ -386,7 +388,7 @@ Buttons sink slightly when pressed. The page makes no sounds.
   imports that train Defence, give or need Defence XP, or fight on the Defence style are refused (an
   import leaves those lines out and says how many).
 - **Account views**: Main, Ironman, Hardcore, HC Worlds and Pure are views of the same list.
-  Switching sets aside what the new view can't use (ACQUIRE tasks on a main, Imp Catcher on an ironman,
+  Switching sets aside what the new view can't use (ACQUIRE tasks on a main,
   Defence tasks on a pure, the tasks the ironman opener replaces) and adds what it needs, and remembers
   both. Switching back restores the list exactly as it was; tasks you added or removed in between are
   kept. The views form a tree with Ironman in the middle, so Hardcore to Main goes through Ironman, and HC

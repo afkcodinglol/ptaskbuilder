@@ -90,7 +90,7 @@ const KUDOS = 'SHIELD_OF_ARRAV,DEMON_SLAYER,HAZEEL_CULT,MERLINS_CRYSTAL,MAKING_H
 q('COOKS_ASSISTANT',"Cook's Assistant",1,'n','','','COO:300');
 q('DORICS_QUEST',"Doric's Quest",1,'n','','','MIN:1300');
 q('DRUIDIC_RITUAL','Druidic Ritual',4,'n','','','HER:250');
-q('IMP_CATCHER','Imp Catcher',1,'n','','','MAG:875',{noIron:1,note:'Imp beads only drop from imps, which ACQUIRE cannot gather: not planned on ironmen'});
+q('IMP_CATCHER','Imp Catcher',1,'n','','','MAG:875',{ipre:'CHILDREN_OF_THE_SUN',note:'Ironmen: the bot kills imps for the beads itself (no ACQUIRE: no shop sells them), once Children of the Sun is done (the user, 2026-12-10)'});
 q('DWARF_CANNON','Dwarf Cannon',1,'i','','','CRA:750');
 q('NATURAL_HISTORY_QUIZ','Natural History Quiz',0,'s','','','HUN:1000,SLA:1000',{mini:1});
 q('ROMEO_AND_JULIET','Romeo & Juliet',5,'n','','','',{lamp:'500 XP lamp',lamps:[[500,1]]});
@@ -410,7 +410,7 @@ const METHODS = {
            /* Blessed bone shards come from stealing valuables (blessed bone statuettes): Prayer from 30 runs
               on the shards banked so far; the planner adds stealing valuables when it needs more */
            M(30,99,0,'Banked blessed bone shards',{irate:200000,isuffix:':SHARDS',stock:'Blessed bone shards',stockPer:5,ilabel:'Blessed bone shards (banked from stealing valuables)'})],
-  /* Ironmen skip Imp Catcher (imp bead drops): Witch's Potion plus the X Marks the Spot and Client of Kourend lamps on Magic reach 10 */
+  /* Ironmen leave Imp Catcher (it waits for Children of the Sun) out of the Magic route: Witch's Potion plus the X Marks the Spot and Client of Kourend lamps on Magic reach 10 */
   MAGIC: [M(1,7,0,'No method: quest XP',{unlock:'WITCHS_POTION,IMP_CATCHER',iunlock:'WITCHS_POTION,X_MARKS_THE_SPOT,CLIENT_OF_KOUREND'}),
           M(7,27,25000,'Enchant sapphire jewellery',{irate:10000,gp:1}), M(27,49,40000,'Enchant emerald jewellery',{irate:14000,gp:1}),
           M(49,55,55000,'Enchant topaz jewellery',{irate:18000,gp:1}), M(55,99,110000,'Tele-alching',{irate:30000,gp:1}),
