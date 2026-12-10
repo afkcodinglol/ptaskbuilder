@@ -472,6 +472,8 @@ const ACQUIRE_ITEMS = (() => {
   add('Bronze axe|Steel longsword|Steel mace|Steel warhammer|Steel dagger|Black dagger|Mithril 2h sword');
   add('Black full helm|Black platebody|Black platelegs|Steel platebody|Steel platelegs');
   add('Mithril full helm|Mithril platebody|Mithril platelegs');   /* hardcore ironman armour */
+  /* Imp Catcher's beads: the backend's ACQUIRE gets them on an ironman only once Children of the Sun is done (the user, 2026-12-10) */
+  add('Black bead|Yellow bead|Red bead|White bead', '', 'CHILDREN_OF_THE_SUN');
   add('Cooked meat', '', 'PLAGUE_CITY');   /* West Ardougne general store */
   add('Cup of tea|Spice|Iron spear|Mithril axe|Steel full helm', '', 'CHILDREN_OF_THE_SUN');   /* Varlamore shops */
   add('Potato seed|Onion seed|Cabbage seed|Marigold seed');

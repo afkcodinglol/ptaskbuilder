@@ -90,7 +90,7 @@ const KUDOS = 'SHIELD_OF_ARRAV,DEMON_SLAYER,HAZEEL_CULT,MERLINS_CRYSTAL,MAKING_H
 q('COOKS_ASSISTANT',"Cook's Assistant",1,'n','','','COO:300');
 q('DORICS_QUEST',"Doric's Quest",1,'n','','','MIN:1300');
 q('DRUIDIC_RITUAL','Druidic Ritual',4,'n','','','HER:250');
-q('IMP_CATCHER','Imp Catcher',1,'n','','','MAG:875',{ipre:'CHILDREN_OF_THE_SUN',note:'Ironmen: the bot kills imps for the beads itself (no ACQUIRE: no shop sells them), once Children of the Sun is done (the user, 2026-12-10)'});
+q('IMP_CATCHER','Imp Catcher',1,'n','','','MAG:875',{ipre:'CHILDREN_OF_THE_SUN'});   /* ironmen: the beads are an ACQUIRE, which works only once Children of the Sun is done (the user, 2026-12-10) */
 q('DWARF_CANNON','Dwarf Cannon',1,'i','','','CRA:750');
 q('NATURAL_HISTORY_QUIZ','Natural History Quiz',0,'s','','','HUN:1000,SLA:1000',{mini:1});
 q('ROMEO_AND_JULIET','Romeo & Juliet',5,'n','','','',{lamp:'500 XP lamp',lamps:[[500,1]]});

@@ -300,8 +300,8 @@ Buttons sink slightly when pressed. The page makes no sounds.
   Village Helmet Shop 1,430, Horvik 5,200, Louie 2,600; coins first, so the Defence task sits between any Sailing
   and the gathers). The bot wears the best gear it has. A hardcore ironman with 1 Defence died in Twilight's
   Promise. Not on a pure.
-- **Imp Catcher on ironmen**: the bot kills imps for the beads itself (no shop sells them, so no ACQUIRE), and
-  it waits for Children of the Sun.
+- **Imp Catcher on ironmen**: the beads are an ACQUIRE, which the backend can only do once Children of the Sun
+  is done, so the quest and its bead gather wait for it.
 - **Recommended stats**: hardcore ironmen and HC Worlds accounts always train quests' recommended levels (65 Fishing for Tai Bwo
   Wannai Trio, 70 Ranged for Monkey Madness II), so the bot goes into the fights prepared. Other accounts
   show them as warnings. Some quests have a level only hardcores need: Haunted Mine waits for 62 Magic (the
@@ -397,7 +397,7 @@ Buttons sink slightly when pressed. The page makes no sounds.
   tasks stay as they are, in your order. Each task short on levels gets its training just above it: a quest's
   requirements for your account type, so ironman-only levels on ironmen and recommended levels on hardcore
   accounts. Nothing is removed or moved, quests aren't added for XP, and on an ironman with Acquire on the
-  gathers are made again. Its summary shows tasks, quests, training XP and unmet requirements before and after; shuffle
+  gathers are made again. Turning Autofill on does the same to a list built with it off (Undo puts it back). Its summary shows tasks, quests, training XP and unmet requirements before and after; shuffle
   reorders slightly without breaking requirements or adding training. Shuffle moves big shop buys first (an
   ironman's ACQUIRE of 50 or more of an item an NPC shop sells: feathers, raw fish, molten glass),
   each to a random place 3 to 20 tasks away that keeps the list valid, so accounts running shuffled copies of

@@ -710,7 +710,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-10 09:50">v1.138</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-10 13:04">v1.139</span></h1></div></div>
   <div class="top-stats" id="topStats"></div>
 </header>
 
@@ -1033,7 +1033,7 @@ const KUDOS = 'SHIELD_OF_ARRAV,DEMON_SLAYER,HAZEEL_CULT,MERLINS_CRYSTAL,MAKING_H
 q('COOKS_ASSISTANT',"Cook's Assistant",1,'n','','','COO:300');
 q('DORICS_QUEST',"Doric's Quest",1,'n','','','MIN:1300');
 q('DRUIDIC_RITUAL','Druidic Ritual',4,'n','','','HER:250');
-q('IMP_CATCHER','Imp Catcher',1,'n','','','MAG:875',{ipre:'CHILDREN_OF_THE_SUN',note:'Ironmen: the bot kills imps for the beads itself (no ACQUIRE: no shop sells them), once Children of the Sun is done (the user, 2026-12-10)'});
+q('IMP_CATCHER','Imp Catcher',1,'n','','','MAG:875',{ipre:'CHILDREN_OF_THE_SUN'});   /* ironmen: the beads are an ACQUIRE, which works only once Children of the Sun is done (the user, 2026-12-10) */
 q('DWARF_CANNON','Dwarf Cannon',1,'i','','','CRA:750');
 q('NATURAL_HISTORY_QUIZ','Natural History Quiz',0,'s','','','HUN:1000,SLA:1000',{mini:1});
 q('ROMEO_AND_JULIET','Romeo & Juliet',5,'n','','','',{lamp:'500 XP lamp',lamps:[[500,1]]});
@@ -4669,6 +4669,8 @@ const ACQUIRE_ITEMS = (() => {
   add('Bronze axe|Steel longsword|Steel mace|Steel warhammer|Steel dagger|Black dagger|Mithril 2h sword');
   add('Black full helm|Black platebody|Black platelegs|Steel platebody|Steel platelegs');
   add('Mithril full helm|Mithril platebody|Mithril platelegs');   /* hardcore ironman armour */
+  /* Imp Catcher's beads: the backend's ACQUIRE gets them on an ironman only once Children of the Sun is done (the user, 2026-12-10) */
+  add('Black bead|Yellow bead|Red bead|White bead', '', 'CHILDREN_OF_THE_SUN');
   add('Cooked meat', '', 'PLAGUE_CITY');   /* West Ardougne general store */
   add('Cup of tea|Spice|Iron spear|Mithril axe|Steel full helm', '', 'CHILDREN_OF_THE_SUN');   /* Varlamore shops */
   add('Potato seed|Onion seed|Cabbage seed|Marigold seed');
@@ -8371,6 +8373,16 @@ function buildOptimized(){
   if(iron){ list = fill(addAcquires(list, start, o)); list = addAcquires(list, start, o); }
   return list;
 }
+/* Turning Autofill on fills in a list built with it off: the skill levels its tasks are missing are planned
+   just above them, as Optimize does (the user, 2026-12-10). Undo puts the list back. */
+function fillOnAutofill(){
+  const next = buildOptimized(), n = next.length - tasks.length;
+  if(next.length === tasks.length && next.every((t, i) => t.raw === tasks[i].raw)){ toast('Autofill on: your list isn\'t missing any skill levels'); return; }
+  pushUndo();
+  tasks = next;
+  renderAll();
+  toast(`Autofill on: ${n > 0 ? `${n} task${n === 1 ? '' : 's'} of training added` : 'gathers made again'} for the levels your list was missing. Undo (Ctrl+Z) puts the old list back.`);
+}
 /* Optimize's yardstick: the list's estimated time, quests and training together (a quest that gives more XP
    than training gets in its time makes a list quicker); the same time either way goes to less training XP */
 const quicker = (x, y) => x.total < y.total - 1 || (Math.abs(x.total - y.total) <= 1 && trainingXp(null, x) < trainingXp(null, y));
@@ -8817,7 +8829,9 @@ function bind(){
   $('#libList').addEventListener('mouseleave', hideTip);
 
   /* Toolbar */
-  $('#autofillToggle').addEventListener('change', e => { settings.autofill = e.target.checked; renderAll(); toast(settings.autofill ? 'Autofill on: goals load full optimized task lists' : 'Autofill off: clicks add single tasks, requirements are up to you (cards show what each task gives)'); });
+  $('#autofillToggle').addEventListener('change', e => { settings.autofill = e.target.checked; renderAll();
+    if(settings.autofill && tasks.length){ withPlanning('Adding missing training', fillOnAutofill); return; }
+    toast(settings.autofill ? 'Autofill on: goals load full optimized task lists' : 'Autofill off: clicks add single tasks, requirements are up to you (cards show what each task gives)'); });
   $('#modeSeg').addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if(!b) return;
     const key = b.dataset.mode;
     /* the undo step is taken before the ironman settings change with the account type */
