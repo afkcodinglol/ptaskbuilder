@@ -1934,86 +1934,35 @@ function pickXpQuests(P, goalMap, o, {factor, credit = []} = {}){
    settings, so switching a setting on or off and pressing Optimize applies it. Your tasks: no reason
    (imported or typed) or a goal reason ("Goal: ...", "Your goal: ..."). */
 const userTask = t => { const w = (t.why || '').trim(); return !w || w.startsWith('Goal') || w.startsWith('Your goal') || w === 'From your list'; };
+/* For now (the user, 2026-12-10) Optimize only adds the skill levels your list is missing: your tasks stay
+   as they are, in your order, and each task short on levels (its quest's requirements for your account type:
+   ironman-only levels on ironmen, recommended levels on hardcore accounts) gets the training planned just
+   above it. Nothing is removed or moved; on an ironman with Acquire on, the gathers are made again. */
 function buildOptimized(){
-  const start = startState();
-  const items = tasks.map(t => ({t, p:parseRaw(t.raw)}));
-  const hasStarter = items.some(i => i.p.kind === 'STARTER');
-  const goals = [], skillGoals = [], anchors = [];
-  const seen = new Set();
-  let last = null;
-  items.forEach(({t, p}, i) => {
-    /* a lamp picked with the lamp button stays: its quest is kept as your task, with its skill */
-    const picked = (t.why || '').includes(LAMP_PICK);
-    /* diaries and milestones always stay (even ones the planner added), except the planner's own coin ones
-       (the rogue outfit before stealing valuables), which are planned again */
-    const always = p.entry && (p.kind === 'DIARY' || p.kind === 'MILESTONE') && !(t.why || '').startsWith(GP_WHY);
-    if(p.kind === 'STARTER' || t.hc || (!userTask(t) && !picked && !always)) return;
-    /* with Acquire on, ironman gathers are rebuilt from the list: imported ones (no reason) go too */
-    if(p.key === 'ACQUIRE' && settings.acquire && settings.mode === 'iron' && !(t.why || '').startsWith('Goal')) return;
-    if(p.entry && (p.kind === 'QUEST' || p.kind === 'DIARY' || p.kind === 'MILESTONE')){
-      /* lamp skills follow the lamp rules again, except one picked with the lamp button */
-      const raw = p.lampSkill && !(t.why || '').includes(LAMP_PICK) ? p.entry.raw : t.raw;
-      if(!seen.has(p.key)){ seen.add(p.key); goals.push({key:p.key, raw, why: picked ? t.why : (t.why || 'From your list').split(' | ')[0]}); }
-      last = p.key; return;
+  const start = startState(), o = opts(), po = opts({variety:0, questXp:false});
+  const iron = settings.mode === 'iron' && settings.acquire;
+  const fill = list => {
+    const skip = new Set();
+    for(let g = 0; g < 300; g++){
+      const s = simulate(list, start, o);
+      const i = s.rows.findIndex((r, k) => !skip.has(list[k]) && r.issues.some(m => m.t === 'skill' || m.t === 'cb' || m.t === 'sum'));
+      if(i < 0) break;
+      const r = s.rows[i], name = r.p.entry ? r.p.entry.name : titleText(r.p);
+      const P = createPlanner(s.states[i], po);
+      P.trainMany(r.issues.filter(m => m.t === 'skill' || m.t === 'cb' || m.t === 'sum').map(m =>
+        m.t === 'cb' ? {special:'cb', target:m.need, why:`${name} needs combat ${m.need}`}
+        : m.t === 'sum' ? {special:'sum', target:m.need, why:`${name} needs Attack + Strength ${m.need}`}
+        : m.skill === 'HITPOINTS' ? {special:'hp', target:m.need, why:`${name} needs ${m.need} Hitpoints`}
+        : {skill:m.skill, target:m.need, why:`${name} needs ${m.need} ${SKILL_LABEL(m.skill)}`}));
+      skip.add(list[i]);
+      if(P.out.length) list = list.slice(0, i).concat(spread(P.out, s.states[i], []), list.slice(i));
     }
-    /* ironman farm runs (compost, herb, tree) are set up by the planner itself, after Bone Voyage and
-       Wintertodt: your own copies are not re-anchored */
-    if(settings.mode === 'iron' && settings.farmRuns && /^REPEATING:(COMPOST_RUNS|HERB_RUNS|TREE_RUNS)/.test(p.key || '')) return;
-    /* ironmen: Thieving above 50 (stealing valuables) in an imported list is the planner's own coin and
-       shard stealing from an earlier list; it is planned again (spread out), not kept as a goal */
-    if(settings.mode === 'iron' && p.kind === 'SKILL' && p.skill === 'THIEVING' && p.level > 50 && !(t.why || '').trim()) return;
-    if((p.kind === 'SKILL' || p.kind === 'ACTIVITY') && p.skill && p.level){ skillGoals.push({skill:p.skill, level:p.level, methodId:p.methodId, i}); return; }
-    anchors.push({raw:t.raw, why:t.why || '', after:last});
-  });
-  const maxPer = {}, goalMap = {};
-  skillGoals.forEach(g => {
-    const k = g.skill + '|' + (g.methodId || '');
-    if(!maxPer[k] || g.level > maxPer[k].level) maxPer[k] = g;
-    goalMap[g.skill] = Math.max(goalMap[g.skill] || 0, g.level);
-  });
-  /* Quests may only need levels the current list reaches anyway */
-  const cap = {};
-  SKILLS.forEach(sk => cap[sk] = Math.max(goalMap[sk] || 0, lvl(sim.end, sk), lvl(start, sk)));
-  const o = opts({variety:0, capLevels:cap, capCombat:combatLevel(newState(cap))});
-  const xpMap = Object.assign(trainedLevels(sim), goalMap);
-  Object.keys(goalMap).forEach(sk => xpMap[sk] = Math.max(goalMap[sk], xpMap[sk] || 0));
-  const make = (route, ordered, sweep) => {
-    const flushed = new Set();
-    const flush = (P, key) => anchors.forEach((a, ai) => { if(!flushed.has(ai) && a.after === key){ flushed.add(ai); P.out.push({raw:a.raw, why:a.why}); applyTask(P.S, parseRaw(a.raw)); } });
-    const P = createPlanner(start, Object.assign({}, o, {onEmit:(p, P2) => { if(p.key) flush(P2, p.key); }}));
-    if(openerOn()) emitOpener(P, hasStarter, route);
-    if(hasStarter) P.emit('IRON_STARTER_PART1', tasks.find(t => parseRaw(t.raw).kind === 'STARTER').why || 'Ironman starter route');
-    if(route) P.combatRoute();
-    flush(P, null);
-    /* quests in place of training. 'all': weighed against every skill the list trains (your goals and the
-       planner's own training), each one only when its XP is worth more than what training gets in its time;
-       'goals': only your skill goals, at the planner's quest-first rule (the way Optimize used to) */
-    const xpQuests = (sweep === 'all' ? pickXpQuests(P, xpMap, o, {factor:1, credit:goals})
-      : sweep === 'goals' ? pickXpQuests(P, goalMap, o) : []).filter(x => !goals.some(g => g.key === x.key));
-    /* ordered: your goals one at a time in your list's order (The Tourist Trap's Agility lamps before The
-       Grand Tree's 25 Agility); otherwise all at once, in the guide's order */
-    if(ordered){ if(xpQuests.length) P.achieve(xpQuests); goals.forEach(g => P.achieve([g])); }
-    else P.achieve(goals.concat(xpQuests));
-    const jobs = Object.values(maxPer).sort((a, b) => a.i - b.i).filter(g => lvl(P.S, g.skill) < g.level)
-      .map(g => g.skill === 'HITPOINTS' ? {special:'hp', target:g.level, why:`Your goal: ${g.level} Hitpoints`}
-        : {skill:g.skill, target:g.level, why:`Your goal: ${g.level} ${SKILL_LABEL(g.skill)}`, forced:g.methodId || undefined, bgOk:true});
-    P.trainMany(jobs);
-    anchors.forEach((a, ai) => { if(!flushed.has(ai)) P.out.push({raw:a.raw, why:a.why}); });
-    return P;
+    return list;
   };
-  /* the combat route follows its setting (and is only kept when the plan needs combat or it is no slower) */
-  /* both ways (the guide's order, and your list's order), each with the quests-for-XP step, the old goals-only
-     one and none (an early quest can change what the planner does after it): the one with fewer unmet tasks,
-     then the quickest (quests and training together) */
-  const build = (ordered, sweep) => keepLampPicks(spread(withCombatRoute(route => make(route, ordered, sweep), o).out, start, []), items, start);
-  const sweeps = !settings.includeQuests ? ['none'] : ['all', 'none'].concat(Object.keys(goalMap).length ? ['goals'] : []);
-  const oo = opts();
-  let best = null;
-  sweeps.forEach(sw => [false, true].forEach(ordered => {
-    const list = build(ordered, sw), s = simulate(list, start, oo);
-    if(!best || s.issues < best.s.issues || (s.issues === best.s.issues && quicker(s, best.s))) best = {list, s};
-  }));
-  return best.list;
+  let list = fill(tasks.slice());
+  /* gathers made again for the new list can move a level (molten glass's Crafting), so the levels are checked again */
+  if(iron){ list = fill(addAcquires(list, start, o)); list = addAcquires(list, start, o); }
+  return list;
 }
 /* Optimize's yardstick: the list's estimated time, quests and training together (a quest that gives more XP
    than training gets in its time makes a list quicker); the same time either way goes to less training XP */
@@ -2137,10 +2086,8 @@ function openOptimizeNow(){
   /* never more training: when the rebuild trains more XP than the list as it is (with no more of it met), the
      list stays (your order can train less: The Tourist Trap's Agility lamps before The Grand Tree's 25 Agility) */
   const txB = trainingXp(tasks, before), txA = trainingXp(newTasks, after);
-  const slower = after.issues >= before.issues && after.total > before.total + 1;
-  const nothing = slower || (!added.length && !removed.length && !moved.length);
-  const body = slower ? `<div class="opt-empty">The planner's rebuild would take longer than your list (${txA.toLocaleString()} XP of training against ${txB.toLocaleString()}, with ${questCount(newTasks, after)} quests against ${questCount(tasks, before)}), so your list stays as it is. No changes suggested.</div>`
-    : nothing ? `<div class="opt-empty">Your list already follows the optimal order. No changes suggested.</div>` : `
+  const nothing = !added.length && !removed.length && !moved.length;
+  const body = nothing ? `<div class="opt-empty">Your list isn't missing any skill levels. No changes suggested.</div>` : `
     <div class="metrics">
       ${metric('Tasks', before.rows.length, after.rows.length, id, null)}
       ${metric('Quests', questCount(tasks, before), questCount(newTasks, after), id, false)}
@@ -2158,7 +2105,7 @@ function openOptimizeNow(){
     </details>`;
   /* a red card on every Optimize: an optimized list can raise the ban risk; reordering it by hand makes a unique list */
   $('#optBody').innerHTML = `<div class="opt-ban">${ICON.warn || ''}<span><b>Warning:</b> optimizing your task list may increase the chance of a ban. Results may vary. For antiban, changing your task list yourself is better (moving tasks around, changing the levels): that makes a truly unique list.</span></div>` + body;
-  $('#optSub').textContent = `Based on the OSRS Wiki optimal quest guide${settings.mode === 'iron' ? ' (Ironman)' : ''}, training split at goals, and a quest in place of training wherever its XP beats what training gets in the same time.`;
+  $('#optSub').textContent = `Adds the skill levels your tasks are missing (for your account type), just above each task. Nothing is removed or moved.`;
   $('#optQuests').checked = settings.includeQuests;
   $('#optApply').style.display = nothing ? 'none' : '';
   openModal('#optModal');

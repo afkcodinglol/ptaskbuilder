@@ -393,23 +393,11 @@ Buttons sink slightly when pressed. The page makes no sounds.
   both. Switching back restores the list exactly as it was; tasks you added or removed in between are
   kept. The views form a tree with Ironman in the middle, so Hardcore to Main goes through Ironman, and HC
   Worlds hangs off Main.
-- **Optimize, Shuffle and variety**: optimize rebuilds the list from the tasks you added (everything the planner
-  added is planned again with your current settings) and shows a summary of the changes. It never drops a diary
-  or milestone (even one the planner added), tries both the guide's quest order and your list's order and keeps
-  the quicker one (quests and training together), and never suggests a list that would take longer than yours
-  (your order can be quicker: The Tourist Trap's Agility lamps before The Grand Tree's 25 Agility). With
-  Include questing on, it does a quest in place of training wherever the quest's XP is worth more than what
-  training gets in the same time (The Feud's 15,000 Thieving instead of training Thieving to 34). It weighs
-  quests against all the training in the list, not just your skill goals: the planner's own training for quest
-  requirements, combat and so on counts too (not Slayer, nor an ironman's Sailing, trained for its coins).
-  The bot is quick at banking, gathering and walking between quests, so their times are the bot's (about half
-  the wiki's). Each such quest says how much more XP it gets than training in the same time. An early quest
-  can change what the planner does after it, so Optimize also builds the list without these quests and keeps
-  whichever is quicker. Its summary shows tasks, quests, training XP and unmet requirements. A lamp skill you chose that is still too low where the planner puts
-  the task stays yours, and the task moves to where the skill is high enough. Quests, diaries and milestones
-  match by name in the summary, so a changed lamp isn't shown as removed, and gathers match by their items, so
-  a gather made again with a new amount (Feather 1-1277 to 1-1282) isn't shown as removed and added again; a
-  gather that does go says what it was for (a quest the new list doesn't have); shuffle
+- **Optimize, Shuffle and variety**: for now, Optimize only adds the skill levels your list is missing. Your
+  tasks stay as they are, in your order. Each task short on levels gets its training just above it: a quest's
+  requirements for your account type, so ironman-only levels on ironmen and recommended levels on hardcore
+  accounts. Nothing is removed or moved, quests aren't added for XP, and on an ironman with Acquire on the
+  gathers are made again. Its summary shows tasks, quests, training XP and unmet requirements before and after; shuffle
   reorders slightly without breaking requirements or adding training. Shuffle moves big shop buys first (an
   ironman's ACQUIRE of 50 or more of an item an NPC shop sells: feathers, raw fish, molten glass),
   each to a random place 3 to 20 tasks away that keeps the list valid, so accounts running shuffled copies of
