@@ -90,7 +90,8 @@ Buttons sink slightly when pressed. The page makes no sounds.
   the new skill anyway). In a quest's picker, clicking the chosen skill again sends the quest back to the
   skill order. Rows are reordered by dragging them (the list moves live) or with the arrows; once every
   combat skill is in the Combat lamps list its Add skill button goes away. The "until" boxes have no spinner arrows: type
-  a level or scroll the mouse wheel over one. It sets which skills XP lamps are redeemed on, in
+  a level or scroll the mouse wheel over one. A newly added skill starts at until 1 (no lamps until it is
+  raised); 99 means no limit. It sets which skills XP lamps are redeemed on, in
   order, each with an optional "until" level (empty at first: you pick your own; no combat skills, never
   Slayer). Until at least one skill is in it the button glows green and no task can be added (library,
   goals, Insert and Import open the window instead); a saved list still on the old default (Prayer until 43,

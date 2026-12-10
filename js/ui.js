@@ -746,7 +746,7 @@ const OSRS_SKILL_TAB = ['ATTACK', 'HITPOINTS', 'MINING', 'STRENGTH', 'AGILITY', 
   'RANGED', 'THIEVING', 'COOKING', 'PRAYER', 'CRAFTING', 'FIREMAKING', 'MAGIC', 'FLETCHING', 'WOODCUTTING',
   'RUNECRAFT', 'SLAYER', 'FARMING', 'CONSTRUCTION', 'HUNTER', 'SAILING'];
 const LP_LISTS = [
-  {key:'order', list:'#lpList', name:'Lamp XP', pool:() => LAMP_GRID.filter(sk => !LAMP_COMBAT_ONLY.includes(sk)), empty:'Add at least one skill: tasks can be added once one is here'},
+  {key:'order', list:'#lpList', name:'Lamp XP', pool:() => LAMP_GRID.filter(sk => !LAMP_COMBAT_ONLY.includes(sk)), empty:'Add at least one priority before building your list'},
   {key:'combat', list:'#lpCombat', name:'Combat lamps', pool:() => LAMP_GRID.filter(sk => LP_COMBAT.includes(sk)), empty:'No skills: combat lamps are left for you to pick by hand'}];
 const DIARY_ICON = 'https://oldschool.runescape.wiki/images/Achievement_Diaries_icon.png';
 const lampEntriesAll = () => Object.values(DB).filter(e => (e.type === 'QUEST' || e.type === 'DIARY') && (e.lamps || []).length);
@@ -775,8 +775,8 @@ function renderLampPrio(){
     $(L.list).innerHTML = arr.length ? arr.map((x, i) => `
     <div class="lp-row${L.key === lpDragList && i === lpDrag ? ' lifted' : ''}" data-i="${i}" data-l="${L.key}">
       <span class="lp-rank">${i + 1}</span>${skillImg(x.s, 'lp-ic')}<span class="lp-name">${SKILL_LABEL(x.s)}</span>
-      <label class="lp-until" title="Stop putting lamps here once the skill reaches this level (empty: never stop)">until
-        <input type="number" min="2" max="99" placeholder="99" value="${x.until || ''}" data-i="${i}" data-l="${L.key}"></label>
+      <label class="lp-until" title="Stop putting lamps here once the skill reaches this level (99: never stop)">until
+        <input type="number" min="1" max="99" value="${x.until || 99}" data-i="${i}" data-l="${L.key}"></label>
       <span class="lp-btns">
         <button class="lp-mv" data-mv="-1" data-i="${i}" data-l="${L.key}" title="Move up"${i ? '' : ' disabled'}>${LP_ARROW('M2 8l4-4 4 4')}</button>
         <button class="lp-mv" data-mv="1" data-i="${i}" data-l="${L.key}" title="Move down"${i < arr.length - 1 ? '' : ' disabled'}>${LP_ARROW('M2 4l4 4 4-4')}</button>
@@ -840,7 +840,8 @@ function bindLampPrio(){
     list.addEventListener('change', e => {
       const inp = e.target.closest('.lp-until input'); if(!inp) return;
       const v = parseInt(inp.value, 10), x = lpDraft[L.key][+inp.dataset.i];
-      if(v >= 2 && v <= 99) x.until = v; else delete x.until;
+      /* 1 to 98 is a stop level; 99 is no limit (stored as none); anything else keeps the old value */
+      if(v >= 1 && v <= 98) x.until = v; else if(v === 99) delete x.until;
       renderLampPrio();
     });
     /* drag a row to reorder: the list reorders live under the pointer (no drag ghost) */
@@ -862,7 +863,7 @@ function bindLampPrio(){
     });
     $(`#lpWin .osw-add[data-add="${L.key}"]`).addEventListener('click', () => {
       const left = L.pool().filter(sk => !lpDraft[L.key].some(x => x.s === sk));
-      openLampPick(`Add a skill to <b>${L.name}</b>`, left, null, false, s => { lpDraft[L.key].push({s}); renderLampPrio(); });
+      openLampPick(`Add a skill to <b>${L.name}</b>`, left, null, false, s => { lpDraft[L.key].push({s, until:1}); renderLampPrio(); });
     });
   }
   $('#lpQuests').addEventListener('click', e => {
@@ -884,7 +885,7 @@ function bindLampPrio(){
   for(const L of LP_LISTS) $(L.list).addEventListener('wheel', e => {
     const inp = e.target.closest('.lp-until input'); if(!inp) return;
     e.preventDefault();
-    const v = Math.min(99, Math.max(2, (parseInt(inp.value, 10) || 99) + (e.deltaY < 0 ? 1 : -1)));
+    const v = Math.min(99, Math.max(1, (parseInt(inp.value, 10) || 1) + (e.deltaY < 0 ? 1 : -1)));
     inp.value = v; inp.dispatchEvent(new Event('change', {bubbles:true}));
   }, {passive:false});
   $('#lpPick').addEventListener('click', e => { if(e.target.id === 'lpPick') closeLampPick(); });
