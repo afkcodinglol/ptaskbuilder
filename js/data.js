@@ -135,7 +135,7 @@ q('THE_DIG_SITE','The Dig Site',2,'i','AGI:10,HER:10,THI:25','DRUIDIC_RITUAL','H
 q('THE_GRAND_TREE','The Grand Tree',5,'e','AGI:25,MAG:13','TREE_GNOME_VILLAGE','AGI:7900,ATT:18400,MAG:2150');
 q('GOBLIN_DIPLOMACY','Goblin Diplomacy',5,'n','','','CRA:200');
 q('RFD_GOBLINS','RFD: Freeing the Goblin Generals',1,'n','','RFD_COOK,GOBLIN_DIPLOMACY','COO:1000,CRA:1000,FAR:1000',{series:'RFD'});
-q('FAIRYTALE_I','Fairytale I - Growing Pains',2,'e','','LOST_CITY,NATURE_SPIRIT,JUNGLE_POTION','ATT:2000,FAR:3500,MAG:1000',{rec:'PRA:43'});
+q('FAIRYTALE_I','Fairytale I - Growing Pains',2,'e','','LOST_CITY,NATURE_SPIRIT,JUNGLE_POTION','ATT:2000,FAR:3500,MAG:1000');   /* no 43 Prayer recommendation (the user, 2026-12-10) */
 q('BONE_VOYAGE','Bone Voyage',1,'i','','THE_DIG_SITE,NATURAL_HISTORY_QUIZ','',{any:[5,KUDOS],note:'Needs 100 kudos: museum finds plus kudos quests'});
 q('JUNGLE_POTION','Jungle Potion',1,'n','HER:3','DRUIDIC_RITUAL','HER:775');
 q('THE_ASCENT_OF_ARCEUUS','The Ascent of Arceuus',1,'i','HUN:12,MAG:39','CLIENT_OF_KOUREND','HUN:1500,RC:500');
