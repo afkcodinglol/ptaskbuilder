@@ -295,6 +295,8 @@ section.panel{position:relative}
 /* lamp priority window (same stone tablet) */
 .seg-sep{width:1px;align-self:stretch;margin:3px;background:var(--border)}
 .mode-ic{width:13px;height:13px;object-fit:contain;image-rendering:pixelated;margin-right:5px;vertical-align:-2px}
+#lampPrioBtn.lp-glow{border-color:#3fbf5f;color:#dfffe6;background:rgba(63,191,95,.14);animation:lpGlow 1.6s ease-in-out infinite}
+@keyframes lpGlow{0%,100%{box-shadow:0 0 0 1px #3fbf5f,0 0 6px 1px rgba(63,191,95,.35)}50%{box-shadow:0 0 0 1px #6fe68c,0 0 16px 5px rgba(63,191,95,.8)}}
 .tb-lamp{width:18px;height:15px;object-fit:contain;image-rendering:pixelated;margin-right:2px;vertical-align:-3px}
 #lampPrioModal.lamp-fade{opacity:0;transition:opacity 1.2s ease-out}
 .lamp-tablet.lp-tablet{width:940px;max-width:96vw;max-height:94vh;overflow-y:auto}

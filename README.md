@@ -73,8 +73,10 @@ Buttons sink slightly when pressed. The page makes no sounds.
   Prayer XP or lamps, such as One Small Favour after Holy Grail, are pulled forward before any Prayer training),
   so very little Prayer is trained.
 - **Lamp priority**: the Lamp priority button opens a window to set which skills XP lamps are redeemed on, in
-  order, each with an optional "until" level (default: Prayer until 43, then Herblore, Sailing; no combat skills,
-  never Slayer), a Combat lamp priority beside it for lamps limited to combat skills (default: Prayer until 43,
+  order, each with an optional "until" level (empty at first: you pick your own; no combat skills, never
+  Slayer). Until at least one skill is in it the button glows green and no task can be added (library,
+  goals, Insert and Import open the window instead); a saved list still on the old default (Prayer until 43,
+  Herblore, Sailing) is emptied once so it gets set up too. Beside it is a Combat lamp priority beside it for lamps limited to combat skills (default: Prayer until 43,
   Ranged, Magic, Strength, Attack, Defence, Hitpoints; pures skip Defence), and a Quest lamps list where any quest or diary that gives lamps can be set to one skill (lamps limited
   to a few skills, like The Tourist Trap's, show just those; defaults: Tourist Trap on Agility, Client of Kourend
   on Magic, Shadow of the Storm on Ranged). The order applies to every lamp on every account (mains too); saving

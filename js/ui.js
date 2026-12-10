@@ -59,10 +59,14 @@ function fmtTime(min){
 /* ---------------- State ---------------- */
 const STORE_KEY = 'osrs_account_builder_v2';
 const HIST_KEY = 'osrs_account_builder_history';
+/* The Lamp XP priority starts empty (the user, 2026-12-10): the user picks at least one skill before any task
+   can be added (the Lamp priority button glows green until then). The combat lamp order and the per-quest
+   choices keep their defaults. */
+function startLampCfg(){ return Object.assign(JSON.parse(JSON.stringify(DEFAULT_LAMP_CFG)), {order:[]}); }
 const DEFAULTS = {mode:'iron', autofill:true, variety:2, capMin:120, questXp:true, enforceRec:true, partner:true,
   defPure:false, wintertodt:true, startMode:'fresh', startLevels:{}, goals:{}, includeQuests:true,
   genMode:'replace', skillTab:'projected', libTab:'quests', libSort:'optimal_iron', libSortV2:true, spread:true, questPref:'questfirst', acquire:true, hardcore:false, gatherFirst:false, combatRoute:true, farmRoute:true, farmRuns:true, sound:true,
-  lampCfg:JSON.parse(JSON.stringify(DEFAULT_LAMP_CFG)), lampV2:true, lampV3:true,
+  lampCfg:startLampCfg(), lampV2:true, lampV3:true, lampV4:true,
   /* Slayer combat XP, matched to the plugin's Slayer skiller settings (skill limits: -1 never trains it;
      the plugin caps Defence at 1 unless changed) */
   slayerCombat:true, slayerStyle:'MELEE', slayerLim:{ATTACK:99, STRENGTH:99, DEFENCE:1, RANGED:99, MAGIC:99}};
@@ -94,6 +98,13 @@ function load(){
       if(settings.lampCfg && Array.isArray(settings.lampCfg.combat) && !settings.lampV3){
         if(!settings.lampCfg.combat.some(x => x.s === 'HITPOINTS')) settings.lampCfg.combat.push({s:'HITPOINTS'});
         settings.lampV3 = true;
+      }
+      /* one time: a Lamp XP priority still on the old default (Prayer until 43, Herblore, Sailing) was never
+         set up by the user: it is emptied, so they pick their own */
+      if(!(d.settings || {}).lampV4){
+        const o = settings.lampCfg && settings.lampCfg.order;
+        if(Array.isArray(o) && JSON.stringify(o) === JSON.stringify(DEFAULT_LAMP_CFG.order)) settings.lampCfg.order = [];
+        settings.lampV4 = true;
       }
       tasks = Array.isArray(d.tasks) ? d.tasks.filter(t => t && t.raw) : [];
       tasks.forEach(t => { t.raw = fixAcquireRaw(t.raw); });
@@ -666,7 +677,7 @@ function taskSkills(p){
 let lpDraft = null, lpDrag = -1, lpDragList = '', lpBusy = false;
 const LP_COMBAT = ['ATTACK', 'STRENGTH', 'DEFENCE', 'RANGED', 'MAGIC', 'HITPOINTS', 'PRAYER'];
 const LP_LISTS = [
-  {key:'order', list:'#lpList', add:'#lpAdd', pool:() => LAMP_GRID.filter(sk => !LAMP_COMBAT_ONLY.includes(sk)), empty:'No skills: lamps stay unassigned for you to pick by hand'},
+  {key:'order', list:'#lpList', add:'#lpAdd', pool:() => LAMP_GRID.filter(sk => !LAMP_COMBAT_ONLY.includes(sk)), empty:'Pick at least one skill below: tasks can be added once one is in the list'},
   {key:'combat', list:'#lpCombat', add:'#lpAddCombat', pool:() => LAMP_GRID.filter(sk => LP_COMBAT.includes(sk)), empty:'No skills: combat lamps stay unassigned for you to pick by hand'}];
 function openLampPrio(){
   lpDraft = JSON.parse(JSON.stringify(lampCfg({lampCfg:settings.lampCfg})));
@@ -751,7 +762,7 @@ function bindLampPrio(){
   $('#lpQuests').addEventListener('click', e => { const b = e.target.closest('.lpq-chip, .lpq-sk'); if(b) setQuest(b.dataset.q, b.dataset.s); });
   $('#lpQuests').addEventListener('change', e => { const sel = e.target.closest('.lpq-sel'); if(sel) setQuest(sel.dataset.q, sel.value); });
   $('#lpQuestFilter').addEventListener('input', renderLampPrio);
-  $('#lpReset').addEventListener('click', () => { lpDraft = JSON.parse(JSON.stringify(DEFAULT_LAMP_CFG)); renderLampPrio(); });
+  $('#lpReset').addEventListener('click', () => { lpDraft = startLampCfg(); renderLampPrio(); });
   $('#lpSave').addEventListener('click', () => {
     if(lpBusy) return;
     lpBusy = true;
@@ -774,7 +785,8 @@ function bindLampPrio(){
     m.classList.add('lamp-fade');
     setTimeout(() => { closeModal('#lampPrioModal'); m.classList.remove('lamp-fade', 'lamp-done'); lpBusy = false; }, 1300);
     const extra = dn ? `${Math.abs(dn)} training task${Math.abs(dn) === 1 ? '' : 's'} ${dn > 0 ? 'added' : 'removed'}` : '';
-    toast(changed ? `List updated: ${changed} lamp${changed === 1 ? '' : 's'} moved${extra ? ' (' + extra + ')' : ''}. Undo (Ctrl+Z) puts the old list back.` : 'Lamp priority saved (no lamps in your list change)');
+    lampGlow();
+    toast(!lampReady() ? 'Lamp priority saved: pick at least one Lamp XP skill to start adding tasks' : changed ? `List updated: ${changed} lamp${changed === 1 ? '' : 's'} moved${extra ? ' (' + extra + ')' : ''}. Undo (Ctrl+Z) puts the old list back.` : 'Lamp priority saved (no lamps in your list change)');
   });
   $('#lampPrioModal').addEventListener('click', e => { if(e.target.id === 'lampPrioModal' && !lpBusy) closeModal('#lampPrioModal'); });
   $('#lampPrioBtn').addEventListener('click', openLampPrio);
@@ -1228,7 +1240,21 @@ function renderLibrary(){
 function allQuestKeys(){ return Object.values(DB).filter(e => e.type === 'QUEST' && (settings.partner || !e.partner) && !(e.noIron && settings.mode === 'iron')).map(e => e.key); }
 
 /* ---------------- Render all ---------------- */
+/* no Lamp XP skill picked yet: tasks can't be added, and the Lamp priority button glows green */
+function lampReady(){ const c = settings.lampCfg; return !!(c && Array.isArray(c.order) && c.order.length); }
+function needLamps(){
+  if(lampReady()) return false;
+  toast('Set up your Lamp priority first: pick at least one skill for XP lamps', 'warn');
+  openLampPrio();
+  return true;
+}
+function lampGlow(){
+  const b = $('#lampPrioBtn'); if(!b) return;
+  b.classList.toggle('lp-glow', !lampReady());
+  b.title = lampReady() ? 'Which skills XP lamps are redeemed on, in order' : 'Set up your Lamp priority: pick at least one skill before adding tasks';
+}
 function renderAll(){
+  lampGlow();
   sim = simulate(tasks, startState(), opts());
   renderBoard();
   renderStats();
@@ -1506,7 +1532,7 @@ function withPlanning(title, fn){
   requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(go, 0)));
   setTimeout(go, 150);
 }
-function planAndInsert(args){ withPlanning(`Planning ${args.label || 'your tasks'}`, () => planAndInsertNow(args)); }
+function planAndInsert(args){ if(needLamps()) return; withPlanning(`Planning ${args.label || 'your tasks'}`, () => planAndInsertNow(args)); }
 /* onLibClick's own planAndInsert adds its allowWild through this (the name is taken there) */
 const planAndInsertQueued = args => planAndInsert(args);
 /* One-life accounts (hardcore ironmen, Hardcore Worlds): a deep-Wilderness quest (Mage Arena I and II, and
@@ -1643,6 +1669,7 @@ function maxCapeTargets(start){
   return {quests:pick('QUEST'), diaries:pick('DIARY'), miles:pick('MILESTONE')};
 }
 function planBase(g){
+  if(needLamps()) return;
   if(g.max && settings.defPure){ toast('A Max cape needs 99 Defence: not for pures', 'warn'); return; }
   const start = sim.end, need = baseSkillList().filter(s => lvl(start, s) < g.n);
   const mx = g.max ? maxCapeTargets(start) : null;
@@ -1706,6 +1733,7 @@ function rfdSubquests(n){
   return {keys:cook.concat(best.sort((a, b) => guideIdx(a, mode) - guideIdx(b, mode)))};
 }
 function onLibClick(id, wildOk = false){
+  if(needLamps()) return;
   const planAndInsert = a => planAndInsertQueued(Object.assign({allowWild:wildOk}, a));
   if(id === 'starter:custom'){ planAndInsert(Object.assign(starterGoals(), {label:'Ironman starter (Custom)'})); return; }
   if(id.startsWith('preset:')){
@@ -2235,6 +2263,7 @@ function saveEdit(){
 }
 let insertAt = 0;
 function openInsert(i, dir){
+  if(needLamps()) return;
   insertAt = dir === 'above' ? i : i + 1;
   $('#insertTitle').textContent = `Insert task ${dir === 'above' ? 'above' : 'below'} #${i + 1}`;
   $('#insertInput').value = '';
@@ -2274,6 +2303,7 @@ function parseLines(text){
       const m = l.match(/((?:QUEST|DIARY|SKILL|MINIGAME|REPEATING|MILESTONE|HUNTER_FARM|SLAYER_FARM):[^\s]+)/i); return m ? m[1] : l; });
 }
 function doImport(mode){
+  if(needLamps()){ closeModal('#importModal'); return; }
   const lines = parseLines($('#importText').value);
   if(!lines.length){ toast('Paste a task list first'); return; }
   pushUndo();
@@ -2483,7 +2513,7 @@ function bind(){
   $('#undoBtn').addEventListener('click', undo);
   $('#redoBtn').addEventListener('click', redo);
   /* an empty list just imports (no Append, and the button says Import); with tasks it is Append or Replace list */
-  $('#importBtn').addEventListener('click', () => { $('#importText').value = '';
+  $('#importBtn').addEventListener('click', () => { if(needLamps()) return; $('#importText').value = '';
     $('#importReplace').textContent = tasks.length ? 'Replace list' : 'Import';
     $('#importAppend').style.display = tasks.length ? '' : 'none';
     openModal('#importModal'); setTimeout(() => $('#importText').focus(), 20); });
