@@ -673,7 +673,7 @@ function taskSkills(p){
 
 /* ---------------- Background ----------------
    An OSRS login screen (from the wiki's login screen gallery) behind the page, with the panels as frosted
-   glass over it. Animated: a slow pan and zoom, flickering torch light and rising embers. */
+   glass over it. Animated: one slow side-to-side pan (transform only, so it stays smooth under the blur). */
 const WIKI_IMG = 'https://oldschool.runescape.wiki/images/';
 const BACKGROUNDS = [
   ['default', 'Default', 'Default_login_screen_mobile.png'],

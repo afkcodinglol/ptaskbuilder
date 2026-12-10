@@ -303,22 +303,9 @@ section.panel{position:relative}
 .lib-sort .bg-btn img{width:18px;height:18px;object-fit:contain;image-rendering:pixelated}
 #bgLayer{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;display:none;background:#000}
 body.has-bg #bgLayer{display:block}
-#bgLayer .bg-img{position:absolute;inset:-3%;background:center/cover no-repeat var(--bg-url);transform-origin:50% 45%}
-#bgLayer .bg-glow{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,rgba(255,170,60,.10),transparent 60%),radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,0,.45) 100%);opacity:0}
-#bgLayer .bg-embers{position:absolute;inset:0;opacity:0;
-  background-image:radial-gradient(1.6px 1.6px at 12% 18%,#ffcf7a,transparent 70%),radial-gradient(1.2px 1.2px at 27% 62%,#ffb24a,transparent 70%),
-  radial-gradient(2px 2px at 43% 34%,#ffd890,transparent 70%),radial-gradient(1.4px 1.4px at 58% 78%,#ff9d3a,transparent 70%),
-  radial-gradient(1.8px 1.8px at 71% 22%,#ffc56a,transparent 70%),radial-gradient(1.2px 1.2px at 86% 55%,#ffb24a,transparent 70%),
-  radial-gradient(1.5px 1.5px at 94% 88%,#ffd890,transparent 70%),radial-gradient(1.3px 1.3px at 6% 84%,#ff9d3a,transparent 70%);
-  background-size:520px 520px}
-#bgLayer .bg-embers.b2{background-size:780px 780px;filter:blur(.6px)}
-body.bg-anim #bgLayer .bg-img{animation:bgPan 70s ease-in-out infinite alternate}
-body.bg-anim #bgLayer .bg-glow{opacity:1;animation:bgFlicker 4.5s ease-in-out infinite}
-body.bg-anim #bgLayer .bg-embers{opacity:.75;animation:bgRise 38s linear infinite}
-body.bg-anim #bgLayer .bg-embers.b2{opacity:.5;animation-duration:61s}
-@keyframes bgPan{0%{transform:scale(1) translate(0,0)}50%{transform:scale(1.06) translate(-1.2%,-.8%)}100%{transform:scale(1.09) translate(1%,-1.4%)}}
-@keyframes bgFlicker{0%,100%{opacity:.85}30%{opacity:1}55%{opacity:.75}75%{opacity:.95}}
-@keyframes bgRise{from{background-position:0 0}to{background-position:40px -1560px}}
+#bgLayer .bg-img{position:absolute;inset:0;background:center/cover no-repeat var(--bg-url);transform-origin:50% 45%}
+body.bg-anim #bgLayer .bg-img{will-change:transform;backface-visibility:hidden;animation:bgPan 90s ease-in-out infinite alternate}
+@keyframes bgPan{from{transform:translate3d(-4%,0,0) scale(1.12)}to{transform:translate3d(4%,0,0) scale(1.12)}}
 body.has-bg{--panel:rgba(20,22,27,.58);--card:rgba(36,40,48,.55);--card-hover:rgba(50,55,66,.68);--border-soft:rgba(255,255,255,.08);--border:rgba(255,255,255,.13)}
 body.has-bg .topbar{background:rgba(14,16,20,.62);backdrop-filter:blur(6px) saturate(1.15)}
 body.has-bg .toolbar{background:rgba(14,16,20,.42);backdrop-filter:blur(6px) saturate(1.15)}
@@ -327,8 +314,7 @@ body.has-bg .modal{background:#191b20}
 body.has-bg select option{background:#21242b}
 /* the Background window */
 .osw.bgw{width:900px}
-.bgw-bar{display:flex;align-items:center;gap:12px;margin:10px 2px 8px}
-.bgw-bar .osw-hint{flex:1;margin:0}
+.bgw-bar{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:10px 2px 8px}
 .osw-check{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-weight:700;font-size:.8rem;color:#ff981f;user-select:none}
 .osw-check input{display:none}
 .osw-box{position:relative;width:18px;height:18px;background:#1f1a13;border:1px solid #0e0b07;box-shadow:inset 0 0 0 1px #4a3f31}
@@ -771,7 +757,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 </style>
 </head>
 <body>
-<div id="bgLayer" aria-hidden="true"><div class="bg-img"></div><div class="bg-glow"></div><div class="bg-embers"></div><div class="bg-embers b2"></div></div>
+<div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
   <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built {{BUILD}}">{{VERSION}}</span></h1></div></div>
   <div class="top-stats" id="topStats"></div>
@@ -823,7 +809,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
           <option value="qp_asc">Quest points (low to high)</option><option value="qp_desc">Quest points (high to low)</option>
           <option value="missing" data-combat="1">Fewest missing requirements</option><option value="cxp" data-combat="1">Most XP</option>
         </select>
-        <button class="filter-btn bg-btn" id="bgBtn" title="Background: an OSRS login screen behind the page"><img src="https://oldschool.runescape.wiki/images/Lumbridge_painting.png" alt="" onerror="this.remove()">Background</button>
+        <button class="filter-btn bg-btn" id="bgBtn" title="Background: an OSRS login screen behind the page"><img src="https://oldschool.runescape.wiki/images/Isafdar_%28painting%29_icon.png" alt="" onerror="this.remove()">Background</button>
         <div class="cx-wrap"><button class="filter-btn cx-btn" id="libCombat" title="Only quests that give XP in a skill (or any combat skill)"></button></div></div>
     </div>
     <div class="scroll"><div class="lib-list" id="libList"></div></div>
@@ -911,9 +897,8 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
   <button class="lamp-confirm" id="xpfConfirm" disabled><span>Confirm</span></button>
 </div></div>
 <div class="modal-backdrop modal-hidden" id="bgModal"><div class="osw bgw">
-  <div class="osw-title"><img src="https://oldschool.runescape.wiki/images/Lumbridge_painting.png" class="osw-ticon" alt="">Background<button class="osw-x" data-close="bgModal" title="Close"></button></div>
-  <div class="bgw-bar"><span class="osw-hint">OSRS login screens, behind frosted glass. Click one to use it.</span>
-    <label class="osw-check"><input type="checkbox" id="bgAnim"><span class="osw-box"></span>Animated</label></div>
+  <div class="osw-title"><img src="https://oldschool.runescape.wiki/images/Isafdar_%28painting%29_icon.png" class="osw-ticon" alt="">Background<button class="osw-x" data-close="bgModal" title="Close"></button></div>
+  <div class="bgw-bar"><label class="osw-check"><input type="checkbox" id="bgAnim"><span class="osw-box"></span>Animated</label></div>
   <div class="osw-body"><div class="bgw-grid" id="bgGrid"></div></div>
 </div></div>
 <div class="modal-backdrop modal-hidden" id="lampPrioModal"><div class="osw" id="lpWin">

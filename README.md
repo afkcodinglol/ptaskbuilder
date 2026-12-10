@@ -75,7 +75,7 @@ Buttons sink slightly when pressed. The page makes no sounds.
 - **Background**: the Background button (beside the XP filter in the library) opens a window of OSRS login
   screen backgrounds as cards (from the OSRS Wiki's login screen gallery, None first). The chosen one sits behind
   the page, and the panels turn to light frosted glass so the art still shows. Animated (on by default, a
-  switch in the window) adds a slow pan and zoom, flickering torch light and rising embers. The choice is saved.
+  switch in the window) slowly pans the picture side to side and back (90 seconds each way). The choice is saved.
 - **Planner settings icons**: each switch has an OSRS sprite (skill icons for Alternate training, a quest
   point > Strength for Quest XP before training, Burst of Strength for the combat route, the Farming icon,
   a grimy ranarr for farm runs, white berries for gathering, the Slayer icon, a phoenix crossbow for partner
