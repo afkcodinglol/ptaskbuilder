@@ -66,7 +66,7 @@ function startLampCfg(){ return Object.assign(JSON.parse(JSON.stringify(DEFAULT_
 const DEFAULTS = {mode:'iron', autofill:true, variety:2, capMin:120, questXp:true, enforceRec:true, partner:true,
   defPure:false, wintertodt:true, startMode:'fresh', startLevels:{}, goals:{}, includeQuests:true,
   genMode:'replace', skillTab:'projected', libTab:'quests', libSort:'optimal_iron', libSortV2:true, spread:true, questPref:'questfirst', acquire:true, hardcore:false, gatherFirst:false, combatRoute:true, farmRoute:true, farmRuns:true, sound:true,
-  lampCfg:startLampCfg(), lampV2:true, lampV3:true, lampV4:true, bg:'', bgAnim:true,
+  lampCfg:startLampCfg(), lampV2:true, lampV3:true, lampV4:true, lampV5:true, bg:'', bgAnim:true,
   /* Slayer combat XP, matched to the plugin's Slayer skiller settings (skill limits: -1 never trains it;
      the plugin caps Defence at 1 unless changed) */
   slayerCombat:true, slayerStyle:'MELEE', slayerLim:{ATTACK:99, STRENGTH:99, DEFENCE:1, RANGED:99, MAGIC:99}};
@@ -105,6 +105,13 @@ function load(){
         const o = settings.lampCfg && settings.lampCfg.order;
         if(Array.isArray(o) && JSON.stringify(o) === JSON.stringify(DEFAULT_LAMP_CFG.order)) settings.lampCfg.order = [];
         settings.lampV4 = true;
+      }
+      /* one time: the early Magic and Hunter lamps (Client of Kourend; X Marks the Spot, Ernest the Chicken)
+         are set in the window as the defaults, unless the user already picked a skill for them */
+      if(!(d.settings || {}).lampV5){
+        const q = settings.lampCfg && settings.lampCfg.quests;
+        if(q) for(const [k, [sk]] of Object.entries(LAMP_STRATEGY)) if(!q[k]) q[k] = sk;
+        settings.lampV5 = true;
       }
       tasks = Array.isArray(d.tasks) ? d.tasks.filter(t => t && t.raw) : [];
       tasks.forEach(t => { t.raw = fixAcquireRaw(t.raw); });
@@ -788,11 +795,13 @@ function renderLampPrio(){
     .sort((a, b) => (!!d.quests[b.e.id] - !!d.quests[a.e.id]) || a.e.name.localeCompare(b.e.name))
     .filter(x => !q || x.e.name.toLowerCase().includes(q) || SKILL_LABEL(d.quests[x.e.id] || '').toLowerCase().includes(q));
   $('#lpQuests').innerHTML = cards.map(({e, min}) => {
-    const cur = d.quests[e.id] || '';
-    return `<button class="osw-q${cur ? ' set' : ''}" data-q="${e.id}" title="${esc(e.name)}: choose the skill for its lamps">
+    const cur = d.quests[e.id] || '', why = LAMP_STRATEGY[e.id];
+    const tip = why && cur === why[0] ? `${e.name}: ${why[1]}` : `${e.name}: choose the skill for its lamps`;
+    return `<button class="osw-q${cur ? ' set' : ''}" data-q="${e.id}" title="${esc(tip)}">
       <img class="osw-qi" src="${e.type === 'DIARY' ? DIARY_ICON : QP_ICON}" alt="" onerror="this.style.visibility='hidden'">
-      <span class="osw-qn"><b>${esc(e.name)}</b><span>${xpText(e)}${min > 1 ? `, skill ${min}+` : ''}</span></span>
+      <span class="osw-qn"><b>${esc(e.name)}</b><span>${why && cur === why[0] ? `<i class="osw-qtag">!</i>${why[0] === 'MAGIC' ? '9 Magic early' : '12 Hunter for Ascent'}` : xpText(e) + (min > 1 ? `, skill ${min}+` : '')}</span></span>
       <span class="osw-qs">${cur ? skillImg(cur, 'osw-qsk') : `<img src="${LAMP_ICON}" class="osw-qsk" alt="">`}<small>${cur ? SKILL_LABEL(cur) : 'Skill order'}</small></span>
+
     </button>`;
   }).join('') || '<div class="lp-empty">No quest matches</div>';
   const nSet = Object.keys(d.quests).length;
@@ -812,6 +821,14 @@ function openLampPick(title, skills, cur, withOrder, cb){
   $('#lpPick').hidden = false;
 }
 function closeLampPick(){ $('#lpPick').hidden = true; lpPickCb = null; }
+/* changing an early lamp that was set on purpose: say why it is set like that first */
+function lampWarn(name, [sk, why], to, ok){
+  $('#lpWarnTitle').innerHTML = `${skillImg(sk, 'osw-skic')}<span><b>${esc(name)}</b> is set to <b>${SKILL_LABEL(sk)}</b></span>`;
+  $('#lpWarnText').textContent = why;
+  $('#lpWarnOk').textContent = to ? `Use ${SKILL_LABEL(to)} anyway` : 'Follow the skill order anyway';
+  $('#lpWarnOk').onclick = () => { $('#lpWarn').hidden = true; ok(); };
+  $('#lpWarn').hidden = false;
+}
 function bindLampPrio(){
   $$('#lpWin .osw-tab').forEach(b => b.addEventListener('click', () => lpSetTab(b.dataset.tab)));
   for(const L of LP_LISTS){
@@ -844,12 +861,21 @@ function bindLampPrio(){
     const ent = lampEntriesAll().find(x => x.id === b.dataset.q); if(!ent) return;
     const skills = ent.lamps[0].skills || LAMP_GRID;
     openLampPick(`Choose the stat for <b>${esc(ent.name)}</b>`, skills, lpDraft.quests[ent.id] || '', true, s => {
-      if(s) lpDraft.quests[ent.id] = s; else delete lpDraft.quests[ent.id];
-      renderLampPrio();
+      const set = () => { if(s) lpDraft.quests[ent.id] = s; else delete lpDraft.quests[ent.id]; renderLampPrio(); };
+      const why = LAMP_STRATEGY[ent.id];
+      if(why && s !== why[0] && lpDraft.quests[ent.id] === why[0]) lampWarn(ent.name, why, s, set); else set();
     });
   });
   $('#lpPickGrid').addEventListener('click', e => { const b = e.target.closest('.osw-sk'); if(!b) return; const cb = lpPickCb; closeLampPick(); if(cb) cb(b.dataset.s); });
   $('#lpPickCancel').addEventListener('click', closeLampPick);
+  $('#lpWarnNo').addEventListener('click', () => { $('#lpWarn').hidden = true; });
+  /* the "until" boxes: the mouse wheel steps the level (there are no spinner arrows) */
+  for(const L of LP_LISTS) $(L.list).addEventListener('wheel', e => {
+    const inp = e.target.closest('.lp-until input'); if(!inp) return;
+    e.preventDefault();
+    const v = Math.min(99, Math.max(2, (parseInt(inp.value, 10) || 99) + (e.deltaY < 0 ? 1 : -1)));
+    inp.value = v; inp.dispatchEvent(new Event('change', {bubbles:true}));
+  }, {passive:false});
   $('#lpPick').addEventListener('click', e => { if(e.target.id === 'lpPick') closeLampPick(); });
   $('#lpQuestFilter').addEventListener('input', renderLampPrio);
   $('#lpReset').addEventListener('click', () => { lpDraft = startLampCfg(); renderLampPrio(); });

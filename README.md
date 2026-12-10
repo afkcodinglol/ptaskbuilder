@@ -83,7 +83,11 @@ Buttons sink slightly when pressed. The page makes no sounds.
 - **Lamp priority**: the Lamp priority button opens a window styled like an OSRS interface, with two tabs:
   Skill order (the two lists below) and Quest lamps (every quest and diary that gives lamps, as cards). Skills
   are added, and a quest's lamps sent to one skill, from a picker laid out like the game's Skills tab that shows
-  only the skills that lamp allows. It sets which skills XP lamps are redeemed on, in
+  only the skills that lamp allows. The early lamps are set on purpose by default: Client of Kourend on Magic
+  (1 to 9 Magic for Witch's House), X Marks the Spot and Ernest the Chicken on Hunter (with the Natural
+  History Quiz, the 12 Hunter for The Ascent of Arceuus). Their cards say why, and changing one shows a
+  warning card first (Keep it, or use the new skill anyway). The "until" boxes have no spinner arrows: type
+  a level or scroll the mouse wheel over one. It sets which skills XP lamps are redeemed on, in
   order, each with an optional "until" level (empty at first: you pick your own; no combat skills, never
   Slayer). Until at least one skill is in it the button glows green and no task can be added (library,
   goals, Insert and Import open the window instead); a saved list still on the old default (Prayer until 43,

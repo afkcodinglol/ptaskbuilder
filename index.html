@@ -366,7 +366,11 @@ body.has-bg select option{background:#21242b}
 .osw .lp-ic{width:24px;height:24px;object-fit:contain;image-rendering:pixelated}
 .osw .lp-name{flex:1;font-weight:700;font-size:.8rem;color:#fff}
 .osw .lp-until{display:flex;align-items:center;gap:4px;font-size:.68rem;color:#c8b48a}
-.osw .lp-until input{width:38px;padding:2px;text-align:center;font:700 .74rem Verdana,sans-serif;color:#ffff00;text-shadow:none;background:#1f1a13;border:1px solid #0e0b07}
+.osw .lp-until input{width:30px;height:20px;padding:0;text-align:center;font:700 .76rem Verdana,sans-serif;color:#ffff00;text-shadow:1px 1px 0 #000;
+  background:#1f1a13;border:1px solid #0e0b07;box-shadow:inset 0 0 0 1px #3a3126;-moz-appearance:textfield;appearance:textfield;cursor:ns-resize}
+.osw .lp-until input::-webkit-inner-spin-button,.osw .lp-until input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.osw .lp-until input::placeholder{color:#8a7a5c;text-shadow:none}
+.osw .lp-until input:focus{outline:1px solid #ff981f;cursor:text}
 .osw .lp-btns{display:flex;gap:2px}
 .osw .lp-mv,.osw .lp-rm{width:21px;height:21px;display:grid;place-items:center;cursor:pointer;color:#ff981f;border:1px solid #1c1710;
   background:linear-gradient(#5a4d3a,#3e3428);box-shadow:inset 0 1px 0 #7a6a50}
@@ -394,9 +398,19 @@ body.has-bg select option{background:#21242b}
 .osw-qn b{font-size:.74rem;color:#ff981f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .osw-q.set .osw-qn b{color:#ffff00}
 .osw-qn span{font-size:.64rem;color:#c8b48a}
-.osw-qs{display:flex;flex-direction:column;align-items:center;justify-content:center;width:64px;height:40px;flex-shrink:0;background:#2a231a;border:1px solid #1c1710;box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
-.osw-qsk{width:22px;height:22px;object-fit:contain;image-rendering:pixelated}
-.osw-qs small{font-size:.56rem;color:#fff;white-space:nowrap}
+.osw-qs{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:70px;height:42px;flex-shrink:0;
+  background:#241e16;border:1px solid #0e0b07;box-shadow:inset 0 0 0 1px #5a4b37,inset 0 2px 4px rgba(0,0,0,.55)}
+.osw-qsk{width:22px;height:20px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(1px 1px 0 #000)}
+.osw-qs small{font-size:.64rem;font-weight:700;color:#ff981f;white-space:nowrap;letter-spacing:.01em}
+.osw-q{position:relative}
+.osw-qtag{display:inline-grid;place-items:center;width:11px;height:11px;margin-right:4px;vertical-align:-1px;font:normal 700 .55rem Verdana,sans-serif;color:#000;text-shadow:none;
+  background:#ffff00;border:1px solid #0e0b07;border-radius:50%}
+.osw-q.set .osw-qn span{color:#e0cc9a}
+.osw-warnbox{width:420px}
+.osw-warntitle{display:flex;align-items:center;justify-content:center;gap:8px}
+.osw-warntitle b{color:#ffff00}
+.osw-warntext{padding:8px 10px;font-size:.74rem;line-height:1.5;color:#fff;background:#2e271e;border:1px solid #1c1710}
+.osw-warnbtns{display:flex;justify-content:center;gap:8px}
 .osw-q.set .osw-qs small{color:#ffff00}
 .osw-summary{min-height:16px;margin:8px 2px 0;font-size:.7rem;color:#c8b48a}
 .osw-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
@@ -759,7 +773,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-10 15:02">v1.151</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-10 15:11">v1.152</span></h1></div></div>
   <div class="top-stats" id="topStats"></div>
 </header>
 
@@ -934,6 +948,11 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
     <div class="osw-picktitle" id="lpPickTitle"></div>
     <div class="osw-pickgrid" id="lpPickGrid"></div>
     <button class="osw-btn" id="lpPickCancel">Cancel</button>
+  </div></div>
+  <div class="osw-pick" id="lpWarn" hidden><div class="osw-pickbox osw-warnbox">
+    <div class="osw-picktitle osw-warntitle" id="lpWarnTitle"></div>
+    <div class="osw-warntext" id="lpWarnText"></div>
+    <div class="osw-warnbtns"><button class="osw-btn osw-save" id="lpWarnNo">Keep it</button><button class="osw-btn" id="lpWarnOk"></button></div>
   </div></div>
 </div></div>
 <div class="modal-backdrop modal-hidden" id="paramModal"><div class="modal">
@@ -1762,7 +1781,13 @@ function pureBlocked(k, S, seen){
 const LAMP_COMBAT_ONLY = ['ATTACK', 'STRENGTH', 'DEFENCE', 'RANGED', 'MAGIC', 'HITPOINTS'];
 const DEFAULT_LAMP_CFG = {order:[{s:'PRAYER', until:43}, {s:'HERBLORE'}, {s:'SAILING'}],
   combat:[{s:'PRAYER', until:43}, {s:'RANGED'}, {s:'MAGIC'}, {s:'STRENGTH'}, {s:'ATTACK'}, {s:'DEFENCE'}, {s:'HITPOINTS'}],
-  quests:{THE_TOURIST_TRAP:'AGILITY', CLIENT_OF_KOUREND:'MAGIC', SHADOW_OF_THE_STORM:'RANGED'}};
+  quests:{THE_TOURIST_TRAP:'AGILITY', CLIENT_OF_KOUREND:'MAGIC', SHADOW_OF_THE_STORM:'RANGED',
+    X_MARKS_THE_SPOT:'HUNTER', ERNEST_THE_CHICKEN:'HUNTER'}};
+/* early quest lamps set on purpose: the Lamp priority window warns before one is changed */
+const LAMP_STRATEGY = {
+  CLIENT_OF_KOUREND:['MAGIC', "Its two lamps take Magic from 1 to 9 for Witch's House (the ironman opener's Hitpoints quest) and early Magic quests. Ironmen have no other way to get Magic to 7 before that."],
+  X_MARKS_THE_SPOT:['HUNTER', 'With the Natural History Quiz (1,000 Hunter XP), this lamp and Ernest the Chicken\'s give the 12 Hunter The Ascent of Arceuus needs (one of Kharedst\'s memoirs pages) without any Hunter training.'],
+  ERNEST_THE_CHICKEN:['HUNTER', 'With the Natural History Quiz (1,000 Hunter XP), this lamp and X Marks the Spot\'s give the 12 Hunter The Ascent of Arceuus needs (one of Kharedst\'s memoirs pages) without any Hunter training.']};
 const PRAYER_VALUE = 3;
 const LAMP_NEED = 'lamps needed here';   /* reason text of lamps the account can't do without (kept by every lamp pass) */      /* ironmen: weight of Prayer XP from quests and lamps against training it */
 const SLAYER_QUESTS = ['NATURAL_HISTORY_QUIZ', 'A_PORCINE_OF_INTEREST', 'RFD_DWARF'];
@@ -6629,7 +6654,7 @@ function startLampCfg(){ return Object.assign(JSON.parse(JSON.stringify(DEFAULT_
 const DEFAULTS = {mode:'iron', autofill:true, variety:2, capMin:120, questXp:true, enforceRec:true, partner:true,
   defPure:false, wintertodt:true, startMode:'fresh', startLevels:{}, goals:{}, includeQuests:true,
   genMode:'replace', skillTab:'projected', libTab:'quests', libSort:'optimal_iron', libSortV2:true, spread:true, questPref:'questfirst', acquire:true, hardcore:false, gatherFirst:false, combatRoute:true, farmRoute:true, farmRuns:true, sound:true,
-  lampCfg:startLampCfg(), lampV2:true, lampV3:true, lampV4:true, bg:'', bgAnim:true,
+  lampCfg:startLampCfg(), lampV2:true, lampV3:true, lampV4:true, lampV5:true, bg:'', bgAnim:true,
   /* Slayer combat XP, matched to the plugin's Slayer skiller settings (skill limits: -1 never trains it;
      the plugin caps Defence at 1 unless changed) */
   slayerCombat:true, slayerStyle:'MELEE', slayerLim:{ATTACK:99, STRENGTH:99, DEFENCE:1, RANGED:99, MAGIC:99}};
@@ -6668,6 +6693,13 @@ function load(){
         const o = settings.lampCfg && settings.lampCfg.order;
         if(Array.isArray(o) && JSON.stringify(o) === JSON.stringify(DEFAULT_LAMP_CFG.order)) settings.lampCfg.order = [];
         settings.lampV4 = true;
+      }
+      /* one time: the early Magic and Hunter lamps (Client of Kourend; X Marks the Spot, Ernest the Chicken)
+         are set in the window as the defaults, unless the user already picked a skill for them */
+      if(!(d.settings || {}).lampV5){
+        const q = settings.lampCfg && settings.lampCfg.quests;
+        if(q) for(const [k, [sk]] of Object.entries(LAMP_STRATEGY)) if(!q[k]) q[k] = sk;
+        settings.lampV5 = true;
       }
       tasks = Array.isArray(d.tasks) ? d.tasks.filter(t => t && t.raw) : [];
       tasks.forEach(t => { t.raw = fixAcquireRaw(t.raw); });
@@ -7351,11 +7383,13 @@ function renderLampPrio(){
     .sort((a, b) => (!!d.quests[b.e.id] - !!d.quests[a.e.id]) || a.e.name.localeCompare(b.e.name))
     .filter(x => !q || x.e.name.toLowerCase().includes(q) || SKILL_LABEL(d.quests[x.e.id] || '').toLowerCase().includes(q));
   $('#lpQuests').innerHTML = cards.map(({e, min}) => {
-    const cur = d.quests[e.id] || '';
-    return `<button class="osw-q${cur ? ' set' : ''}" data-q="${e.id}" title="${esc(e.name)}: choose the skill for its lamps">
+    const cur = d.quests[e.id] || '', why = LAMP_STRATEGY[e.id];
+    const tip = why && cur === why[0] ? `${e.name}: ${why[1]}` : `${e.name}: choose the skill for its lamps`;
+    return `<button class="osw-q${cur ? ' set' : ''}" data-q="${e.id}" title="${esc(tip)}">
       <img class="osw-qi" src="${e.type === 'DIARY' ? DIARY_ICON : QP_ICON}" alt="" onerror="this.style.visibility='hidden'">
-      <span class="osw-qn"><b>${esc(e.name)}</b><span>${xpText(e)}${min > 1 ? `, skill ${min}+` : ''}</span></span>
+      <span class="osw-qn"><b>${esc(e.name)}</b><span>${why && cur === why[0] ? `<i class="osw-qtag">!</i>${why[0] === 'MAGIC' ? '9 Magic early' : '12 Hunter for Ascent'}` : xpText(e) + (min > 1 ? `, skill ${min}+` : '')}</span></span>
       <span class="osw-qs">${cur ? skillImg(cur, 'osw-qsk') : `<img src="${LAMP_ICON}" class="osw-qsk" alt="">`}<small>${cur ? SKILL_LABEL(cur) : 'Skill order'}</small></span>
+
     </button>`;
   }).join('') || '<div class="lp-empty">No quest matches</div>';
   const nSet = Object.keys(d.quests).length;
@@ -7375,6 +7409,14 @@ function openLampPick(title, skills, cur, withOrder, cb){
   $('#lpPick').hidden = false;
 }
 function closeLampPick(){ $('#lpPick').hidden = true; lpPickCb = null; }
+/* changing an early lamp that was set on purpose: say why it is set like that first */
+function lampWarn(name, [sk, why], to, ok){
+  $('#lpWarnTitle').innerHTML = `${skillImg(sk, 'osw-skic')}<span><b>${esc(name)}</b> is set to <b>${SKILL_LABEL(sk)}</b></span>`;
+  $('#lpWarnText').textContent = why;
+  $('#lpWarnOk').textContent = to ? `Use ${SKILL_LABEL(to)} anyway` : 'Follow the skill order anyway';
+  $('#lpWarnOk').onclick = () => { $('#lpWarn').hidden = true; ok(); };
+  $('#lpWarn').hidden = false;
+}
 function bindLampPrio(){
   $$('#lpWin .osw-tab').forEach(b => b.addEventListener('click', () => lpSetTab(b.dataset.tab)));
   for(const L of LP_LISTS){
@@ -7407,12 +7449,21 @@ function bindLampPrio(){
     const ent = lampEntriesAll().find(x => x.id === b.dataset.q); if(!ent) return;
     const skills = ent.lamps[0].skills || LAMP_GRID;
     openLampPick(`Choose the stat for <b>${esc(ent.name)}</b>`, skills, lpDraft.quests[ent.id] || '', true, s => {
-      if(s) lpDraft.quests[ent.id] = s; else delete lpDraft.quests[ent.id];
-      renderLampPrio();
+      const set = () => { if(s) lpDraft.quests[ent.id] = s; else delete lpDraft.quests[ent.id]; renderLampPrio(); };
+      const why = LAMP_STRATEGY[ent.id];
+      if(why && s !== why[0] && lpDraft.quests[ent.id] === why[0]) lampWarn(ent.name, why, s, set); else set();
     });
   });
   $('#lpPickGrid').addEventListener('click', e => { const b = e.target.closest('.osw-sk'); if(!b) return; const cb = lpPickCb; closeLampPick(); if(cb) cb(b.dataset.s); });
   $('#lpPickCancel').addEventListener('click', closeLampPick);
+  $('#lpWarnNo').addEventListener('click', () => { $('#lpWarn').hidden = true; });
+  /* the "until" boxes: the mouse wheel steps the level (there are no spinner arrows) */
+  for(const L of LP_LISTS) $(L.list).addEventListener('wheel', e => {
+    const inp = e.target.closest('.lp-until input'); if(!inp) return;
+    e.preventDefault();
+    const v = Math.min(99, Math.max(2, (parseInt(inp.value, 10) || 99) + (e.deltaY < 0 ? 1 : -1)));
+    inp.value = v; inp.dispatchEvent(new Event('change', {bubbles:true}));
+  }, {passive:false});
   $('#lpPick').addEventListener('click', e => { if(e.target.id === 'lpPick') closeLampPick(); });
   $('#lpQuestFilter').addEventListener('input', renderLampPrio);
   $('#lpReset').addEventListener('click', () => { lpDraft = startLampCfg(); renderLampPrio(); });

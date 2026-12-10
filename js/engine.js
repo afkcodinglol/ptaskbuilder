@@ -57,7 +57,13 @@ function pureBlocked(k, S, seen){
 const LAMP_COMBAT_ONLY = ['ATTACK', 'STRENGTH', 'DEFENCE', 'RANGED', 'MAGIC', 'HITPOINTS'];
 const DEFAULT_LAMP_CFG = {order:[{s:'PRAYER', until:43}, {s:'HERBLORE'}, {s:'SAILING'}],
   combat:[{s:'PRAYER', until:43}, {s:'RANGED'}, {s:'MAGIC'}, {s:'STRENGTH'}, {s:'ATTACK'}, {s:'DEFENCE'}, {s:'HITPOINTS'}],
-  quests:{THE_TOURIST_TRAP:'AGILITY', CLIENT_OF_KOUREND:'MAGIC', SHADOW_OF_THE_STORM:'RANGED'}};
+  quests:{THE_TOURIST_TRAP:'AGILITY', CLIENT_OF_KOUREND:'MAGIC', SHADOW_OF_THE_STORM:'RANGED',
+    X_MARKS_THE_SPOT:'HUNTER', ERNEST_THE_CHICKEN:'HUNTER'}};
+/* early quest lamps set on purpose: the Lamp priority window warns before one is changed */
+const LAMP_STRATEGY = {
+  CLIENT_OF_KOUREND:['MAGIC', "Its two lamps take Magic from 1 to 9 for Witch's House (the ironman opener's Hitpoints quest) and early Magic quests. Ironmen have no other way to get Magic to 7 before that."],
+  X_MARKS_THE_SPOT:['HUNTER', 'With the Natural History Quiz (1,000 Hunter XP), this lamp and Ernest the Chicken\'s give the 12 Hunter The Ascent of Arceuus needs (one of Kharedst\'s memoirs pages) without any Hunter training.'],
+  ERNEST_THE_CHICKEN:['HUNTER', 'With the Natural History Quiz (1,000 Hunter XP), this lamp and X Marks the Spot\'s give the 12 Hunter The Ascent of Arceuus needs (one of Kharedst\'s memoirs pages) without any Hunter training.']};
 const PRAYER_VALUE = 3;
 const LAMP_NEED = 'lamps needed here';   /* reason text of lamps the account can't do without (kept by every lamp pass) */      /* ironmen: weight of Prayer XP from quests and lamps against training it */
 const SLAYER_QUESTS = ['NATURAL_HISTORY_QUIZ', 'A_PORCINE_OF_INTEREST', 'RFD_DWARF'];
