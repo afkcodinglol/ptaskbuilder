@@ -661,7 +661,15 @@ function foundryBeforeGear(list, start, o){
   if(!list.some(isGF)) return list;
   let cur = list, s0 = simulate(cur, start, o);
   /* up to 3% slower: keeping the gear out of the crucible is worth some time */
-  const ok = cand => { const s1 = simulate(cand, start, o); if(s1.issues > s0.issues || s1.total > s0.total * 1.03 + 10) return false; cur = cand; s0 = s1; return true; };
+  /* and no task short of more than before (a total alone let Bone Voyage lose its Dig Site while
+     something else was fixed) */
+  const ok = cand => {
+    const s1 = simulate(cand, start, o);
+    if(s1.issues > s0.issues || s1.total > s0.total * 1.03 + 10) return false;
+    const had = new Map(cur.map((t, i) => [t, s0.rows[i].issues.length]));
+    if(cand.some((t, i) => s1.rows[i].issues.length > (had.get(t) || 0))) return false;
+    cur = cand; s0 = s1; return true;
+  };
   /* the bars a Foundry task at i uses: iron and steel from 30 Smithing and 30 Mining, else bronze and iron */
   const metals = i => { const st = s0.states[i]; return st && lvl(st, 'SMITHING') >= 30 && lvl(st, 'MINING') >= 30 ? ['Iron bar', 'Steel bar'] : ['Bronze bar', 'Iron bar']; };
   for(let guard = 0; guard < 40; guard++){
@@ -674,11 +682,17 @@ function foundryBeforeGear(list, start, o){
       if(!late.length) continue;
       /* the quest goes with the tasks after it, up to the Foundry, that need it (Recruitment Drive needs Black
          Knights' Fortress) */
-      const f = late[late.length - 1], keys = new Set([parseRaw(cur[q].raw).key]), go = new Set([q]);
-      for(let j = q + 1; j <= f; j++){
-        const p = parseRaw(cur[j].raw), e = p.entry;
-        if(e && p.key && [...(e.pre || []), ...(o.mode === 'iron' ? e.ipre || [] : [])].some(k => keys.has(k))){ go.add(j); keys.add(p.key); }
-      }
+      const f = late[late.length - 1], keys = new Set(), go = new Set();
+      /* a task that goes takes the quests after it that need it (Bone Voyage goes with its Dig Site) */
+      const take = j0 => {
+        go.add(j0); const k0 = parseRaw(cur[j0].raw).key; if(k0) keys.add(k0);
+        for(let j = j0 + 1; j <= f; j++){
+          if(go.has(j)) continue;
+          const p = parseRaw(cur[j].raw), e = p.entry;
+          if(e && p.key && [...(e.pre || []), ...(o.mode === 'iron' ? e.ipre || [] : [])].some(k => keys.has(k))){ go.add(j); keys.add(p.key); }
+        }
+      };
+      take(q);
       /* and with the tasks in between that the move leaves unmet (The Dig Site wants Recruitment Drive's
          Herblore XP), as long as no Foundry task has to go too */
       const bad0 = new Set(cur.filter((t, i) => s0.rows[i].issues.length));
@@ -690,7 +704,7 @@ function foundryBeforeGear(list, start, o){
         const s1 = simulate(cand, start, o);
         const add = cand.filter((t, i) => s1.rows[i].issues.length && !bad0.has(t)).map(t => cur.indexOf(t)).filter(j => j > q && j <= f && !go.has(j));
         if(!add.length || add.some(j => isGF(cur[j]))) break;
-        add.forEach(j => go.add(j));
+        add.forEach(take);
       }
       if(done){ moved = true; break; }
       if(late.length === 1 && ok(cur.slice(0, q).concat([cur[f]], cur.slice(q, f), cur.slice(f + 1)))){ moved = true; break; }
