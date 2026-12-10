@@ -284,6 +284,8 @@ function valuablesShards(S, target){
    valuables if the plan needs a lot (earnCoins). */
 const FOOD_PER_FIGHT = 5, FOOD_BATCH = 27, FOOD_PRICE = 97;   /* FOOD_BATCH: the most one gather buys */
 const FOOD_SHOP = [['Swordfish', 3], ['Lobster', 3]];   /* [item, stock a world] */
+/* hardcore ironman armour, worn from the first fight on (hcGear) */
+const HC_DEFENCE = 5, HC_ARMOUR = ['Steel full helm', 'Steel platebody', 'Steel platelegs'];
 const FOOD_IDS = new Set(FOOD_SHOP.map(([n]) => n.toLowerCase()));
 const FOOD_TEXT = 'swordfish and lobsters';
 const FOOD_ALL_TEXT = {all:'all the food the rest of the list eats, its fights and combat training, in one trip: about 10% spare',
@@ -1237,9 +1239,37 @@ function addAcquires(list, start, o){
     foodTask.refills += k; foodTask.food += food; foodTask.coins += cost;
     if(!foodTask.what.includes(what)) foodTask.what.push(what);
   };
+  /* Hardcore ironman safety (the user, 2026-12-10, after a hardcore ironman died in Twilight's Promise with
+     1 Defence): 5 Defence and steel armour (full helm, platebody, platelegs, about 3,700 coins) before the
+     first quest that fights; the helm comes from the Varlamore shops, so it waits for Children of the Sun
+     and is gathered before the next fight after it. Not on a pure (no Defence). */
+  let hcBusy = false;
+  const hcGear = name => {
+    if(hcBusy || o.mode !== 'iron' || !o.hardcore || o.defPure) return;
+    hcBusy = true;
+    try {
+      /* the coins for every piece first, so Defence (or the quest) sits between the Sailing and the gathers */
+      const need = HC_ARMOUR.filter(it => !gotTool.has(it) && !(stock(it) > 0) && canAcquire(it, S));
+      const cost = need.reduce((a, it) => a + (SHOP_PRICE[it] || 0), 0);
+      if(cost > coins) earnCoins(cost, `steel armour for hardcore safety (${cost.toLocaleString()} coins)`);
+      if(lvl(S, 'DEFENCE') < HC_DEFENCE){
+        const raw = `SKILL:DEFENCE:${HC_DEFENCE}`, pd = parseRaw(raw), m = taskMinutes(S, pd, o);
+        paySupplies(pd);
+        out.push({raw, why:`Hardcore safety: ${HC_DEFENCE} Defence to wear steel armour before ${name}`});
+        applyTask(S, pd); placed(pd, m);
+      }
+      for(const it of need){
+        const price = SHOP_PRICE[it] || 0;
+        pushGather(`ACQUIRE:${acquireName(it)},1-1`, `${ACQUIRE_WHY}hardcore safety: ${it.toLowerCase()} (${price.toLocaleString()} coins) to wear from ${name} on`, {name:it, tool:true});
+        gotTool.add(it);
+        coins -= price;
+      }
+    } finally { hcBusy = false; }
+  };
   const doQuest = (t, p) => {
     if(busy.has(p.key) || S.done.has(p.key)) return;
     busy.add(p.key);
+    if(fightsIn(p.entry)) hcGear(p.entry.name);
     const cost = (QUEST_ITEMS[p.entry.id] || []).filter(it => it.name === 'Coins').reduce((a, it) => a + it.qty, 0)
       + (QUEST_ITEMS[p.entry.id] || []).filter(it => SHOP_PRICE[it.name] && !canAcquire(it.name, S)).reduce((a, it) => a + SHOP_PRICE[it.name] * it.qty, 0);
     /* food: a batch of 27 swordfish and lobsters bought before a fight the bank's food won't cover (coins

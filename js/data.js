@@ -202,7 +202,7 @@ q('RECRUITMENT_DRIVE','Recruitment Drive',1,'n','','BLACK_KNIGHTS_FORTRESS,DRUID
 q('A_KINGDOM_DIVIDED','A Kingdom Divided',2,'e','AGI:54,CRA:38,HER:50,MAG:50,MIN:42,THI:52,WC:52,ATT:50,STR:50,RNG:50','THE_DEPTHS_OF_DESPAIR,THE_QUEEN_OF_THIEVES,THE_ASCENT_OF_ARCEUUS,THE_FORSAKEN_TOWER,TALE_OF_THE_RIGHTEOUS','',{lamp:'2 x 10,000 XP lamps (skill of 40+)',lamps:[[10000,2,null,40]]});
 q('DEATH_ON_THE_ISLE','Death on the Isle',2,'i','AGI:32,THI:34','CHILDREN_OF_THE_SUN','AGI:7500,CRA:5000,THI:10000');
 q('WANTED','Wanted!',1,'i','QP:32','RECRUITMENT_DRIVE,THE_LOST_TRIBE,PRIEST_IN_PERIL,ENTER_THE_ABYSS','SLA:5000');
-q('TWILIGHTS_PROMISE',"Twilight's Promise",1,'i','','CHILDREN_OF_THE_SUN','THI:3000',{rec:'CB:30'});
+q('TWILIGHTS_PROMISE',"Twilight's Promise",1,'i','','CHILDREN_OF_THE_SUN','THI:3000',{rec:'CB:30'});   /* the wiki says combat 40 (a Knight of Varlamore spar, max hit 8, and cultists), but 30 from the early quests is enough with 5 Defence and steel armour on a hardcore ironman (the user, 2026-12-10) */
 q('REGICIDE','Regicide',3,'m','AGI:56,CRA:10','UNDERGROUND_PASS','AGI:13750');
 q('ROVING_ELVES','Roving Elves',1,'e','','REGICIDE,WATERFALL_QUEST','STR:10000');
 q('MOURNINGS_END_PART_I',"Mourning's End Part I",2,'m','RNG:60,THI:50','ROVING_ELVES,BIG_CHOMPY_BIRD_HUNTING,SHEEP_HERDER','HP:25000,THI:40000');
