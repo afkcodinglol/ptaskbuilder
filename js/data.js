@@ -152,7 +152,8 @@ q('DEMON_SLAYER','Demon Slayer',3,'n','','','',{rec:'ATT:20,STR:20,HP:20',lamp:'
 q('UNDERGROUND_PASS','Underground Pass',5,'e','RNG:25,PRA:43,AGI:50','BIOHAZARD','AGI:3000,ATT:3000',{note:'80+ combat recommended so spiders do not aggro'});
 q('THE_GOLEM','The Golem',1,'n','CRA:20,THI:25','','CRA:1000,THI:1000');
 q('SHADOW_OF_THE_STORM','Shadow of the Storm',1,'i','CRA:30','THE_GOLEM,DEMON_SLAYER','',{lamp:'10,000 combat XP',lamps:[[10000,1,'ATT,STR,DEF,HP,RNG,MAG']],
-  rec:'CB:50', melee:'ATT:40,STR:30', note:'Agrith-Naar (level 100) is fought in melee with Silverlight: 40 Attack and 30 Strength first'});
+  melee:'ATT:40,STR:30', note:'Agrith-Naar (level 100) is fought in melee with Silverlight: 40 Attack and 30 Strength first'});
+/* no combat 50 recommendation: the demon is flinched, so melee stats matter, not combat level (the user, 2026-12-10) */
 q('GHOSTS_AHOY','Ghosts Ahoy',2,'i','AGI:25,COO:20','PRIEST_IN_PERIL,THE_RESTLESS_GHOST','PRA:2400');
 q('MAKING_HISTORY','Making History',3,'i','','PRIEST_IN_PERIL,THE_RESTLESS_GHOST','CRA:1000,PRA:1000');
 q('MOUNTAIN_DAUGHTER','Mountain Daughter',2,'i','AGI:20,MAG:9','','ATT:1000,PRA:2000');
