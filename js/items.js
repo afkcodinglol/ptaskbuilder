@@ -200,7 +200,7 @@ const TOOL_ITEMS = new Set(["Chef's hat",'Hammer','Pickaxe','Spade','Chisel','Kn
   'Ice gloves','Lobster pot','Small fishing net','Fishing rod','Fly fishing rod','Barbarian rod',"M'speak amulet",'Catspeak amulet',
   'Bullseye lantern','Ring mould','Necklace mould','Cake tin','Iron spit','Glassblowing pipe','Bird snare','Butterfly net','Silver sickle',
   'Smiths gloves (i)','Mourner gear','Excalibur','Lyre','Candle lantern or torch','Sapphire lantern','Desert shirt','Desert robe','Desert boots',
-  'Gloves','Leather gloves','Ring of charos','Lockpick','Fishbowl','Steel pickaxe','Steel axe','Staff of air']);
+  'Gloves','Leather gloves','Ring of charos','Lockpick','Fishbowl','Steel pickaxe','Steel axe','Staff of fire']);
 /* Ironman tool upgrade bought before the first Mining / Woodcutting work */
 const STEEL_TOOL = {MINING:'Steel pickaxe', WOODCUTTING:'Steel axe'};
 const TOOL_PRICE = {'Steel pickaxe':500, 'Steel axe':200};
@@ -235,7 +235,7 @@ const SHOP_PRICE = {'Air rune':5, 'Water rune':5, 'Earth rune':5, 'Fire rune':5,
   'Black platebody':3840, 'Black platelegs':1920, 'Steel platebody':2000, 'Steel platelegs':1000, 'Cooked meat':4, 'Cup of tea':10,
   'Spice':230, 'Iron spear':91, 'Mithril axe':520, 'Steel full helm':715,
   /* hardcore armour (OSRS Wiki: Barbarian Village Helmet Shop, Horvik and Fortis Blacksmith, Louie) */
-  'Mithril full helm':1430, 'Mithril platebody':5200, 'Mithril platelegs':2600, 'Staff of air':1500, 'Oak plank':250, 'Teak plank':500, 'Mahogany plank':1500,
+  'Mithril full helm':1430, 'Mithril platebody':5200, 'Mithril platelegs':2600, 'Staff of fire':1500, 'Oak plank':250, 'Teak plank':500, 'Mahogany plank':1500,
   'Oak longbow':160, 'Willow longbow':320};
 /* Stealing valuables (Civitas illa Fortis, 50 Thieving, Children of the Sun) is the ironman coin
    method: 45 Thieving XP and 55 coins per valuable (OSRS Wiki), about 1.2 coins per XP on paper, but a bot
@@ -288,9 +288,10 @@ const FOOD_PER_FIGHT = 5, FOOD_BATCH = 27, FOOD_PRICE = 97;   /* FOOD_BATCH: the
 const FOOD_SHOP = [['Swordfish', 3], ['Lobster', 3]];   /* [item, stock a world] */
 /* hardcore ironman armour (hcGear): mithril, worn once the early quests reach these levels */
 const HC_WHY = 'Hardcore safety: ';
-/* Imp Catcher's beads on an ironman: Wind Strike on imps (8 Hitpoints) until all four colours drop, about
-   50 kills: a staff of air and 250 mind runes */
-const IMP_STAFF = 'Staff of air', IMP_RUNES = 250;   /* the Defence task it adds: made again on every plan */
+/* Imp Catcher's beads on an ironman: the gather keeps one of each, so two of each colour (about 90 imp kills
+   at 5/128 a colour). Fire Strike (13 Magic, max hit 8) kills an imp in 2 or 3 casts, Wind Strike (max hit 2)
+   in about 10, so a staff of fire and 300 mind runes (the user, 2026-12-10) */
+const IMP_STAFF = 'Staff of fire', IMP_RUNES = 300;   /* the Defence task it adds: made again on every plan */
 const HC_DEFENCE = 20, HC_ARMOUR = ['Mithril full helm', 'Mithril platebody', 'Mithril platelegs'], HC_READY = {ATTACK:40, STRENGTH:30};
 const FOOD_IDS = new Set(FOOD_SHOP.map(([n]) => n.toLowerCase()));
 const FOOD_TEXT = 'swordfish and lobsters';
@@ -477,7 +478,7 @@ const ACQUIRE_ITEMS = (() => {
   add('Mithril full helm|Mithril platebody|Mithril platelegs');   /* hardcore ironman armour */
   /* Imp Catcher's beads: the backend's ACQUIRE gets them on an ironman only once Children of the Sun is done (the user, 2026-12-10) */
   add('Black bead|Yellow bead|Red bead|White bead', '', 'CHILDREN_OF_THE_SUN');
-  add('Staff of air');   /* Zaff's Superior Staffs (Varrock): Wind Strike on the imps for those beads */
+  add('Staff of fire');   /* Zaff's Superior Staffs (Varrock): Fire Strike on the imps for those beads */
   add('Cooked meat', '', 'PLAGUE_CITY');   /* West Ardougne general store */
   add('Cup of tea|Spice|Iron spear|Mithril axe|Steel full helm', '', 'CHILDREN_OF_THE_SUN');   /* Varlamore shops */
   add('Potato seed|Onion seed|Cabbage seed|Marigold seed');
@@ -1280,18 +1281,18 @@ function addAcquires(list, start, o){
       }
     } finally { hcBusy = false; }
   };
-  /* Imp Catcher on an ironman: the bot kills imps for the beads with Wind Strike, so a staff of air (once)
+  /* Imp Catcher on an ironman: the bot kills imps for the beads with Fire Strike, so a staff of fire (once)
      and mind runes are gathered first, and food: it fights (the user, 2026-12-10) */
   const impSupplies = () => {
     const staff = !gotTool.has(IMP_STAFF) && !stock(IMP_STAFF);
     const cost = (staff ? SHOP_PRICE[IMP_STAFF] : 0) + IMP_RUNES * SHOP_PRICE['Mind rune'];
-    if(cost > coins) earnCoins(cost, `a staff of air and mind runes for the imps (Imp Catcher's beads, about ${cost.toLocaleString()} coins)`);
+    if(cost > coins) earnCoins(cost, `a staff of fire and mind runes for the imps (Imp Catcher's beads, about ${cost.toLocaleString()} coins)`);
     if(staff){
-      pushGather(`ACQUIRE:${IMP_STAFF},1-1`, `${ACQUIRE_WHY}Imp Catcher: ${IMP_STAFF.toLowerCase()} (${SHOP_PRICE[IMP_STAFF].toLocaleString()} coins, Zaff's in Varrock), for Wind Strike on the imps`, {name:IMP_STAFF, tool:true});
+      pushGather(`ACQUIRE:${IMP_STAFF},1-1`, `${ACQUIRE_WHY}Imp Catcher: ${IMP_STAFF.toLowerCase()} (${SHOP_PRICE[IMP_STAFF].toLocaleString()} coins, Zaff's in Varrock), for Fire Strike on the imps`, {name:IMP_STAFF, tool:true});
       gotTool.add(IMP_STAFF);
     }
     const min = stock('Mind rune') + 1;
-    pushGather(`ACQUIRE:Mind rune,${min}-${min + IMP_RUNES}`, `${ACQUIRE_WHY}Imp Catcher: ${IMP_RUNES} mind runes for Wind Strike on the imps (the beads), ${min} kept so it does not trigger again`, {name:'Mind rune'});
+    pushGather(`ACQUIRE:Mind rune,${min}-${min + IMP_RUNES}`, `${ACQUIRE_WHY}Imp Catcher: ${IMP_RUNES} mind runes for Fire Strike on the imps (the beads), ${min} kept so it does not trigger again`, {name:'Mind rune'});
     coins -= cost;
   };
   const doQuest = (t, p) => {
