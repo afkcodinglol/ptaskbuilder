@@ -66,7 +66,7 @@ function startLampCfg(){ return Object.assign(JSON.parse(JSON.stringify(DEFAULT_
 const DEFAULTS = {mode:'iron', autofill:true, variety:2, capMin:120, questXp:true, enforceRec:true, partner:true,
   defPure:false, wintertodt:true, startMode:'fresh', startLevels:{}, goals:{}, includeQuests:true,
   genMode:'replace', skillTab:'projected', libTab:'quests', libSort:'optimal_iron', libSortV2:true, spread:true, questPref:'questfirst', acquire:true, hardcore:false, gatherFirst:false, combatRoute:true, farmRoute:true, farmRuns:true, sound:true,
-  lampCfg:startLampCfg(), lampV2:true, lampV3:true, lampV4:true,
+  lampCfg:startLampCfg(), lampV2:true, lampV3:true, lampV4:true, bg:'', bgAnim:true,
   /* Slayer combat XP, matched to the plugin's Slayer skiller settings (skill limits: -1 never trains it;
      the plugin caps Defence at 1 unless changed) */
   slayerCombat:true, slayerStyle:'MELEE', slayerLim:{ATTACK:99, STRENGTH:99, DEFENCE:1, RANGED:99, MAGIC:99}};
@@ -225,7 +225,8 @@ function opts(extra){
   return Object.assign({mode:settings.mode, variety:VARIETY, capMin:settings.capMin, minChunk:12,
     /* one-life accounts (hardcore ironmen, Hardcore Worlds) always train recommended stats (the bot goes
        into fights prepared) and stay out of the deep Wilderness */
-    questXp:settings.questXp, skipCanifis:settings.skipCanifis !== false, enforceRec:recOn(), partner:settings.partner, defPure:settings.defPure, hardcore:oneLife(),
+    /* Quest past Canifis rooftop is part of Quest XP before training (the user, 2026-12-10) */
+    questXp:settings.questXp, skipCanifis:!!settings.questXp, enforceRec:recOn(), partner:settings.partner, defPure:settings.defPure, hardcore:oneLife(),
     questUnlock:true, questFactor:0.3,
     gatherReqs:settings.mode === 'iron' && settings.acquire, gatherMaxMin:300, combatRoute:!!settings.combatRoute, farmRoute:!!settings.farmRoute, farmRuns:!!settings.farmRuns, lampCfg:settings.lampCfg,
     /* a new account has 25 coins in its bank (the user, 2026-12-09), which the bot sees once a quest has
@@ -670,15 +671,78 @@ function taskSkills(p){
   return [...out].map(s => SKILL_LABEL(s)).join(' ');
 }
 
+/* ---------------- Background ----------------
+   An OSRS login screen (from the wiki's login screen gallery) behind the page, with the panels as frosted
+   glass over it. Animated: a slow pan and zoom, flickering torch light and rising embers. */
+const WIKI_IMG = 'https://oldschool.runescape.wiki/images/';
+const BACKGROUNDS = [
+  ['default', 'Default', 'Default_login_screen_mobile.png'],
+  ['sailing', 'Sailing', 'Login_background_mobile_(Sailing).png'],
+  ['finaldawn', 'Varlamore: The Final Dawn', 'Login_background_mobile_(Varlamore_The_Final_Dawn).png'],
+  ['yama', 'Yama', 'Login_background_mobile_(Yama).png'],
+  ['risingdark', 'Varlamore: The Rising Darkness', 'Login_background_mobile_(Varlamore_The_Rising_Darkness).png'],
+  ['wgs', 'While Guthix Sleeps', 'Login_background_mobile_(While_Guthix_Sleeps).png'],
+  ['varlamore', 'Varlamore', 'Login_background_mobile_(Varlamore).png'],
+  ['dt2', 'Desert Treasure II', 'Login_background_mobile_(Desert_Treasure_II_-_The_Fallen_Empire).png'],
+  ['toa', 'Tombs of Amascut', 'Login_background_mobile_(Tombs_of_Amascut).png'],
+  ['nex', 'Nex', 'Login_background_mobile_(Nex).png'],
+  ['akd', 'A Kingdom Divided', 'A_Kingdom_Divided_login_screen_mobile.png'],
+  ['sotf', 'Sins of the Father', 'Sins_of_the_Father_login_screen_mobile.png'],
+  ['sote', 'Song of the Elves', 'Song_of_the_Elves_login_screen_mobile.png'],
+  ['kebos', 'Kebos Lowlands', 'Kebos_Lowlands_login_screen_mobile.png'],
+  ['echoes', 'Raging Echoes League', 'Login_background_mobile_(Leagues_V_Raging_Echoes).png'],
+  ['bloodmoon', 'The Blood Moon Rises', 'Login_background_(The_Blood_Moon_Rises).png'],
+  ['fractured', 'The Fractured Archive', 'Login_background_(The_Fractured_Archive).png'],
+  ['dragonwilds', 'A Ruff Situation', 'Login_background_(Dragonwilds).png'],
+  ['inferno', 'The Inferno', 'Login_background_(The_Inferno).png'],
+  ['cox', 'Chambers of Xeric', 'Login_background_(Chambers_of_Xeric).png'],
+  ['tob', 'Theatre of Blood', 'Login_background_(Theatre_of_Blood).png'],
+  ['ds2', 'Dragon Slayer II', 'Login_background_(Dragon_Slayer_II).png'],
+  ['fossil', 'Fossil Island', 'Login_background_(Fossil_Island).png'],
+  ['mm2', 'Monkey Madness II', 'Login_background_(Monkey_Madness_II).png'],
+  ['halloween', 'Halloween', 'Halloween_login_screen_mobile.png'],
+  ['christmas', 'Christmas', 'Christmas_login_screen_mobile.png']];
+const bgFile = f => WIKI_IMG + encodeURIComponent(f).replace(/\(/g, '%28').replace(/\)/g, '%29');
+const bgThumb = f => `${WIKI_IMG}thumb/${encodeURIComponent(f)}/320px-${encodeURIComponent(f)}`;
+function applyBackground(){
+  const b = BACKGROUNDS.find(x => x[0] === settings.bg);
+  document.body.classList.toggle('has-bg', !!b);
+  document.body.classList.toggle('bg-anim', !!b && settings.bgAnim !== false);
+  if(b) document.body.style.setProperty('--bg-url', `url("${bgFile(b[2])}")`); else document.body.style.removeProperty('--bg-url');
+}
+function renderBackgrounds(){
+  const cur = settings.bg || '';
+  $('#bgGrid').innerHTML = `<button class="bgw-card${cur ? '' : ' on'}" data-bg=""><span class="bgw-none">No background</span><span class="bgw-name">None</span></button>` +
+    BACKGROUNDS.map(([id, name, f]) => `<button class="bgw-card${cur === id ? ' on' : ''}" data-bg="${id}" title="${esc(name)}">
+      <img class="bgw-thumb" loading="lazy" src="${bgThumb(f)}" alt="" onerror="if(!this.dataset.full){this.dataset.full=1;this.src='${bgFile(f)}'}"><span class="bgw-name">${esc(name)}</span></button>`).join('');
+  $('#bgAnim').checked = settings.bgAnim !== false;
+}
+function bindBackground(){
+  $('#bgBtn').addEventListener('click', () => { renderBackgrounds(); openModal('#bgModal'); });
+  $('#bgGrid').addEventListener('click', e => {
+    const c = e.target.closest('.bgw-card'); if(!c) return;
+    settings.bg = c.dataset.bg; applyBackground(); renderBackgrounds(); save();
+  });
+  $('#bgAnim').addEventListener('change', e => { settings.bgAnim = e.target.checked; applyBackground(); save(); });
+  $('#bgModal').addEventListener('click', e => { if(e.target.id === 'bgModal') closeModal('#bgModal'); });
+  applyBackground();
+}
 /* ---------------- Lamp priority window ----------------
-   The order lamps are redeemed in: a numbered list (drag rows or use the arrows), each skill with an
-   optional "until" level, a grid to add skills, and the two fixed rules. Saving re-checks every lamp the
-   planner chose in the list (lamps picked by hand stay). */
-let lpDraft = null, lpDrag = -1, lpDragList = '', lpBusy = false;
+   An OSRS-styled window with two tabs. Skill order: the Lamp XP and Combat lamp lists (drag or arrows, an
+   optional "until" level each, skills added from the picker). Quest lamps: every quest and diary that gives
+   lamps, as cards; a card opens the picker with the skills its lamps allow, or sends it back to the skill
+   order. Saving re-checks every lamp the planner chose in the list (lamps picked by hand stay). */
+let lpDraft = null, lpDrag = -1, lpDragList = '', lpBusy = false, lpTab = 'order', lpPickCb = null;
 const LP_COMBAT = ['ATTACK', 'STRENGTH', 'DEFENCE', 'RANGED', 'MAGIC', 'HITPOINTS', 'PRAYER'];
+/* the game's Skills tab, row by row (the picker uses its layout) */
+const OSRS_SKILL_TAB = ['ATTACK', 'HITPOINTS', 'MINING', 'STRENGTH', 'AGILITY', 'SMITHING', 'DEFENCE', 'HERBLORE', 'FISHING',
+  'RANGED', 'THIEVING', 'COOKING', 'PRAYER', 'CRAFTING', 'FIREMAKING', 'MAGIC', 'FLETCHING', 'WOODCUTTING',
+  'RUNECRAFT', 'SLAYER', 'FARMING', 'CONSTRUCTION', 'HUNTER', 'SAILING'];
 const LP_LISTS = [
-  {key:'order', list:'#lpList', add:'#lpAdd', pool:() => LAMP_GRID.filter(sk => !LAMP_COMBAT_ONLY.includes(sk)), empty:'Pick at least one skill below: tasks can be added once one is in the list'},
-  {key:'combat', list:'#lpCombat', add:'#lpAddCombat', pool:() => LAMP_GRID.filter(sk => LP_COMBAT.includes(sk)), empty:'No skills: combat lamps stay unassigned for you to pick by hand'}];
+  {key:'order', list:'#lpList', name:'Lamp XP', pool:() => LAMP_GRID.filter(sk => !LAMP_COMBAT_ONLY.includes(sk)), empty:'Add at least one skill: tasks can be added once one is here'},
+  {key:'combat', list:'#lpCombat', name:'Combat lamps', pool:() => LAMP_GRID.filter(sk => LP_COMBAT.includes(sk)), empty:'No skills: combat lamps are left for you to pick by hand'}];
+const DIARY_ICON = 'https://oldschool.runescape.wiki/images/Achievement_Diaries_icon.png';
+const lampEntriesAll = () => Object.values(DB).filter(e => (e.type === 'QUEST' || e.type === 'DIARY') && (e.lamps || []).length);
 function openLampPrio(){
   lpDraft = JSON.parse(JSON.stringify(lampCfg({lampCfg:settings.lampCfg})));
   lpDraft.quests = lpDraft.quests || {};
@@ -686,56 +750,70 @@ function openLampPrio(){
   lpBusy = false;
   const m = $('#lampPrioModal');
   m.classList.remove('lamp-fade', 'lamp-done');
+  closeLampPick();
+  lpSetTab(lampReady() ? lpTab : 'order');
   renderLampPrio();
   openModal('#lampPrioModal');
 }
+function lpSetTab(t){
+  lpTab = t;
+  $$('#lpWin .osw-tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  $$('#lpWin .osw-page').forEach(p => { p.hidden = p.dataset.page !== t; });
+}
+const LP_ARROW = d => `<svg viewBox="0 0 12 12"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function renderLampPrio(){
   const d = lpDraft;
-  /* the two priority cards: Lamp XP (every lamp not limited to combat skills) and Combat (lamps limited to combat skills) */
   for(const L of LP_LISTS){
     const arr = d[L.key];
     $(L.list).innerHTML = arr.length ? arr.map((x, i) => `
     <div class="lp-row" draggable="true" data-i="${i}" data-l="${L.key}">
-      <span class="lp-rank">${i + 1}</span>
-      <span class="lp-ic">${skillImg(x.s, 'lamp-ic')}</span>
-      <span class="lp-name">${SKILL_LABEL(x.s)}</span>
+      <span class="lp-rank">${i + 1}</span>${skillImg(x.s, 'lp-ic')}<span class="lp-name">${SKILL_LABEL(x.s)}</span>
       <label class="lp-until" title="Stop putting lamps here once the skill reaches this level (empty: never stop)">until
         <input type="number" min="2" max="99" placeholder="99" value="${x.until || ''}" data-i="${i}" data-l="${L.key}"></label>
       <span class="lp-btns">
-        <button class="lp-mv" data-mv="-1" data-i="${i}" data-l="${L.key}" title="Move up"${i ? '' : ' disabled'}><svg viewBox="0 0 12 12"><path d="M2 8l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <button class="lp-mv" data-mv="1" data-i="${i}" data-l="${L.key}" title="Move down"${i < arr.length - 1 ? '' : ' disabled'}><svg viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <button class="lp-rm" data-i="${i}" data-l="${L.key}" title="Remove"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+        <button class="lp-mv" data-mv="-1" data-i="${i}" data-l="${L.key}" title="Move up"${i ? '' : ' disabled'}>${LP_ARROW('M2 8l4-4 4 4')}</button>
+        <button class="lp-mv" data-mv="1" data-i="${i}" data-l="${L.key}" title="Move down"${i < arr.length - 1 ? '' : ' disabled'}>${LP_ARROW('M2 4l4 4 4-4')}</button>
+        <button class="lp-rm" data-i="${i}" data-l="${L.key}" title="Remove">${LP_ARROW('M3 3l6 6M9 3l-6 6')}</button>
       </span>
     </div>`).join('') : `<div class="lp-empty">${L.empty}</div>`;
-    const used = new Set(arr.map(x => x.s));
-    const left = L.pool().filter(sk => !used.has(sk));
-    $(L.add).innerHTML = left.length ? left.map(sk =>
-      `<button class="lp-add" data-s="${sk}" data-l="${L.key}" title="Add ${SKILL_LABEL(sk)}">${skillImg(sk, 'lamp-ic')}</button>`).join('')
-      : '<div class="lp-allin">Every skill is in the list</div>';
+    const left = L.pool().filter(sk => !arr.some(x => x.s === sk)), add = $(`#lpWin .osw-add[data-add="${L.key}"]`);
+    add.disabled = !left.length;
+    add.textContent = left.length ? '+ Add skill' : 'Every skill is in';
   }
-  /* Quest lamps: every quest and diary that gives lamps. Lamps limited to a few skills get a button per
-     skill; any-skill lamps get a dropdown. "Priority" follows the order above. */
+  /* quest lamps: every quest and diary that gives lamps, the ones set to a skill first */
   const q = ($('#lpQuestFilter').value || '').trim().toLowerCase();
-  const lampEntries = Object.values(DB).filter(e => (e.type === 'QUEST' || e.type === 'DIARY') && (e.lamps || []).length)
-    .map(e => ({e, skills:e.lamps[0].skills, min:Math.max(...e.lamps.map(l => l.min))}))
-    .sort((a, b) => (!!b.skills - !!a.skills) || (!!d.quests[b.e.id] - !!d.quests[a.e.id]) || a.e.name.localeCompare(b.e.name))
-    .filter(x => !q || x.e.name.toLowerCase().includes(q) || (d.quests[x.e.id] || '').toLowerCase().includes(q));
-  const xpText = e => e.lamps.map(l => `${l.n > 1 ? l.n + ' x ' : ''}${l.xp.toLocaleString()} XP`).join(' + ');
-  $('#lpQuests').innerHTML = lampEntries.map(({e, skills, min}) => {
+  const all = lampEntriesAll();
+  const xpText = e => e.lamps.map(l => `${l.n > 1 ? l.n + ' × ' : ''}${l.xp.toLocaleString()} XP`).join(' + ');
+  const cards = all.map(e => ({e, min:Math.max(...e.lamps.map(l => l.min || 0))}))
+    .sort((a, b) => (!!d.quests[b.e.id] - !!d.quests[a.e.id]) || a.e.name.localeCompare(b.e.name))
+    .filter(x => !q || x.e.name.toLowerCase().includes(q) || SKILL_LABEL(d.quests[x.e.id] || '').toLowerCase().includes(q));
+  $('#lpQuests').innerHTML = cards.map(({e, min}) => {
     const cur = d.quests[e.id] || '';
-    const pick = skills
-      ? `<button class="lpq-chip${cur ? '' : ' on'}" data-q="${e.id}" data-s="">Priority</button>` + skills.map(s =>
-          `<button class="lpq-sk${cur === s ? ' on' : ''}" data-q="${e.id}" data-s="${s}" title="${SKILL_LABEL(s)}">${skillImg(s, 'lamp-ic')}</button>`).join('')
-      : `<select class="lpq-sel${cur ? ' on' : ''}" data-q="${e.id}"><option value="">Priority</option>${LAMP_GRID.map(s => `<option value="${s}"${cur === s ? ' selected' : ''}>${SKILL_LABEL(s)}</option>`).join('')}</select>`
-        + (cur ? `<span class="lpq-cur">${skillImg(cur, 'lamp-ic')}</span>` : '');
-    return `<div class="lpq-row${cur ? ' set' : ''}"><div class="lpq-name"><b>${esc(e.name)}</b><span>${xpText(e)}${min > 1 ? `, skill ${min}+` : ''}${skills ? '' : ', any skill'}</span></div><div class="lpq-pick">${pick}</div></div>`;
+    return `<button class="osw-q${cur ? ' set' : ''}" data-q="${e.id}" title="${esc(e.name)}: choose the skill for its lamps">
+      <img class="osw-qi" src="${e.type === 'DIARY' ? DIARY_ICON : QP_ICON}" alt="" onerror="this.style.visibility='hidden'">
+      <span class="osw-qn"><b>${esc(e.name)}</b><span>${xpText(e)}${min > 1 ? `, skill ${min}+` : ''}</span></span>
+      <span class="osw-qs">${cur ? skillImg(cur, 'osw-qsk') : `<img src="${LAMP_ICON}" class="osw-qsk" alt="">`}<small>${cur ? SKILL_LABEL(cur) : 'Skill order'}</small></span>
+    </button>`;
   }).join('') || '<div class="lp-empty">No quest matches</div>';
   const nSet = Object.keys(d.quests).length;
-  $('#lpQuestCount').textContent = nSet ? `${nSet} set` : 'all follow the priority';
-  const words = arr => arr.map(x => SKILL_LABEL(x.s) + (x.until ? ` (until ${x.until})` : '')).join(', then ');
-  $('#lpSummary').textContent = (d.order.length ? `Lamps: ${words(d.order)}. ` : '') + (d.combat.length ? `Combat lamps: ${words(d.combat)}.` : '');
+  $('#lpQuestCount').textContent = `(${all.length}${nSet ? `, ${nSet} set` : ''})`;
+  const words = arr => arr.map(x => SKILL_LABEL(x.s) + (x.until ? ` until ${x.until}` : '')).join(', then ');
+  $('#lpSummary').textContent = d.order.length ? `Lamps: ${words(d.order)}.` + (d.combat.length ? ` Combat lamps: ${words(d.combat)}.` : '')
+    : 'Add at least one Lamp XP skill to start adding tasks.';
 }
+/* the skill picker: the skills a lamp allows, in the Skills tab's layout (the skill order first for a quest) */
+function openLampPick(title, skills, cur, withOrder, cb){
+  $('#lpPickTitle').innerHTML = title;
+  const tiles = OSRS_SKILL_TAB.filter(s => skills.includes(s)).map(s =>
+    `<button class="osw-sk${cur === s ? ' on' : ''}" data-s="${s}">${skillImg(s, 'osw-skic')}<span>${SKILL_LABEL(s)}</span></button>`);
+  if(withOrder) tiles.unshift(`<button class="osw-sk osw-sk-order${cur ? '' : ' on'}" data-s=""><img src="${LAMP_ICON}" class="osw-skic" alt=""><span>Follow the skill order</span></button>`);
+  $('#lpPickGrid').innerHTML = tiles.join('');
+  lpPickCb = cb;
+  $('#lpPick').hidden = false;
+}
+function closeLampPick(){ $('#lpPick').hidden = true; lpPickCb = null; }
 function bindLampPrio(){
+  $$('#lpWin .osw-tab').forEach(b => b.addEventListener('click', () => lpSetTab(b.dataset.tab)));
   for(const L of LP_LISTS){
     const list = $(L.list);
     list.addEventListener('click', e => {
@@ -756,11 +834,23 @@ function bindLampPrio(){
       const r = e.target.closest('.lp-row'); if(!r || lpDrag < 0 || lpDragList !== L.key) return; e.preventDefault();
       const to = +r.dataset.i, o = lpDraft[L.key]; const [it] = o.splice(lpDrag, 1); o.splice(to, 0, it); lpDrag = -1; renderLampPrio();
     });
-    $(L.add).addEventListener('click', e => { const b = e.target.closest('.lp-add'); if(!b) return; lpDraft[L.key].push({s:b.dataset.s}); renderLampPrio(); });
+    $(`#lpWin .osw-add[data-add="${L.key}"]`).addEventListener('click', () => {
+      const left = L.pool().filter(sk => !lpDraft[L.key].some(x => x.s === sk));
+      openLampPick(`Add a skill to <b>${L.name}</b>`, left, null, false, s => { lpDraft[L.key].push({s}); renderLampPrio(); });
+    });
   }
-  const setQuest = (id, s) => { if(s) lpDraft.quests[id] = s; else delete lpDraft.quests[id]; renderLampPrio(); };
-  $('#lpQuests').addEventListener('click', e => { const b = e.target.closest('.lpq-chip, .lpq-sk'); if(b) setQuest(b.dataset.q, b.dataset.s); });
-  $('#lpQuests').addEventListener('change', e => { const sel = e.target.closest('.lpq-sel'); if(sel) setQuest(sel.dataset.q, sel.value); });
+  $('#lpQuests').addEventListener('click', e => {
+    const b = e.target.closest('.osw-q'); if(!b) return;
+    const ent = lampEntriesAll().find(x => x.id === b.dataset.q); if(!ent) return;
+    const skills = ent.lamps[0].skills || LAMP_GRID;
+    openLampPick(`Choose the stat for <b>${esc(ent.name)}</b>`, skills, lpDraft.quests[ent.id] || '', true, s => {
+      if(s) lpDraft.quests[ent.id] = s; else delete lpDraft.quests[ent.id];
+      renderLampPrio();
+    });
+  });
+  $('#lpPickGrid').addEventListener('click', e => { const b = e.target.closest('.osw-sk'); if(!b) return; const cb = lpPickCb; closeLampPick(); if(cb) cb(b.dataset.s); });
+  $('#lpPickCancel').addEventListener('click', closeLampPick);
+  $('#lpPick').addEventListener('click', e => { if(e.target.id === 'lpPick') closeLampPick(); });
   $('#lpQuestFilter').addEventListener('input', renderLampPrio);
   $('#lpReset').addEventListener('click', () => { lpDraft = startLampCfg(); renderLampPrio(); });
   $('#lpSave').addEventListener('click', () => {
@@ -788,7 +878,7 @@ function bindLampPrio(){
     lampGlow();
     toast(!lampReady() ? 'Lamp priority saved: pick at least one Lamp XP skill to start adding tasks' : changed ? `List updated: ${changed} lamp${changed === 1 ? '' : 's'} moved${extra ? ' (' + extra + ')' : ''}. Undo (Ctrl+Z) puts the old list back.` : 'Lamp priority saved (no lamps in your list change)');
   });
-  $('#lampPrioModal').addEventListener('click', e => { if(e.target.id === 'lampPrioModal' && !lpBusy) closeModal('#lampPrioModal'); });
+  $('#lampPrioModal').addEventListener('click', e => { if(e.target.id === 'lampPrioModal' && !lpBusy && $('#lpPick').hidden) closeModal('#lampPrioModal'); });
   $('#lampPrioBtn').addEventListener('click', openLampPrio);
 }
 
@@ -2523,10 +2613,9 @@ function bind(){
   $('#shuffleBtn').addEventListener('click', shuffleList);
   $('#settingsBtn').addEventListener('click', () => {
     ['questXp','partner','spread','acquire','combatRoute','farmRoute','farmRuns'].forEach(k => $('#set_' + k).checked = !!settings[k]);
-    $('#set_skipCanifis').checked = settings.skipCanifis !== false;
     openModal('#settingsModal');
   });
-  ['questXp','partner','spread','combatRoute','farmRoute','farmRuns','skipCanifis'].forEach(k => $('#set_' + k).addEventListener('change', e => { settings[k] = e.target.checked; renderAll(); }));
+  ['questXp','partner','spread','combatRoute','farmRoute','farmRuns'].forEach(k => $('#set_' + k).addEventListener('change', e => { settings[k] = e.target.checked; renderAll(); }));
   /* Slayer combat XP: on/off, main style, and the plugin's skill limits */
   const slayUi = () => {
     const lim = Object.assign({}, DEFAULTS.slayerLim, settings.slayerLim);
@@ -2617,6 +2706,7 @@ function bind(){
   $$('[data-close]').forEach(b => b.addEventListener('click', () => closeModal('#' + b.dataset.close)));
   bindLamp();
   bindLampPrio();
+  bindBackground();
   $$('.modal-backdrop').forEach(m => m.addEventListener('mousedown', e => { if(e.target === m) m.classList.add('modal-hidden'); }));
   $('#paramOk').addEventListener('click', () => paramCb && paramCb());
   $('#dangerOk').addEventListener('click', () => dangerCb && dangerCb());

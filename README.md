@@ -72,7 +72,18 @@ Buttons sink slightly when pressed. The page makes no sounds.
   Melee) waits until a hardcore account has it (other accounts follow the quest's own requirements); Prayer lamps and quest Prayer XP get there first (on ironmen, quests in the plan that give
   Prayer XP or lamps, such as One Small Favour after Holy Grail, are pulled forward before any Prayer training),
   so very little Prayer is trained.
-- **Lamp priority**: the Lamp priority button opens a window to set which skills XP lamps are redeemed on, in
+- **Background**: the Background button (beside the XP filter in the library) opens a window of OSRS login
+  screen backgrounds as cards (from the OSRS Wiki's login screen gallery, None first). The chosen one sits behind
+  the page, and the panels turn to light frosted glass so the art still shows. Animated (on by default, a
+  switch in the window) adds a slow pan and zoom, flickering torch light and rising embers. The choice is saved.
+- **Planner settings icons**: each switch has an OSRS sprite (skill icons for Alternate training, a quest
+  point > Strength for Quest XP before training, Burst of Strength for the combat route, the Farming icon,
+  a grimy ranarr for farm runs, white berries for gathering, the Slayer icon, a phoenix crossbow for partner
+  quests).
+- **Lamp priority**: the Lamp priority button opens a window styled like an OSRS interface, with two tabs:
+  Skill order (the two lists below) and Quest lamps (every quest and diary that gives lamps, as cards). Skills
+  are added, and a quest's lamps sent to one skill, from a picker laid out like the game's Skills tab that shows
+  only the skills that lamp allows. It sets which skills XP lamps are redeemed on, in
   order, each with an optional "until" level (empty at first: you pick your own; no combat skills, never
   Slayer). Until at least one skill is in it the button glows green and no task can be added (library,
   goals, Insert and Import open the window instead); a saved list still on the old default (Prayer until 43,
@@ -221,7 +232,7 @@ Buttons sink slightly when pressed. The page makes no sounds.
   Ironman Crafting is a molten glass gather followed by `SKILL:CRAFTING`, which blows the banked glass (the
   backend crafts from what an ironman owns): the best glass item for each level, beer glass to light orb. Items the bot's ACQUIRE can't get (cooked trout and salmon, whose raw fish isn't in its fish
   shop; leather, which it doesn't tan; bow strings, as it picks flax but can't spin it) get no gather (the quest gets them itself), and an ACQUIRE for one is flagged.
-- **Quest past Canifis rooftop** (Planner settings, on by default): Canifis rooftop (40 to 50 Agility) is a
+- **Quest past Canifis rooftop** (part of Quest XP before training in Planner settings, on by default): Canifis rooftop (40 to 50 Agility) is a
   closely watched course and the plugin's Agility task picks the course itself, so 40 to 50 comes from
   quests instead: before any training there, every quest that gives Agility XP (or The Tourist Trap's lamp
   on Agility) and needs no more Agility than the account has is done, with the levels and earlier quests it
@@ -277,7 +288,7 @@ Buttons sink slightly when pressed. The page makes no sounds.
   where the coins run out gets a note with how many coins are short. When the plan needs a lot of coins (or reaches 50 Agility anyway), Agility goes to 50
   in short chunks right after the unlock and the rogue outfit comes next: its double house keys make
   stealing valuables about 15% faster, so the coin chunks wait for it (coins needed right away first).
-  With "Quest past Canifis rooftop" on, those chunks stop at 40 and the outfit waits for quests to reach 50. Stealing valuables also drops blessed bone statuettes (12/6,250 per valuable, 125
+  With Quest XP before training on (it covers Canifis rooftop), those chunks stop at 40 and the outfit waits for quests to reach 50. Stealing valuables also drops blessed bone statuettes (12/6,250 per valuable, 125
   shards each: Thieving 50 to 60 banks about 920 shards, 4,600 Prayer XP). Ironman Prayer from 30 runs
   on those banked shards: Prayer quests come first (ones already in the plan, then ones worth their
   training), and any Prayer still short gets stealing valuables for the shards it needs. Prayer training
