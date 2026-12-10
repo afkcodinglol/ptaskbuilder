@@ -710,7 +710,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-10 05:48">v1.134</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-10 05:54">v1.135</span></h1></div></div>
   <div class="top-stats" id="topStats"></div>
 </header>
 
@@ -1063,11 +1063,11 @@ q('MONKS_FRIEND',"Monk's Friend",1,'n','','','WC:2000');
 q('FIGHT_ARENA','Fight Arena',2,'e','MAG:9,HP:20','','ATT:12175,THI:2175');
 q('TREE_GNOME_VILLAGE','Tree Gnome Village',2,'i','MAG:9,HP:20','','ATT:11450');
 q('PRIEST_IN_PERIL','Priest in Peril',1,'i','HP:20','','PRA:1406');
-q('NATURE_SPIRIT','Nature Spirit',2,'n','MAG:35,HP:20','PRIEST_IN_PERIL,THE_RESTLESS_GHOST','CRA:3000,DEF:2000,HP:2000',{rec:'PRA:43'});
+q('NATURE_SPIRIT','Nature Spirit',2,'n','HP:20','PRIEST_IN_PERIL,THE_RESTLESS_GHOST','CRA:3000,DEF:2000,HP:2000',{rec:'MAG:13',note:"20 Hitpoints for the ghasts: an account below it does Witch's House first (its Hitpoints XP)"});   /* 13 Magic is enough (the wiki's 35 is a suggestion), and its 43 Prayer too: the bot takes food; below 20 Hitpoints the planner reaches it with Witch's House (the user, 2026-12-10) */
 q('RFD_COOK',"RFD: Another Cook's Quest",1,'n','COO:10','COOKS_ASSISTANT','',{series:'RFD'});
 q('RFD_DWARF','RFD: Freeing the Mountain Dwarf',1,'n','','RFD_COOK,FISHING_CONTEST,COOKS_ASSISTANT','COO:1000,SLA:1000',{series:'RFD'});
 q('FISHING_CONTEST','Fishing Contest',1,'n','FIS:10','','FIS:2437');
-q('A_PORCINE_OF_INTEREST','A Porcine of Interest',1,'n','','','SLA:1000',{rec:'MAG:35,HP:20'});
+q('A_PORCINE_OF_INTEREST','A Porcine of Interest',1,'n','','','SLA:1000',{rec:'MAG:13,HP:20'});   /* 13 Magic is enough (the user, 2026-12-10) */
 q('ANIMAL_MAGNETISM','Animal Magnetism',1,'i','SLA:18,CRA:19,RNG:30,WC:35','THE_RESTLESS_GHOST,ERNEST_THE_CHICKEN,PRIEST_IN_PERIL','CRA:1000,FLE:1000,SLA:1000,WC:2500');
 q('MERLINS_CRYSTAL',"Merlin's Crystal",6,'i','MAG:35,HP:20','','FM:1000');
 q('HOLY_GRAIL','Holy Grail',2,'i','ATT:20,MAG:35,HP:20','MERLINS_CRYSTAL','DEF:15300,PRA:11000',{melee:'ATT:40,STR:40',note:'Black Knight Titan is fought in melee with Excalibur: 40 Attack and 40 Strength'});
@@ -1141,7 +1141,7 @@ q('TALE_OF_THE_RIGHTEOUS','Tale of the Righteous',1,'n','STR:16,MIN:10','CLIENT_
 q('SLEEPING_GIANTS','Sleeping Giants',1,'n','SMI:15','','SMI:6000');
 q('TROLL_ROMANCE','Troll Romance',2,'e','AGI:28,PRA:43','TROLL_STRONGHOLD','AGI:8000,STR:4000');
 q('THE_LOST_TRIBE','The Lost Tribe',1,'i','AGI:13,THI:13,MIN:17','GOBLIN_DIPLOMACY,RUNE_MYSTERIES','MIN:3000');
-q('RECRUITMENT_DRIVE','Recruitment Drive',1,'n','','BLACK_KNIGHTS_FORTRESS,DRUIDIC_RITUAL','AGI:1000,HER:1000,PRA:1000',{rec:'ATT:5,STR:5'});
+q('RECRUITMENT_DRIVE','Recruitment Drive',1,'n','','BLACK_KNIGHTS_FORTRESS,DRUIDIC_RITUAL','AGI:1000,HER:1000,PRA:1000',{rec:'ATT:30,STR:30'});   /* 30 Attack and 30 Strength (the user, 2026-12-10) */
 q('A_KINGDOM_DIVIDED','A Kingdom Divided',2,'e','AGI:54,CRA:38,HER:50,MAG:50,MIN:42,THI:52,WC:52,ATT:50,STR:50,RNG:50','THE_DEPTHS_OF_DESPAIR,THE_QUEEN_OF_THIEVES,THE_ASCENT_OF_ARCEUUS,THE_FORSAKEN_TOWER,TALE_OF_THE_RIGHTEOUS','',{lamp:'2 x 10,000 XP lamps (skill of 40+)',lamps:[[10000,2,null,40]]});
 q('DEATH_ON_THE_ISLE','Death on the Isle',2,'i','AGI:32,THI:34','CHILDREN_OF_THE_SUN','AGI:7500,CRA:5000,THI:10000');
 q('WANTED','Wanted!',1,'i','QP:32','RECRUITMENT_DRIVE,THE_LOST_TRIBE,PRIEST_IN_PERIL,ENTER_THE_ABYSS','SLA:5000');
