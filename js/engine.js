@@ -291,8 +291,9 @@ function mergedReqs(e, o){
   /* the bot does most quest fights with magic; a melee-only fight (Holy Grail: Excalibur, Shadow of
      the Storm: Silverlight) needs its melee levels first, on every account */
   if(e.melee) add(e.melee, false);
-  /* a recommended Prayer level (43 for Protect from Melee) is always required: the quest waits for it */
-  const pr = Math.max((e.rec || {}).PRAYER || 0, o.mode === 'iron' ? (e.irec || {}).PRAYER || 0 : 0);
+  /* a recommended Prayer level (43 for Protect from Melee) is required on hardcore accounts: the quest waits
+     for it; other accounts follow the quest's own requirements (the user, 2026-12-10) */
+  const pr = o.hardcore ? Math.max((e.rec || {}).PRAYER || 0, o.mode === 'iron' ? (e.irec || {}).PRAYER || 0 : 0) : 0;
   if(pr) add({PRAYER:pr}, false);
   /* recommended levels a quest's boss needs (Song of the Elves: Magic 80, Prayer 43) are required on every account */
   (e.recReq || []).forEach(k => { if((e.rec || {})[k]) add({[k]:e.rec[k]}, false); });

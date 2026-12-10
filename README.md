@@ -68,8 +68,8 @@ Buttons sink slightly when pressed. The page makes no sounds.
   XP lamps from quests and achievement diaries are assigned to a skill automatically; click the lamp on a card
   to pick the skill yourself (Optimize keeps your pick and re-applies the rules to the rest). Every quest and
   diary card shows the XP it gives and the levels it takes you from and to.
-- **Recommended Prayer is required**: a quest that recommends 43 Prayer (Protect from Melee) waits until the
-  account has it; Prayer lamps and quest Prayer XP get there first (on ironmen, quests in the plan that give
+- **Recommended Prayer is required on hardcore accounts**: a quest that recommends 43 Prayer (Protect from
+  Melee) waits until a hardcore account has it (other accounts follow the quest's own requirements); Prayer lamps and quest Prayer XP get there first (on ironmen, quests in the plan that give
   Prayer XP or lamps, such as One Small Favour after Holy Grail, are pulled forward before any Prayer training),
   so very little Prayer is trained.
 - **Lamp priority**: the Lamp priority button opens a window to set which skills XP lamps are redeemed on, in
