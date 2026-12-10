@@ -200,7 +200,7 @@ const TOOL_ITEMS = new Set(["Chef's hat",'Hammer','Pickaxe','Spade','Chisel','Kn
   'Ice gloves','Lobster pot','Small fishing net','Fishing rod','Fly fishing rod','Barbarian rod',"M'speak amulet",'Catspeak amulet',
   'Bullseye lantern','Ring mould','Necklace mould','Cake tin','Iron spit','Glassblowing pipe','Bird snare','Butterfly net','Silver sickle',
   'Smiths gloves (i)','Mourner gear','Excalibur','Lyre','Candle lantern or torch','Sapphire lantern','Desert shirt','Desert robe','Desert boots',
-  'Gloves','Leather gloves','Ring of charos','Lockpick','Fishbowl','Steel pickaxe','Steel axe']);
+  'Gloves','Leather gloves','Ring of charos','Lockpick','Fishbowl','Steel pickaxe','Steel axe','Staff of air']);
 /* Ironman tool upgrade bought before the first Mining / Woodcutting work */
 const STEEL_TOOL = {MINING:'Steel pickaxe', WOODCUTTING:'Steel axe'};
 const TOOL_PRICE = {'Steel pickaxe':500, 'Steel axe':200};
@@ -235,7 +235,7 @@ const SHOP_PRICE = {'Air rune':5, 'Water rune':5, 'Earth rune':5, 'Fire rune':5,
   'Black platebody':3840, 'Black platelegs':1920, 'Steel platebody':2000, 'Steel platelegs':1000, 'Cooked meat':4, 'Cup of tea':10,
   'Spice':230, 'Iron spear':91, 'Mithril axe':520, 'Steel full helm':715,
   /* hardcore armour (OSRS Wiki: Barbarian Village Helmet Shop, Horvik and Fortis Blacksmith, Louie) */
-  'Mithril full helm':1430, 'Mithril platebody':5200, 'Mithril platelegs':2600, 'Oak plank':250, 'Teak plank':500, 'Mahogany plank':1500,
+  'Mithril full helm':1430, 'Mithril platebody':5200, 'Mithril platelegs':2600, 'Staff of air':1500, 'Oak plank':250, 'Teak plank':500, 'Mahogany plank':1500,
   'Oak longbow':160, 'Willow longbow':320};
 /* Stealing valuables (Civitas illa Fortis, 50 Thieving, Children of the Sun) is the ironman coin
    method: 45 Thieving XP and 55 coins per valuable (OSRS Wiki), about 1.2 coins per XP on paper, but a bot
@@ -287,7 +287,10 @@ function valuablesShards(S, target){
 const FOOD_PER_FIGHT = 5, FOOD_BATCH = 27, FOOD_PRICE = 97;   /* FOOD_BATCH: the most one gather buys */
 const FOOD_SHOP = [['Swordfish', 3], ['Lobster', 3]];   /* [item, stock a world] */
 /* hardcore ironman armour (hcGear): mithril, worn once the early quests reach these levels */
-const HC_WHY = 'Hardcore safety: ';   /* the Defence task it adds: made again on every plan */
+const HC_WHY = 'Hardcore safety: ';
+/* Imp Catcher's beads on an ironman: Wind Strike on imps (8 Hitpoints) until all four colours drop, about
+   50 kills: a staff of air and 250 mind runes */
+const IMP_STAFF = 'Staff of air', IMP_RUNES = 250;   /* the Defence task it adds: made again on every plan */
 const HC_DEFENCE = 20, HC_ARMOUR = ['Mithril full helm', 'Mithril platebody', 'Mithril platelegs'], HC_READY = {ATTACK:40, STRENGTH:30};
 const FOOD_IDS = new Set(FOOD_SHOP.map(([n]) => n.toLowerCase()));
 const FOOD_TEXT = 'swordfish and lobsters';
@@ -474,6 +477,7 @@ const ACQUIRE_ITEMS = (() => {
   add('Mithril full helm|Mithril platebody|Mithril platelegs');   /* hardcore ironman armour */
   /* Imp Catcher's beads: the backend's ACQUIRE gets them on an ironman only once Children of the Sun is done (the user, 2026-12-10) */
   add('Black bead|Yellow bead|Red bead|White bead', '', 'CHILDREN_OF_THE_SUN');
+  add('Staff of air');   /* Zaff's Superior Staffs (Varrock): Wind Strike on the imps for those beads */
   add('Cooked meat', '', 'PLAGUE_CITY');   /* West Ardougne general store */
   add('Cup of tea|Spice|Iron spear|Mithril axe|Steel full helm', '', 'CHILDREN_OF_THE_SUN');   /* Varlamore shops */
   add('Potato seed|Onion seed|Cabbage seed|Marigold seed');
@@ -1276,18 +1280,34 @@ function addAcquires(list, start, o){
       }
     } finally { hcBusy = false; }
   };
+  /* Imp Catcher on an ironman: the bot kills imps for the beads with Wind Strike, so a staff of air (once)
+     and mind runes are gathered first, and food: it fights (the user, 2026-12-10) */
+  const impSupplies = () => {
+    const staff = !gotTool.has(IMP_STAFF) && !stock(IMP_STAFF);
+    const cost = (staff ? SHOP_PRICE[IMP_STAFF] : 0) + IMP_RUNES * SHOP_PRICE['Mind rune'];
+    if(cost > coins) earnCoins(cost, `a staff of air and mind runes for the imps (Imp Catcher's beads, about ${cost.toLocaleString()} coins)`);
+    if(staff){
+      pushGather(`ACQUIRE:${IMP_STAFF},1-1`, `${ACQUIRE_WHY}Imp Catcher: ${IMP_STAFF.toLowerCase()} (${SHOP_PRICE[IMP_STAFF].toLocaleString()} coins, Zaff's in Varrock), for Wind Strike on the imps`, {name:IMP_STAFF, tool:true});
+      gotTool.add(IMP_STAFF);
+    }
+    const min = stock('Mind rune') + 1;
+    pushGather(`ACQUIRE:Mind rune,${min}-${min + IMP_RUNES}`, `${ACQUIRE_WHY}Imp Catcher: ${IMP_RUNES} mind runes for Wind Strike on the imps (the beads), ${min} kept so it does not trigger again`, {name:'Mind rune'});
+    coins -= cost;
+  };
   const doQuest = (t, p) => {
     if(busy.has(p.key) || S.done.has(p.key)) return;
     busy.add(p.key);
     hcGear();
+    const impFight = p.entry.id === 'IMP_CATCHER' && (QUEST_ITEMS[p.entry.id] || []).some(it => canAcquire(it.name, S));
+    const fights = fightsIn(p.entry) || impFight;
     const cost = (QUEST_ITEMS[p.entry.id] || []).filter(it => it.name === 'Coins').reduce((a, it) => a + it.qty, 0)
       + (QUEST_ITEMS[p.entry.id] || []).filter(it => SHOP_PRICE[it.name] && !canAcquire(it.name, S)).reduce((a, it) => a + SHOP_PRICE[it.name] * it.qty, 0);
     /* food: a batch of 27 swordfish and lobsters bought before a fight the bank's food won't cover (coins
        earned first: coin quests, Sailing port tasks...) */
     const held = COINS_HELD[p.entry.id] || 0;
     if(held > coins) earnCoins(held, `${p.entry.name} (the bot wants ${held.toLocaleString()} coins banked)`);
-    if(fightsIn(p.entry) && Math.floor(foodHave(S.items)) < FOOD_PER_FIGHT && foodTask) foodRefill(FOOD_PER_FIGHT, p.entry.name);
-    else if(fightsIn(p.entry) && Math.floor(foodHave(S.items)) < FOOD_PER_FIGHT){
+    if(fights && Math.floor(foodHave(S.items)) < FOOD_PER_FIGHT && foodTask) foodRefill(FOOD_PER_FIGHT, p.entry.name);
+    else if(fights && Math.floor(foodHave(S.items)) < FOOD_PER_FIGHT){
       const [n, all] = foodBuy(FOOD_BATCH), food = n * FOOD_PRICE;
       if(food > coins) earnCoins(food, `${FOOD_TEXT} for ${p.entry.name} (${n}, about ${food.toLocaleString()} coins)`);
       pushGather(foodRaw(S.items, n),
@@ -1295,6 +1315,7 @@ function addAcquires(list, start, o){
       coins -= food;
       foodFirst();
     }
+    if(impFight) impSupplies();
     questGather(p);
     /* a quest that costs nothing never sends the plan off to make money (even if earlier costs left the
        balance below zero) */
@@ -1709,7 +1730,7 @@ function addAcquires(list, start, o){
     foodTask.t.why += `. The bot buys it again whenever it runs out (it fires below its min): about ${foodTask.refills} refill${foodTask.refills === 1 ? '' : 's'} in this list, ${foodTask.food.toLocaleString()} food for about ${foodTask.coins.toLocaleString()} coins (${list}), each about ${Math.round(5 + foodTask.size / 10)} minutes`;
   }
   /* logs for Vale Totems chopped where their Woodcutting XP counts */
-  return bankAfterSailing(logsAsWoodcutting(out, start, o), start, o);
+  return bankAfterSailing(beadsBeforeImpCatcher(logsAsWoodcutting(out, start, o)), start, o);
 
   /* Last pass, whatever added the tasks: no quest, diary or milestone twice (the earliest stays), and one
      single-item ACQUIRE per item (later ones added to the earliest's amount; a repeated tool dropped; raw
@@ -1997,6 +2018,18 @@ function rogueOutfitEarly(list, start, o){
    training, and Woodcutting tasks it covers drop out (dropRedundant). Run at the end of addAcquires, so it
    holds whenever the gathers are made again. A move is kept only when it leaves fewer tasks unmet, or as
    many and a quicker list, and nothing in between uses those logs first. */
+/* Imp Catcher's four beads are one gather, directly before the quest: the bot hands them in with the beads
+   still in its inventory (the user, 2026-12-10) */
+function beadsBeforeImpCatcher(list){
+  const qi = list.findIndex(t => parseRaw(t.raw).key === 'QUEST:IMP_CATCHER');
+  const isBead = t => /^ACQUIRE:(Black|Yellow|Red|White) bead,\d+-\d+$/i.test(t.raw.trim()) && (t.why || '').startsWith(ACQUIRE_WHY);
+  if(qi < 0) return list;
+  const beads = list.slice(0, qi).filter(isBead);
+  if(beads.length < 2) return list;
+  const one = {raw:'ACQUIRE:' + beads.map(t => t.raw.trim().slice(8)).join('&'), why:`${ACQUIRE_WHY}Imp Catcher: the four beads in one trip, handed in straight after`};
+  const rest = list.filter(t => !beads.includes(t)), at = rest.findIndex(t => parseRaw(t.raw).key === 'QUEST:IMP_CATCHER');
+  return rest.slice(0, at).concat([one], rest.slice(at));
+}
 /* The bot ends a Sailing task with a full inventory, and an ACQUIRE task right after doesn't bank first: it
    can run out of room (bought swordfish) and crash. A quest or skill task starts with an inventory clean-up, so
    one always goes between Sailing and a gather: the Sailing (with the coin tasks and gathers that lead up to

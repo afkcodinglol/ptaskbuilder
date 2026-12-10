@@ -301,7 +301,10 @@ Buttons sink slightly when pressed. The page makes no sounds.
   and the gathers). The bot wears the best gear it has. A hardcore ironman with 1 Defence died in Twilight's
   Promise. Not on a pure.
 - **Imp Catcher on ironmen**: the beads are an ACQUIRE, which the backend can only do once Children of the Sun
-  is done, so the quest and its bead gather wait for it.
+  is done, so the quest and its bead gather wait for it. The four beads are one gather, directly before the
+  quest, so the bot hands them in while they're still in its inventory. The bot kills imps for them with Wind
+  Strike, so a staff of air (once, 1,500 coins) and 250 mind runes are gathered first, with food, and the coins
+  for them are made beforehand.
 - **Recommended stats**: hardcore ironmen and HC Worlds accounts always train quests' recommended levels (65 Fishing for Tai Bwo
   Wannai Trio, 70 Ranged for Monkey Madness II), so the bot goes into the fights prepared. Other accounts
   show them as warnings. Some quests have a level only hardcores need: Haunted Mine waits for 62 Magic (the
