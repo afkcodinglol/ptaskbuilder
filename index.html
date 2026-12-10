@@ -299,6 +299,11 @@ section.panel{position:relative}
 @keyframes lpGlow{0%,100%{box-shadow:0 0 0 1px #3fbf5f,0 0 6px 1px rgba(63,191,95,.35)}50%{box-shadow:0 0 0 1px #6fe68c,0 0 16px 5px rgba(63,191,95,.8)}}
 .tb-lamp{width:18px;height:15px;object-fit:contain;image-rendering:pixelated;margin-right:2px;vertical-align:-3px}
 #lampPrioModal.lamp-fade{opacity:0;transition:opacity 1.2s ease-out}
+/* a thin black outline on the task text, library categories and entries, and status tags, so they pop
+   (over a background too) */
+:root{--txt-outline:-1px 0 0 #000,1px 0 0 #000,0 -1px 0 #000,0 1px 0 #000}
+.card,.tabs button,.lib-item,.status,.badge{text-shadow:var(--txt-outline)}
+.card .order-box,.card .xp-pill .xp-ic{text-shadow:none}
 /* Background: an OSRS login screen behind the page; panels turn to frosted glass over it */
 .lib-sort .bg-btn img{width:18px;height:18px;object-fit:contain;image-rendering:pixelated}
 #bgLayer{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;display:none;background:#000}
@@ -774,7 +779,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-10 15:26">v1.154</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-10 15:30">v1.155</span></h1></div></div>
   <div class="top-stats" id="topStats"></div>
 </header>
 
