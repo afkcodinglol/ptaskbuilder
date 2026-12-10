@@ -450,6 +450,9 @@ const levelTask = p => p.kind === 'SKILL' || (p.kind === 'ACTIVITY' && /^MINIGAM
    name, whatever level it runs to: both are done once (the user, 2026-12-10). Skill training only at the same
    level (Firemaking 27 then 30 is two tasks). ACQUIRE tasks never: the same gather can come before several
    quests. */
+/* One-life accounts (hardcore ironmen, Hardcore Worlds) stay out of the deep Wilderness (Mage Arena I and II),
+   unless the user added such a quest anyway after the warning card (o.allowWild) */
+function deepBlocked(k, o){ return !!(o.hardcore && !o.allowWild && DB[k] && DB[k].wild === 'deep'); }
 function dupSig(raw){
   const p = parseRaw(raw);
   if(p.key === 'ACQUIRE' || /^ACQUIRE:/i.test(raw.trim())) return null;
@@ -806,7 +809,7 @@ function createPlanner(start, o){
     if(!e) return true;
     if(e.partner && !o.partner) return true;
     if(e.noIron && o.mode === 'iron') return true;
-    if(o.hardcore && e.wild === 'deep') return true;   /* hardcore ironmen stay out of the deep Wilderness */
+    if(deepBlocked(k, o)) return true;   /* hardcore ironmen stay out of the deep Wilderness */
     if(BAN_RISK.has(k)) return true;
     if(o.defPure && pureBad(e)) return true;
     if(o.capLevels && !ignoreCaps){
@@ -1519,8 +1522,9 @@ function createPlanner(start, o){
     const needed = new Map();
     const finalRaw = {};
     if(o.mode === 'iron') targets = targets.filter(t => { if(DB[t.key] && DB[t.key].noIron){ P.skipped.set(t.key, t.key); return false; } return true; });
-    /* hardcore ironmen: deep Wilderness quests (Mage Arena I and II) are skipped */
-    if(o.hardcore) targets = targets.filter(t => { if(DB[t.key] && DB[t.key].wild === 'deep'){ P.skipped.set(t.key, t.key); return false; } return true; });
+    /* hardcore ironmen: deep Wilderness quests (Mage Arena I and II) are skipped, unless the user said to add
+       them anyway (allowWild, from the warning card) */
+    if(o.hardcore) targets = targets.filter(t => { if(deepBlocked(t.key, o)){ P.skipped.set(t.key, t.key); return false; } return true; });
     if(o.defPure){
       /* Pure: a goal that gives Defence XP, or depends on a quest that does, is skipped entirely */
       targets = targets.filter(t => { const b = pureBlocked(t.key, S); if(b){ P.skipped.set(t.key, b); return false; } return true; });
@@ -1778,7 +1782,7 @@ const MEMOIR_GAP = 1200;   /* about 20 hours of tasks per page */
 const MEMOIR_WHY = "Kharedst's memoirs page: 20 more Kourend teleport charges";
 function weaveMemoir(list, start, o){
   if(o.mode !== 'iron') return list;
-  const ok = k => { const e = DB[k]; return e && !(e.partner && !o.partner) && !e.noIron && !(o.hardcore && e.wild === 'deep'); };
+  const ok = k => { const e = DB[k]; return e && !(e.partner && !o.partner) && !e.noIron && !deepBlocked(k, o); };
   let pend = MEMOIR_PAGES.map(id => 'QUEST:' + id).filter(k => ok(k) && !start.done.has(k));
   if(!pend.length) return list;
   const ready = (k, S) => !S.done.has(k) && !missingReqs(DB[k], S, o).some(m => o.enforceRec || !m.rec);

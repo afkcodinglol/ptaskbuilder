@@ -169,7 +169,11 @@ Buttons sink slightly when pressed. The page makes no sounds.
   then 30 is two tasks). Importing a list removes duplicates and keeps the earliest copy of each (appending
   leaves out tasks the list already has), and so do Optimize and turning Autofill on. ACQUIRE tasks are exempt:
   the same gather can come before several quests. Optimize and Autofill never fill in the training they add
-  themselves, and keep training only when the task it was for ends up short of fewer levels.
+  themselves, and keep training only when the task it was for ends up short of fewer levels and none of its
+  own tasks is short of a quest. On ironmen the gathers can move tasks (a quest goes after the Giants' Foundry
+  that would melt its gear, taking the quests that need it along: Bone Voyage goes with its Dig Site), so the
+  fill and gathers run again until no level is missing (three rounds at most); a move that leaves any task
+  short of more than before is not made.
 - **Undo and Redo**: every change to the list is a step (adding, deleting, moving, shuffling, optimizing,
   clearing, importing, switching account type, saving the lamp priority). Undo (Ctrl+Z) and Redo (Ctrl+Y or
   Ctrl+Shift+Z) walk the steps both ways; undoing an account switch also brings back the old account type
@@ -296,7 +300,9 @@ Buttons sink slightly when pressed. The page makes no sounds.
   still gets its 12 Hunter from quests, not training: early quests that give Hunter XP, the Natural History
   Quiz, then the earliest lamps if still short (never Client of Kourend's, which stay on Magic).
 - **Hardcore ironman and Hardcore Worlds**: deep Wilderness quests (Mage Arena I and II, level 53-56
-  Wilderness with player-killers) are never planned. HC Worlds is a main account with one life: planned like
+  Wilderness with player-killers) are never planned on their own. Adding one yourself (from the library, a goal
+  preset or Insert) shows a warning card first: Add task plans it anyway (Mage Arena II brings Mage Arena I
+  with it), Nevermind adds nothing. HC Worlds is a main account with one life: planned like
   Main (it trades, so no ironman opener or item gathering) with the hardcore rules here.
 - **Hardcore ironman armour**: once the early quests reach 40 Attack and 30 Strength, a hardcore ironman
   trains Defence to 20 and gathers a mithril full helm, platebody and platelegs (about 9,200 coins: Barbarian

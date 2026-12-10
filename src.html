@@ -563,6 +563,8 @@ section.panel{position:relative}
 .modal-input:focus{border-color:var(--gold)}
 select.modal-input{font-family:inherit;margin-top:6px}
 textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8rem}
+.req-box.danger-box{border-left-color:#d9534f;flex-direction:column;gap:6px}
+.btn.btn-danger{background:#b23b37;border-color:#b23b37;color:#fff}
 .req-box{background:#0d0e11;border:1px solid var(--border);border-left:3px solid var(--gold);border-radius:7px;padding:9px 11px;font-size:.8rem;color:#c6ccd6;display:flex;flex-wrap:wrap;gap:4px;line-height:1.5}
 .desc{font-size:.8rem;color:var(--muted);line-height:1.5}
 .set-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:9px 0;border-bottom:1px solid var(--border-soft)}
@@ -880,6 +882,12 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 </div></div>
 
 <!-- Import -->
+<div class="modal-backdrop modal-hidden" id="dangerModal"><div class="modal">
+  <div class="modal-head"><div><h3 id="dangerTitle"></h3><div class="sub">This task can cost the account its one life.</div></div><button class="modal-x" data-close="dangerModal"></button></div>
+  <div class="modal-body"><div class="req-box danger-box" id="dangerText"></div></div>
+  <div class="modal-actions"><button class="btn btn-ghost" data-close="dangerModal">Nevermind</button><button class="btn btn-danger" id="dangerOk">Add task</button></div>
+</div></div>
+
 <div class="modal-backdrop modal-hidden" id="importModal"><div class="modal">
   <div class="modal-head"><div><h3>Import task list</h3><div class="sub">One task per line. Lines copied from the task list post (with names and requirement text) are cleaned up automatically.</div></div><button class="modal-x" data-close="importModal"></button></div>
   <div class="modal-body"><textarea id="importText" class="modal-input" placeholder="IRON_STARTER_PART1&#10;QUEST:RUNE_MYSTERIES&#10;SKILL:AGILITY:25"></textarea></div>

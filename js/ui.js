@@ -1432,9 +1432,9 @@ function startRepeatsEarly(list, acts, start){
    together: the skills are trained side by side by one job runner (not one skill after another), after
    the quests whose XP saves the most training toward all of them, with the acts set up first (Base levels,
    Max cape) */
-function planBuild({start, targets = [], skills = [], acts = [], together = false, useOpener = false, actsFirst = false}){
+function planBuild({start, targets = [], skills = [], acts = [], together = false, useOpener = false, actsFirst = false, allowWild = false}){
   return rng => withCombatRoute(route => {
-    const o = opts({rng}), P = createPlanner(start, o);
+    const o = opts({rng, allowWild}), P = createPlanner(start, o);
     if(useOpener) emitOpener(P, false, route);
     if(route) P.combatRoute();
     if(targets.length) P.achieve(targets);
@@ -1507,7 +1507,31 @@ function withPlanning(title, fn){
   setTimeout(go, 150);
 }
 function planAndInsert(args){ withPlanning(`Planning ${args.label || 'your tasks'}`, () => planAndInsertNow(args)); }
-function planAndInsertNow({targets = [], skills = [], acts = [], label, at = null, together = false, actsFirst = false, actsLast = false}){
+/* onLibClick's own planAndInsert adds its allowWild through this (the name is taken there) */
+const planAndInsertQueued = args => planAndInsert(args);
+/* One-life accounts (hardcore ironmen, Hardcore Worlds): a deep-Wilderness quest (Mage Arena I and II, and
+   the Mage Arena I that Mage Arena II needs) is never planned on its own, but the user can still add it: a
+   warning card with Add task and Nevermind. Returns true when the card is shown (the caller waits for it). */
+function deepWildIn(keys){
+  if(!oneLife()) return [];
+  const out = [], seen = new Set();
+  const walk = k => { const e = DB[k]; if(!e || seen.has(k) || sim.end.done.has(k)) return; seen.add(k); (e.pre || []).forEach(walk); if(e.wild === 'deep') out.push(k); };
+  keys.forEach(walk);
+  return out;
+}
+let dangerCb = null;
+function dangerCard(keys, label, onAdd){
+  const deep = deepWildIn(keys);
+  if(!deep.length) return false;
+  const who = isHcw() ? 'a Hardcore Worlds account' : 'a hardcore ironman';
+  $('#dangerTitle').textContent = `${label}: dangerous on ${who}`;
+  $('#dangerText').innerHTML = deep.map(k => `<div><b>${esc(DB[k].name)}</b>: ${esc(DB[k].note || 'deep Wilderness')}</div>`).join('')
+    + `<div>A death there costs ${who} its one life. The planner never adds ${deep.length === 1 ? 'this quest' : 'these quests'} on its own.</div>`;
+  dangerCb = () => { closeModal('#dangerModal'); dangerCb = null; onAdd(); };
+  openModal('#dangerModal');
+  return true;
+}
+function planAndInsertNow({targets = [], skills = [], acts = [], label, at = null, together = false, actsFirst = false, actsLast = false, allowWild = false}){
   const atEnd = at === null || at >= tasks.length;
   let pos = atEnd ? tasks.length : at;
   const start = atEnd ? sim.end : sim.states[pos];
@@ -1519,11 +1543,11 @@ function planAndInsertNow({targets = [], skills = [], acts = [], label, at = nul
     newTasks = newTasks.concat(actsFirst ? ac.concat(sk) : sk.concat(ac));
   } else {
     const useOpener = atEnd && !tasks.length && openerOn();
-    const build = planBuild({start, targets, skills, acts, together, useOpener, actsFirst});
+    const build = planBuild({start, targets, skills, acts, together, useOpener, actsFirst, allowWild});
     const P = bestPlan(build, VARIETY, history());
     newTasks = spread(P.out, start, recentSkills(pos));
     if(acts.some(a => a.early)) newTasks = startRepeatsEarly(newTasks, acts, start);
-    if(P.skipped && P.skipped.size){ const names = [...P.skipped.keys()].map(k => DB[k].name); setTimeout(() => toast(`Pure: skipped ${names.length} quest${names.length === 1 ? '' : 's'} that give or need Defence XP: ${names.slice(0, 4).join(', ')}${names.length > 4 ? ' and more' : ''}`, 'warn'), 50); }
+    if(settings.defPure && P.skipped && P.skipped.size){ const names = [...P.skipped.keys()].map(k => DB[k].name); setTimeout(() => toast(`Pure: skipped ${names.length} quest${names.length === 1 ? '' : 's'} that give or need Defence XP: ${names.slice(0, 4).join(', ')}${names.length > 4 ? ' and more' : ''}`, 'warn'), 50); }
     mins = P.minutes;
     if(newTasks.length > 3) pushHistory(newTasks.map(t => t.raw));
   }
@@ -1681,7 +1705,8 @@ function rfdSubquests(n){
   const mode = settings.mode === 'main' ? 'main' : 'iron';
   return {keys:cook.concat(best.sort((a, b) => guideIdx(a, mode) - guideIdx(b, mode)))};
 }
-function onLibClick(id){
+function onLibClick(id, wildOk = false){
+  const planAndInsert = a => planAndInsertQueued(Object.assign({allowWild:wildOk}, a));
   if(id === 'starter:custom'){ planAndInsert(Object.assign(starterGoals(), {label:'Ironman starter (Custom)'})); return; }
   if(id.startsWith('preset:')){
     const p = id === 'preset:rfd' ? PRESETS[0] : PRESETS[+id.split(':')[1]];
@@ -1692,10 +1717,9 @@ function onLibClick(id){
       planAndInsert({targets:r.keys.map(k => ({key:k, why:`Goal: ${p.name} (${p.rfdPick} RFD subquests)`})), label:`${p.name} (${r.keys.map(k => DB[k].name.replace(/^RFD: (Freeing )?/, '')).join(', ')})`});
       return;
     }
-    /* one-life accounts stay out of the deep Wilderness: a preset's deep-Wilderness quest (Mage Arena I) is left out */
-    const deep = oneLife() && !p.all ? (p.targets || []).filter(k => DB[k] && DB[k].wild === 'deep') : [];
-    if(deep.length) setTimeout(() => toast(`${p.name}: ${deep.map(k => DB[k].name).join(', ')} left out (deep Wilderness, never on a ${isHcw() ? 'Hardcore Worlds account' : 'hardcore ironman'})`, 'warn'), 50);
-    const targets = (p.all ? allQuestKeys() : (p.targets || [])).filter(k => !deep.includes(k)).map(k => ({key:k, why:`Goal: ${p.name}`}));
+    /* one-life accounts: a preset with a deep-Wilderness quest (Mage Arena I) asks first */
+    if(!wildOk && !p.all && dangerCard(p.targets || [], p.name, () => onLibClick(id, true))) return;
+    const targets = (p.all ? allQuestKeys() : (p.targets || [])).map(k => ({key:k, why:`Goal: ${p.name}`}));
     const skills = (p.skills || []).map(([s, l]) => ({skill:s, level:l, why:`Goal: ${p.name}`, forced:(p.methods || {})[s]}));
     const acts = (p.all ? repeatingActs() : p.extra ? p.extra.split('|').map(raw => ({key:parseRaw(raw).key, raw, why:`Goal: ${p.name}`})) : []);
     /* Autofill off: every quest not already done goes in as single tasks, in the guide's order with each
@@ -1771,6 +1795,7 @@ function onLibClick(id){
   if(sim.end.done.has(e.key)){ toast(`${e.name} is already in the plan`); return; }
   if(e.noIron && settings.mode === 'iron'){ toast(`${e.name} is not possible on an ironman: imp beads only drop from imps`, 'warn'); return; }
   if(settings.defPure){ const why = pureReason(e.raw || e.key, sim.end); if(why){ pureToast(e.name, why); return; } }
+  if(!wildOk && dangerCard([e.key], e.name, () => onLibClick(id, true))) return;
   planAndInsert({targets:[{key:e.key, why:`Goal: ${e.name}`}], label:e.name});
 }
 
@@ -1974,7 +1999,12 @@ function buildOptimized(){
   };
   let list = fill(dedupeList(tasks.slice()));
   /* gathers made again for the new list can move a level (molten glass's Crafting), so the levels are checked again */
-  if(iron){ list = fill(addAcquires(list, start, o)); list = addAcquires(list, start, o); }
+  /* the gathers move tasks (a quest after the Foundry that melts its gear), which can leave a level short
+     again: fill and gather again, a few rounds at most */
+  if(iron) for(let r = 0; r < 3; r++){
+    list = addAcquires(fill(addAcquires(list, start, o)), start, o);
+    if(!simulate(list, start, o).rows.some(x => lvlIssues(x).length)) break;
+  }
   return dedupeList(list);
 }
 /* Turning Autofill on fills in a list built with it off: the skill levels its tasks are missing are planned
@@ -2213,15 +2243,16 @@ function openInsert(i, dir){
   openModal('#insertModal');
   setTimeout(() => $('#insertInput').focus(), 20);
 }
-function confirmInsert(){
+function confirmInsert(wild = false){
   const raw = $('#insertInput').value.trim();
   if(!raw) return;
   const p = parseRaw(raw);
   const bad = settings.defPure && pureReason(raw, sim.states[insertAt] || sim.end);
   if(bad){ pureToast(titleText(p), bad); return; }
   closeModal('#insertModal');
+  if(!wild && p.entry && dangerCard([p.key], p.entry.name, () => confirmInsert(true))) return;
   if(settings.autofill){
-    if(p.entry && (p.kind === 'QUEST' || p.kind === 'DIARY' || p.kind === 'MILESTONE')){ planAndInsert({targets:[{key:p.key, raw, why:''}], label:p.entry.name, at:insertAt}); return; }
+    if(p.entry && (p.kind === 'QUEST' || p.kind === 'DIARY' || p.kind === 'MILESTONE')){ planAndInsert({targets:[{key:p.key, raw, why:''}], label:p.entry.name, at:insertAt, allowWild:wild}); return; }
     if(p.kind === 'SKILL' && p.skill && p.level){ planAndInsert({skills:[{skill:p.skill, level:p.level, why:`Goal: ${p.level} ${SKILL_LABEL(p.skill)}`}], label:titleText(p), at:insertAt}); return; }
     if(p.kind === 'ACTIVITY'){ planAndInsert({acts:[{key:p.key, raw, why:''}], label:p.entry.name, at:insertAt}); return; }
   }
@@ -2558,11 +2589,12 @@ function bind(){
   bindLampPrio();
   $$('.modal-backdrop').forEach(m => m.addEventListener('mousedown', e => { if(e.target === m) m.classList.add('modal-hidden'); }));
   $('#paramOk').addEventListener('click', () => paramCb && paramCb());
+  $('#dangerOk').addEventListener('click', () => dangerCb && dangerCb());
   $('#paramModal').addEventListener('keydown', e => { if(e.key === 'Enter') paramCb && paramCb(); });
   $('#editSave').addEventListener('click', saveEdit);
   $('#editInput').addEventListener('input', () => { $('#editReqs').innerHTML = reqPreview($('#editInput').value, sim.states[editIdx] || sim.end); });
   $('#editModal').addEventListener('keydown', e => { if(e.key === 'Enter') saveEdit(); });
-  $('#insertOk').addEventListener('click', confirmInsert);
+  $('#insertOk').addEventListener('click', () => confirmInsert());
   $('#insertInput').addEventListener('input', () => { $('#insertReqs').innerHTML = reqPreview($('#insertInput').value, sim.states[insertAt] || sim.end); });
   $('#insertInput').addEventListener('keydown', e => { if(e.key === 'Enter') confirmInsert(); });
   $('#importReplace').addEventListener('click', () => doImport('replace'));
