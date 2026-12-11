@@ -20,6 +20,10 @@ const DAY = 24 * 60 * 60 * 1000;
 const MAX_QUEUE = 300;
 const LIMITS = { name: 60, desc: 500, author: 30, tasks: 60000, lines: 1500, body: 100000 };
 export const MODES = ['iron', 'hcim', 'main', 'hcw', 'main+pure'];
+// What a list is for: an account build, or a goldfarm (its own section in the planner). Older lists: build.
+export const KINDS = ['build', 'goldfarm'];
+// A goldfarm's GP per hour (optional): whole thousands from 1k to 20M (the best methods make about 18M an hour)
+const GP_MIN = 1e3, GP_MAX = 20e6;
 
 const enc = new TextEncoder();
 async function sha256(s) {
@@ -53,13 +57,21 @@ function readFields(body) {
   const desc = clean(body.desc, LIMITS.desc, true);
   const author = clean(body.author, LIMITS.author).replace(/\s+/g, ' ') || 'Anonymous';
   const mode = MODES.includes(body.mode) ? body.mode : null;
+  const kind = KINDS.includes(body.kind) ? body.kind : 'build';
+  let gp = null;
+  if (kind === 'goldfarm' && body.gp != null && body.gp !== '') {
+    const n = Number(body.gp);
+    if (Number.isInteger(n) && n > GP_MAX) return { error: "GP per hour: nice try, that's not even possible (20M an hour at most)" };
+    if (!Number.isInteger(n) || n < GP_MIN || n % 1000) return { error: 'GP per hour has to be from 1k to 20M' };
+    gp = n;
+  }
   if (!mode) return { error: 'Pick an account type' };
   const raw = typeof body.tasks === 'string' ? body.tasks : '';
   if (raw.length > LIMITS.tasks) return { error: `The task list is too long (at most ${LIMITS.tasks.toLocaleString()} characters)` };
   const lines = clean(raw, LIMITS.tasks, true).split('\n').map(l => l.trim()).filter(Boolean);
   if (!lines.length) return { error: 'The task list is empty' };
   if (lines.length > LIMITS.lines) return { error: `The task list is too long (at most ${LIMITS.lines} tasks)` };
-  return { fields: { name, desc, author, mode, tasks: lines.join('\n') } };
+  return { fields: { name, desc, author, mode, kind, gp, tasks: lines.join('\n') } };
 }
 
 async function readJson(request) {
@@ -83,7 +95,7 @@ async function isAdmin(request, env) {
 }
 
 const getJson = async (kv, key, fallback) => (await kv.get(key, 'json')) ?? fallback;
-const pub = (id, f, updated) => ({ id, name: f.name, desc: f.desc, author: f.author, mode: f.mode, tasks: f.tasks, updated });
+const pub = (id, f, updated) => ({ id, name: f.name, desc: f.desc, author: f.author, mode: f.mode, kind: f.kind || 'build', gp: f.gp ?? null, tasks: f.tasks, updated });
 
 async function queueSize(kv) {
   let n = 0, cursor;
@@ -132,7 +144,7 @@ export async function community(request, env, parts, json) {
     return json(await quota(), 200);
   }
 
-  // POST /community/submit {name, desc, author, mode, tasks}: a new list, waiting for review
+  // POST /community/submit {name, desc, author, mode, kind, gp, tasks}: a new list, waiting for review
   if (parts.length === 2 && parts[1] === 'submit' && write) {
     const r = await recent();
     if (r.length >= NEW_PER_DAY) {

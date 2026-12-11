@@ -15,6 +15,20 @@ const COMM_MODES = {
 };
 const COMM_COMBAT = ['ATTACK','STRENGTH','DEFENCE','HITPOINTS','RANGED','PRAYER','MAGIC'];
 const COMM_TIERS = ['EASY','MEDIUM','HARD','ELITE'];
+/* A goldfarm's GP per hour (optional): typed like 850k or 2M, whole thousands from 1k to 20M (the best
+   methods make about 18M an hour, so 20M leaves room). Blank: the card shows nothing. */
+const COMM_GP_MIN = 1e3, COMM_GP_MAX = 20e6;
+function commParseGp(v){
+  v = String(v || '').trim();
+  if(!v) return {gp:null};
+  const m = v.replace(/,/g, '').match(/^(\d+)\s*([km])$/i);
+  if(!m) return {error:'Type it like 850k or 2M (from 1k to 20M)'};
+  const n = +m[1] * (m[2].toLowerCase() === 'k' ? 1e3 : 1e6);
+  if(n > COMM_GP_MAX) return {error:"Nice try, that's not even possible (20M an hour at most)"};
+  if(n < COMM_GP_MIN) return {error:'It has to be at least 1k'};
+  return {gp:n};
+}
+const commFmtGp = n => n == null ? '' : n % 1e6 === 0 ? `${n / 1e6}M` : `${n / 1e3}k`;
 const comm = {list:null, loading:false, err:'', tab:'browse', mode:'all', q:'', pending:null, pendErr:'',
   mine:[], quota:null, editing:null, sending:false};
 
@@ -82,14 +96,16 @@ function commCard(p, o){
       <div class="cp-dias">${s.diaries.length ? s.diaries.map(d => `<span class="cp-dia t${d.t}" title="${esc(d.area)} ${COMM_TIERS[d.t].charAt(0) + COMM_TIERS[d.t].slice(1).toLowerCase()}">${esc(d.area)}<i>${'EMHE'[d.t]}${d.t === 3 ? 'l' : ''}</i></span>`).join('') : '<span class="cp-none">None</span>'}</div>`
     : `<div class="cp-none cp-fail">Couldn't read this list's tasks.</div>`;
   const time = s.ok && s.minutes ? ` · ${fmtTime(s.minutes)}` : '';
-  const bar = o.pending ? `<div class="cp-bar">${o.update ? '<span class="cp-tag upd">Update</span>' : '<span class="cp-tag new">New List</span>'}<button class="osw-btn osw-save" data-act="approve">Approve</button><button class="osw-btn cp-reject" data-act="reject">Reject</button></div>`
+  const gold = p.kind === 'goldfarm';
+  const bar = o.pending ? `<div class="cp-bar">${o.update ? '<span class="cp-tag upd">Update</span>' : '<span class="cp-tag new">New List</span>'}${gold ? '<span class="cp-tag gold">Goldfarm</span>' : ''}<button class="osw-btn osw-save" data-act="approve">Approve</button><button class="osw-btn cp-reject" data-act="reject">Reject</button></div>`
     : o.admin ? `<div class="cp-bar"><button class="osw-btn cp-reject" data-act="remove">Remove</button></div>` : '';
   return `<div class="cp-wrap" data-id="${esc(p.id || '')}">
-  <div class="cp-card${o.preview ? ' preview' : ''}" tabindex="0" title="Click to flip">
+  <div class="cp-card${o.preview ? ' preview' : ''}${gold ? ' gold' : ''}" tabindex="0" title="Click to flip">
     <div class="cp-inner">
       <div class="cp-face cp-front">
-        <div class="cp-head"><img class="cp-mic" src="${COMM_IMG(m.icon)}" alt=""><div class="cp-names"><div class="cp-name">${esc(p.name || 'Untitled list')}</div><div class="cp-by">by ${esc(p.author || 'Anonymous')}</div></div><span class="cp-mode">${m.label}</span>${o.mine ? '<span class="cp-mine" title="You sent this list">Yours</span>' : ''}</div>
+        <div class="cp-head"><img class="cp-mic" src="${COMM_IMG(m.icon)}" alt=""><div class="cp-names"><div class="cp-name">${esc(p.name || 'Untitled list')}</div><div class="cp-by">by ${esc(p.author || 'Anonymous')}</div></div>${gold ? `<img class="cp-gp" src="${COMM_IMG('Coins_10000')}" alt="Goldfarm" title="Goldfarm profile">` : ''}<span class="cp-mode">${m.label}</span>${o.mine ? '<span class="cp-mine" title="You sent this list">Yours</span>' : ''}</div>
         <div class="cp-desc">${p.desc ? esc(p.desc) : '<span class="cp-none">No description</span>'}</div>
+        ${gold && Number.isFinite(p.gp) && p.gp > 0 ? `<div class="cp-gph" title="${p.gp.toLocaleString()} coins an hour">${gpHtml(p.gp)}<div class="cp-gphl"><b>${p.gp.toLocaleString()} gp</b><span>Per Hour</span></div></div>` : ''}
         ${front}
         <div class="cp-foot"><span>${lines.length} task${lines.length === 1 ? '' : 's'}${time}</span><span class="cp-flip">${ICON_FLIP}Click To See The List</span></div>
       </div>
@@ -118,11 +134,17 @@ function commRenderBrowse(){
   if(comm.loading && !comm.list){ grid.innerHTML = '<div class="cp-empty">Loading Community Profiles...</div>'; return; }
   if(comm.err && !comm.list){ grid.innerHTML = `<div class="cp-empty">${esc(comm.err)}<button class="osw-btn" id="commRetry">Try Again</button></div>`; return; }
   const q = comm.q.trim().toLowerCase();
-  const all = comm.list || [];
+  /* two sections: Account Profiles (builds) and Goldfarm Profiles */
+  const goldTab = comm.tab === 'gold', kindOf = p => p.kind === 'goldfarm' ? 'goldfarm' : 'build';
+  const every = comm.list || [], all = every.filter(p => kindOf(p) === (goldTab ? 'goldfarm' : 'build'));
   const list = all.filter(p => (comm.mode === 'all' || p.mode === comm.mode) &&
     (!q || [p.name, p.author, p.desc].some(v => (v || '').toLowerCase().includes(q))));
-  $('#commCount').textContent = all.length ? `(${all.length})` : '';
-  if(!all.length){ grid.innerHTML = '<div class="cp-empty">No community profiles yet. Be the first: <button class="osw-btn" data-goto="submit">Submit A List</button></div>'; return; }
+  const nGold = every.filter(p => kindOf(p) === 'goldfarm').length, nBuild = every.length - nGold;
+  $('#commCount').textContent = nBuild ? `(${nBuild})` : '';
+  $('#commGoldCount').textContent = nGold ? `(${nGold})` : '';
+  if(!all.length){ grid.innerHTML = goldTab
+    ? '<div class="cp-empty">No goldfarm profiles yet. Be the first: <button class="osw-btn" data-goto="submit" data-kind="goldfarm">Submit A Goldfarm List</button></div>'
+    : '<div class="cp-empty">No account profiles yet. Be the first: <button class="osw-btn" data-goto="submit" data-kind="build">Submit A List</button></div>'; return; }
   if(!list.length){ grid.innerHTML = '<div class="cp-empty">No profiles match.</div>'; return; }
   const admin = !!commAdminKey();
   grid.innerHTML = list.map(p => commCard(p, {admin, mine:mineIds.has(p.id)})).join('');
@@ -130,8 +152,16 @@ function commRenderBrowse(){
 
 /* ---- Submit ---- */
 function commFields(){
-  return {name:$('#commName').value.trim(), author:$('#commAuthor').value.trim(), mode:$('#commMode').value,
-    desc:$('#commDesc').value.trim(), tasks:$('#commTasks').value};
+  const kind = $('#commKind').value, g = kind === 'goldfarm' ? commParseGp($('#commGp').value) : {gp:null};
+  return {name:$('#commName').value.trim(), author:$('#commAuthor').value.trim(), mode:$('#commMode').value, kind,
+    gp:g.error ? null : g.gp, desc:$('#commDesc').value.trim(), tasks:$('#commTasks').value};
+}
+/* GP Per Hour shows for goldfarm lists only, with its error under it as you type */
+function commGpUi(){
+  const on = $('#commKind').value === 'goldfarm', g = on ? commParseGp($('#commGp').value) : {};
+  $('#commGpWrap').hidden = !on;
+  $('#commGpErr').textContent = g.error || '';
+  $('#commGp').classList.toggle('bad', !!g.error);
 }
 let commPrevT = 0;
 function commPreview(){
@@ -146,6 +176,8 @@ function commPreview(){
 function commFill(f){
   $('#commName').value = f.name || ''; $('#commAuthor').value = f.author && f.author !== 'Anonymous' ? f.author : '';
   $('#commMode').value = COMM_MODES[f.mode] ? f.mode : viewKey(); $('#commDesc').value = f.desc || ''; $('#commTasks').value = f.tasks || '';
+  $('#commKind').value = f.kind === 'goldfarm' ? 'goldfarm' : comm.tab === 'gold' && !f.name ? 'goldfarm' : 'build';
+  $('#commGp').value = commFmtGp(f.gp); commGpUi();
   commPreview();
 }
 function commRenderForm(){
@@ -167,6 +199,8 @@ async function commSend(){
   const f = commFields();
   if(!f.name){ commMsg('Give the list a name', 'bad'); $('#commName').focus(); return; }
   if(!parseLines(f.tasks).length){ commMsg('The task list is empty', 'bad'); $('#commTasks').focus(); return; }
+  const g = f.kind === 'goldfarm' ? commParseGp($('#commGp').value) : {};
+  if(g.error){ commMsg(`GP Per Hour: ${g.error}`, 'bad'); $('#commGp').focus(); return; }
   comm.sending = true; commRenderForm(); commMsg('');
   try{
     if(comm.editing){
@@ -306,9 +340,14 @@ async function commAdminAct(id, act, btn){
 
 /* ---- Window ---- */
 function commTab(t){
+  /* a blank form takes the section it was opened from: Goldfarm Profiles picks Goldfarm */
+  if(t === 'submit' && comm.tab !== 'submit' && !comm.editing && !$('#commTasks').value.trim()) $('#commKind').value = comm.tab === 'gold' ? 'goldfarm' : 'build';
+  if(t === 'submit') commGpUi();
   comm.tab = t;
+  const page = t === 'gold' ? 'browse' : t;
   $$('#commTabs .osw-tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-  $$('#commModal .osw-page').forEach(pg => pg.hidden = pg.dataset.page !== t);
+  $$('#commModal .osw-page').forEach(pg => pg.hidden = pg.dataset.page !== page);
+  if(page === 'browse') commRenderBrowse();
   if(t === 'submit'){ commRenderForm(); commRenderMine(); commRenderKeyWarn(); commLoadMine(); commPreview(); }
   if(t === 'pending') commLoadPending();
 }
@@ -328,7 +367,7 @@ $('#commSearch').addEventListener('input', e => { comm.q = e.target.value; commR
 $('#commRefresh').addEventListener('click', () => commLoad(true));
 $('#commModal').addEventListener('click', e => {
   const go = e.target.closest('[data-goto]');
-  if(go){ commTab(go.dataset.goto); return; }
+  if(go){ commTab(go.dataset.goto); if(go.dataset.kind){ $('#commKind').value = go.dataset.kind; commGpUi(); commPreview(); } return; }
   if(e.target.closest('#commRetry')){ commLoad(true); return; }
   const btn = e.target.closest('button[data-act]'), wrap = e.target.closest('.cp-wrap');
   if(btn && wrap){
@@ -348,7 +387,8 @@ $('#commModal').addEventListener('keydown', e => {
   const card = e.target.closest && e.target.closest('.cp-card');
   if(card && e.target === card && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); card.classList.toggle('flipped'); }
 });
-['#commName','#commAuthor','#commMode','#commDesc','#commTasks'].forEach(s => $(s).addEventListener('input', commPreview));
+['#commName','#commAuthor','#commMode','#commKind','#commGp','#commDesc','#commTasks'].forEach(s => $(s).addEventListener('input', commPreview));
+['#commKind','#commGp'].forEach(s => $(s).addEventListener('input', commGpUi));
 $('#commUsePlan').addEventListener('click', () => {
   if(!tasks.length){ toast('Your plan is empty: add some tasks first', 'warn'); return; }
   $('#commTasks').value = tasks.map(t => t.raw).join('\n'); $('#commMode').value = viewKey(); commPreview();

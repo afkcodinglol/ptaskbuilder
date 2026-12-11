@@ -108,7 +108,9 @@ Buttons sink slightly when pressed. The page makes no sounds.
   the page, and the panels turn to light frosted glass so the art still shows. Animated (on by default, a
   switch in the window) pans the picture side to side and back (25 seconds each way, about a pixel a frame so it glides). While it pans, the panels drop the frosted-glass blur and turn a little darker: redrawing the blur every frame made the pan stutter. The choice is saved.
 - **Community Profiles** (the long button under the Library tabs): task lists other players shared, as OSRS
-  cards. The front sums up the account a list ends with (combat stats, combat level, total level, quest points,
+  cards in two sections, Account Profiles and Goldfarm Profiles (a submitted list picks its Profile Type;
+  a goldfarm can add its GP per hour, 1k to 20M, shown as an OSRS coin stack).
+  The front sums up the account a list ends with (combat stats, combat level, total level, quest points,
   achievement diaries, task count and time), worked out from a fresh account of its type. Click a card to flip
   it: the back has the task list and a Copy button. Submit a list sends one for review with a name, an optional
   description and an author name (or Anonymous); it shows once it's approved. Each address can send 3 new lists
