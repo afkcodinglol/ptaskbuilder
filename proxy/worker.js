@@ -7,7 +7,8 @@
 //   GET  /wom/:name                   -> Wise Old Man player (cached 60s at the edge)
 //   POST /wom/:name/update            -> ask Wise Old Man to refresh the player from the hiscores
 //   GET  /hs/:table/:name             -> Jagex hiscores index_lite.json (table = Jagex's m= value, e.g. hiscore_oldschool_hardcore_mains)
-//   GET  /wikisync/:name              -> RuneLite WikiSync player profile (quests, levels, varps)
+//   GET  /wikisync/:name              -> RuneLite WikiSync player profile for STANDARD world
+//   GET  /wikisync/:name/:world       -> RuneLite WikiSync player profile for specified world type
 //
 // Every response is JSON-ish passthrough with CORS for the allowed origins.
 
@@ -114,11 +115,12 @@ export default {
       return forward(src, { method: 'GET' }, 60, request, env);
     }
 
-    if (parts[0] === 'wikisync' && parts.length === 2 && request.method === 'GET') {
+    if (parts[0] === 'wikisync' && (parts.length === 2 || parts.length === 3) && request.method === 'GET') {
       const name = parts[1];
       if (!NAME_RE.test(name)) return json({ error: 'bad name' }, 400, request, env);
       const enc = encodeURIComponent(name);
-      return forward(`${UPSTREAM.wikisync}/player/${enc}`, { method: 'GET' }, 60, request, env);
+      const worldType = parts[2] ? encodeURIComponent(parts[2].toUpperCase()) : 'STANDARD';
+      return forward(`${UPSTREAM.wikisync}/player/${enc}/${worldType}`, { method: 'GET' }, 60, request, env);
     }
 
     return json({ error: 'not found' }, 404, request, env);
