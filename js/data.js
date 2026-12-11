@@ -637,31 +637,37 @@ const PRESETS = [
      the extra tasks before the levels (the coal bag before Blast Furnace smithing). The black chinchompa farm
      (Wilderness) is planned on hardcore ironmen too. Guardians of the Rift rewards (the Raiments of the
      Eye, the abyssal needle, the pouches) are spent by hand: the backend only trains Runecraft there. The
-     colossal pouch is stitched from the four others with the needle (25 Runecraft, 56 Crafting); 75 Runecraft
-     uses the giant pouch */
-  {name:'Runecraft Alt', sub:'Temple of the Eye, Guardians of the Rift to 75 Runecraft, 56 Crafting for the colossal pouch. Spend the points on the robes, needle and pouches yourself', profile:true, icon:'Colossal_pouch',
-    targets:['QUEST:TEMPLE_OF_THE_EYE'], skills:[['RUNECRAFT',75],['CRAFTING',56]], methods:{RUNECRAFT:'GOTR'}},
+     colossal pouch is stitched from the four others with the needle (25 Runecraft, 56 Crafting). 79 Runecraft
+     is a reliable goal for the full Raiments of the Eye from the Guardians of the Rift points. Every goldfarm
+     profile also gets GOLD_STEALTH (below): some levels in every skill and 500 total level */
+  {name:'Fairy Ring Runecrafter', sub:'Fairy rings (Fairytale I and II), Temple of the Eye, Guardians of the Rift to 79 Runecraft (the full Raiments of the Eye), 56 Crafting for the colossal pouch. Fairy ring CKR to the nature altar from 44. Spend the points on the robes, needle and pouches yourself', profile:true, icon:'Fairy_ring_icon',
+    targets:['MILESTONE:FAIRY_RINGS', 'QUEST:TEMPLE_OF_THE_EYE'], skills:[['RUNECRAFT',79],['CRAFTING',56]], methods:{RUNECRAFT:'GOTR'}},
   /* Abyss runecrafting: rune armour (40 Defence) and Hitpoints against the Wilderness and the Abyss's monsters,
      nature runes from 44 Runecraft, and the Raiments of the Eye (up to 60% more runes): 1,350 abyssal pearls,
-     about 180 games of Guardians of the Rift (OSRS Wiki), which at its 45k XP an hour is about 73 Runecraft. Zeah blood runes: the Arceuus blood altar takes 77 Runecraft, and dense
+     79 Runecraft, a reliable goal for the full outfit. Zeah blood runes: the Arceuus blood altar takes 77 Runecraft, and dense
      essence 38 Mining and 38 Crafting (chiselling the blocks), and the OSRS Wiki's blood rune money makers
      highly recommend 73 Agility (the shortcut on the run); Kourend favour is gone, so nothing else. Both
-     train Runecraft at Guardians of the Rift, like the Runecraft Alt */
-  {name:'Abyss Runecrafter', sub:'Enter the Abyss, 40 Defence (rune armour), 60 Hitpoints, Guardians of the Rift to 73 Runecraft: about 180 games, the pearls for the Raiments of the Eye (buy them yourself). Natures at the Abyss from 44', profile:true, icon:'Nature_rune',
-    targets:['QUEST:ENTER_THE_ABYSS', 'QUEST:TEMPLE_OF_THE_EYE'], skills:[['DEFENCE',40],['HITPOINTS',60],['RUNECRAFT',73]], methods:{RUNECRAFT:'GOTR'}},
-  {name:'Zeah Blood Runecrafter', sub:'38 Mining and 38 Crafting (dense essence), 73 Agility (the shortcut), Guardians of the Rift to 77 Runecraft (the Arceuus blood altar)', profile:true, icon:'Blood_rune',
-    targets:['QUEST:TEMPLE_OF_THE_EYE'], skills:[['MINING',38],['CRAFTING',38],['AGILITY',73],['RUNECRAFT',77]], methods:{RUNECRAFT:'GOTR'}},
+     train Runecraft at Guardians of the Rift, like the Fairy Ring Runecrafter */
+  {name:'Abyss Runecrafter', sub:'Enter the Abyss, 40 Defence (rune armour), 60 Hitpoints, Guardians of the Rift to 79 Runecraft (the full Raiments of the Eye; buy them yourself). Natures at the Abyss from 44', profile:true, icon:'Nature_rune',
+    targets:['QUEST:ENTER_THE_ABYSS', 'QUEST:TEMPLE_OF_THE_EYE'], skills:[['DEFENCE',40],['HITPOINTS',60],['RUNECRAFT',79]], methods:{RUNECRAFT:'GOTR'}},
+  {name:'Zeah Blood Runecrafter', sub:'38 Mining and 38 Crafting (dense essence), 73 Agility (the shortcut), Guardians of the Rift to 79 Runecraft (the Arceuus blood altar at 77, the full Raiments of the Eye at 79)', profile:true, icon:'Blood_rune',
+    targets:['QUEST:TEMPLE_OF_THE_EYE'], skills:[['MINING',38],['CRAFTING',38],['AGILITY',73],['RUNECRAFT',79]], methods:{RUNECRAFT:'GOTR'}},
   {name:'Grey Chinchompa Hunter', sub:"Eagles' Peak (box traps), 53 Hunter, then a grey chinchompa farm", profile:true, icon:'Chinchompa',
     targets:['QUEST:EAGLES_PEAK'], skills:[['HUNTER',53]], extra:'HUNTER_FARM:GREY_CHINCHOMPA'},
   {name:'Red Chinchompa Hunter', sub:"Eagles' Peak (box traps), 63 Hunter, then a red chinchompa farm", profile:true, icon:'Red_chinchompa',
     targets:['QUEST:EAGLES_PEAK'], skills:[['HUNTER',63]], extra:'HUNTER_FARM:RED_CHINCHOMPA'},
   {name:'Black Chinchompa Hunter', sub:"Eagles' Peak (box traps), 73 Hunter, then a black chinchompa farm (Wilderness)", profile:true, icon:'Black_chinchompa',
     targets:['QUEST:EAGLES_PEAK'], skills:[['HUNTER',73]], extra:'HUNTER_FARM:BLACK_CHINCHOMPA'},
-  {name:'Zulrah', sub:"Regicide (Zul-Andra), Animal Magnetism (Ava's accumulator), 80 Magic, Ranged and Hitpoints, 45 Prayer", profile:true, icon:'Toxic_blowpipe',
-    targets:['QUEST:REGICIDE', 'QUEST:ANIMAL_MAGNETISM'], skills:[['MAGIC',80],['RANGED',80],['HITPOINTS',80],['PRAYER',45]]},
+  {name:'Zulrah', sub:'80 Ranged and 80 Magic', profile:true, icon:'Toxic_blowpipe',
+    skills:[['RANGED',80],['MAGIC',80]]},
   {name:'Blast Furnace', sub:'Coal bag from Motherlode Mine, 50 Mining, Smithing to gold bars at the Blast Furnace (the bot gets the ice gloves itself)', profile:true, icon:'Ice_gloves',
     skills:[['MINING',50],['SMITHING',41]], methods:{SMITHING:'BF_GOLD'}, extra:'MINIGAME:MLM:COALBAG', actsFirst:true}
 ];
+/* Goldfarm stealth: every goldfarm profile brings each skill to at least floor (a few levels everywhere, so
+   the account doesn't look like a bot) and the account to at least total level, the cheapest levels first
+   (quests that give the XP are added when they save time). Counted from the account's levels at the end of
+   the list (a hiscores lookup included), so an account that has them already gets nothing extra */
+const GOLD_STEALTH = {floor:10, total:500};
 /* Quest release dates (OSRS Wiki, Quests/List: the original release, so RuneScape 2 dates for older quests),
    for sorting the library by release date. Natural History Quiz has none and sorts last. */
 const QUEST_RELEASE = {

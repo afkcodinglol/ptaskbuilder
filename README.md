@@ -78,10 +78,15 @@ Buttons sink slightly when pressed. The page makes no sounds.
   Slayer `:BOOST`; Strength `:NO_HP`. The training then uses that method only (below its level, the default
   gets there first), with its quests planned first (The Feud for blackjacking). A subtask task without its
   quest or level shows as unmet.
+- **Library hover card**: hovering a quest or diary shows how many requirements are missing, then each
+  missing level with your level next to the one needed (recommended levels apart), the quests needed
+  (missing first, in red; done in green) and the levels already met as small chips. The library rows have
+  no browser tooltips of their own, so nothing covers the card.
 - **Methods card**: hovering a skill (the library's Skills tab, or the skill grid under Stats) shows its
   training methods for the account type: level range, method and XP per hour (Now marks the one the plan
   uses at the current level; gp, Option for minigame-style alternatives; what a locked method needs), then
-  its subtasks with their suffix.
+  its subtasks with their suffix. Every method and subtask shows on every account type: one only the other
+  type uses is tagged Main or Ironman, and the subtask picker lists them all either way.
 - **Difficulty order**: the library's Order dropdown has Difficulty, easiest first, with a heading for each
   (Novice, Intermediate, Experienced, Master, Grandmaster, then Miniquests).
 - **Background**: the Background button (beside the XP filter in the library) opens a window of OSRS login
@@ -494,22 +499,27 @@ Buttons sink slightly when pressed. The page makes no sounds.
   or `profile:'main'`). The tabs sit in three rows (Quests, Skills, Diaries; Milestones, Repeating; the three
   profile tabs), each with an OSRS Wiki sprite: the quest tab icon, the stats icon, the Achievement Diaries
   icon, a dragon defender, a grimy ranarr weed, a coin pouch, a dragon scimitar and a helm of Neitiznot.
-  **Runecraft Alt**: Temple of the Eye, then Runecraft to 75 at Guardians of
-  the Rift (forced, also on ironmen, who otherwise train at the Arceuus Library) and 56 Crafting, which the
-  colossal pouch needs (stitched from the four other pouches with the abyssal needle). The backend only trains
+  Every goldfarm profile also brings each skill to at least 10 and the account to at least 500 total level
+  (`GOLD_STEALTH`), so it doesn't look like a bot: the cheapest level ups first, quests added where they save
+  time. It counts from where the profile's own plan ends, from the account's levels at the end of the list
+  (a hiscores lookup included): an account that already has the levels gets no extra goals, and trial plans
+  keep the extra goals down so quest XP doesn't push the total far past 500 (a profile whose own goals pass
+  500, like the Zeah Blood Runecrafter, gets only the 10s).
+  **Fairy Ring Runecrafter**: fairy rings (Fairytale I and II), Temple of the Eye, then Runecraft to 79 at
+  Guardians of the Rift (a reliable goal for the full Raiments of the Eye; forced, also on ironmen, who
+  otherwise train at the Arceuus Library) and 56 Crafting, which the colossal pouch needs (stitched from the four other pouches with the abyssal needle). The backend only trains
   there: spend the points on the Raiments of the Eye, the needle and the pouches yourself. **Abyss
-  Runecrafter**: Enter the Abyss, 40 Defence (rune armour), 60 Hitpoints, and Guardians of the Rift to 73
-  Runecraft: nature runes at the Abyss open at 44, but the Raiments of the Eye (up to 60% more runes) take
-  1,350 abyssal pearls, about 180 games (OSRS Wiki), and at Guardians of the Rift's 45k XP an hour that's
-  about 73. Buy the robes yourself. **Zeah Blood Runecrafter**: 38 Mining and 38 Crafting for dense essence, 73 Agility for the
+  Runecrafter**: Enter the Abyss, 40 Defence (rune armour), 60 Hitpoints, and Guardians of the Rift to 79
+  Runecraft: nature runes at the Abyss open at 44, and 79 is a reliable goal for the full Raiments of the
+  Eye (up to 60% more runes). Buy the robes yourself. **Zeah Blood Runecrafter**: 38 Mining and 38 Crafting for dense essence, 73 Agility for the
   shortcut (the OSRS Wiki's blood rune money makers highly recommend it), and
-  Guardians of the Rift to 77 Runecraft for the Arceuus blood altar (Kourend favour is gone, so nothing
+  Guardians of the Rift to 79 Runecraft (the Arceuus blood altar at 77, the full Raiments of the Eye at 79) (Kourend favour is gone, so nothing
   else). **Grey, Red and
   Black Chinchompa Hunter**: Eagles' Peak (box traps), 53, 63 or 73 Hunter, then a farm of that chinchompa
   (HUNTER_FARM), always last; a hunter farm on a chinchompa needs its Hunter level and Eagles' Peak, so it is
   never moved ahead of them; the black chinchompa farm (Wilderness) is planned on hardcore ironmen too.
-  **Zulrah**: Regicide (Zul-Andra), Animal Magnetism (Ava's accumulator), 80 Magic, Ranged and Hitpoints and
-  45 Prayer; the Hitpoints that 80 Ranged doesn't give come from melee training, so it's a long list.
+  **Zulrah**: 80 Ranged and 80 Magic, nothing else of its own (the levels in every skill and 500 total come
+  with every goldfarm profile).
   **Blast Furnace**: the coal bag from Motherlode Mine first, 50 Mining, then Smithing to 41 on gold bars at
   the Blast Furnace (forced, after the 50 Mining), where the bot gets the ice gloves itself. Mithril gloves (worn at 1 Defence, the pure's gloves)
   need 5 RFD subquests, Another Cook's Quest counting as the first: the planner tries every set of freeing

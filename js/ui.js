@@ -526,6 +526,33 @@ function reqChips(e, S, max){
   return chips.join('');
 }
 
+/* The library hover card's requirements: what is still missing as a list (your level next to the one
+   needed), then what is already met as small chips, then the quests (missing in red, done in green) */
+function reqCard(e, S){
+  const o = opts({showRec:true}), miss = [], rec = [], met = [];
+  for(const [k, {v, rec:r}] of Object.entries(mergedReqs(e, o))){
+    let have, icon, name;
+    if(k === 'QP'){ have = S.qp; icon = `<img src="${QP_ICON}" class="sk-xs" alt="">`; name = 'Quest points'; }
+    else if(k === 'CB'){ have = combatLevel(S); icon = `<img src="${CB_ICON}" class="sk-xs" alt="">`; name = 'Combat level'; }
+    else if(k === 'ATTSTR'){ have = lvl(S, 'ATTACK') + lvl(S, 'STRENGTH'); icon = ''; name = 'Attack + Strength'; }
+    else if(SKILLS.includes(k)){ have = lvl(S, k); icon = skillImg(k); name = SKILL_LABEL(k); }
+    else continue;
+    const x = {have, v, icon, name};
+    (have >= v ? met : r ? rec : miss).push(x);
+  }
+  const row = (x, cls) => `<div class="rq-row ${cls}">${x.icon}<span class="rq-name">${esc(x.name)}</span><span class="rq-lv"><b>${x.have}</b> / ${x.v}</span></div>`;
+  const quests = e.pre.map(k => ({k, ok:S.done.has(k)})).sort((a, b) => a.ok - b.ok);
+  const qMiss = quests.filter(q => !q.ok).length;
+  let any = '';
+  if(e.any){ const [n, list] = e.any; const have = list.filter(k => S.done.has(k)).length; if(have < n) any = `<div class="rq-row bad"><span class="rq-name">Kudos quests</span><span class="rq-lv"><b>${have}</b> / ${n}</span></div>`; }
+  const nMiss = miss.length + qMiss + (any ? 1 : 0);
+  return `<div class="rq-sum ${nMiss ? 'bad' : 'ok'}">${nMiss ? `${nMiss} missing` : 'Every requirement met'}</div>
+    ${miss.length || any ? `<div class="rq-head">Missing levels</div><div class="rq-grid">${miss.map(x => row(x, 'bad')).join('')}${any}</div>` : ''}
+    ${rec.length ? `<div class="rq-head">Recommended</div><div class="rq-grid">${rec.map(x => row(x, 'warn')).join('')}</div>` : ''}
+    ${quests.length ? `<div class="rq-head">Quests${qMiss ? ` (${qMiss} missing)` : ''}</div><div class="rq-chips">${quests.map(q => `<span class="chip ${q.ok ? 'ok' : 'bad'}">${q.ok ? '&#10003; ' : ''}${esc(DB[q.k] ? DB[q.k].name : q.k)}</span>`).join('')}</div>` : ''}
+    ${met.length ? `<div class="rq-head">Met</div><div class="rq-chips">${met.map(x => `<span class="chip ok">${x.icon}${x.v}</span>`).join('')}</div>` : ''}`;
+}
+
 /* ---------------- Board ---------------- */
 function renderBoard(){
   const board = $('#board');
@@ -1370,11 +1397,13 @@ function renderLibrary(){
     html += `<div class="lib-item${it.feature ? ' feature' : ''}${it.starterCustom ? ' custom' : ''}" data-id="${esc(it.id)}">
       ${left}
       <div class="lib-main"><div class="lib-name">${esc(it.name)}</div><div class="lib-sub">${sub}</div></div>
-      ${status ? `<span class="status ${status.cls}" title="${esc(status.title || '')}">${status.text}</span>` : ''}
+      ${status ? `<span class="status ${status.cls}">${status.text}</span>` : ''}
     </div>`;
   }
   const kinds = {pureprofiles:'pure', mainprofiles:'main'};
   $('#libList').innerHTML = html || `<div class="lib-empty">${kinds[settings.libTab] && !q ? `No ${kinds[settings.libTab]} profiles yet.` : 'Nothing matches that search.'}</div>`;
+  /* the hover card shows everything: no browser tooltips (skill icon names) popping up over it */
+  $$('#libList .lib-item:not(.st-card) [title]').forEach(el => el.removeAttribute('title'));
 }
 function allQuestKeys(){ return Object.values(DB).filter(e => e.type === 'QUEST' && (settings.partner || !e.partner) && !(e.noIron && settings.mode === 'iron')).map(e => e.key); }
 
@@ -1807,6 +1836,35 @@ function maxCapeTargets(start){
   const pick = type => Object.values(DB).filter(e => e.type === type && ok(e)).map(e => e.key);
   return {quests:pick('QUEST'), diaries:pick('DIARY'), miles:pick('MILESTONE')};
 }
+/* Goldfarm stealth levels for a profile (GOLD_STEALTH): from the account's levels at the end of the list
+   and the profile's own goals, every skill to the floor, then the cheapest level ups (XP an hour of the
+   method the plan would use) until the total level is reached. Hitpoints comes from the combat training
+   (a third of its XP); a pure's Defence stays at 1. Returns extra skill goals [{skill, level}] */
+function stealthSkills(p, start, want = GOLD_STEALTH.total){
+  const o = opts(), lv = {}, goal = {};
+  SKILLS.forEach(s => lv[s] = lvl(start, s));
+  (p.skills || []).forEach(([s, l]) => { goal[s] = l; lv[s] = Math.max(lv[s], l); });
+  const hp = () => {
+    let xp = start.xp.HITPOINTS;
+    COMBAT_TRAIN.forEach(s => { if(s !== 'HITPOINTS' && lv[s] > lvl(start, s)) xp += Math.max(0, xpFor(lv[s]) - start.xp[s]) / 3; });
+    return Math.max(lvl(start, 'HITPOINTS'), goal.HITPOINTS || 0, lvlOf(xp));
+  };
+  const can = s => s !== 'HITPOINTS' && !(settings.defPure && s === 'DEFENCE');
+  SKILLS.filter(can).forEach(s => { lv[s] = Math.max(lv[s], GOLD_STEALTH.floor); });
+  const total = () => SKILLS.reduce((n, s) => n + (s === 'HITPOINTS' ? hp() : lv[s]), 0);
+  const cost = s => {
+    if(lv[s] >= 99) return Infinity;
+    const m = bestMethod(s, lv[s], start, o), r = m && methRate(m, o);
+    return r ? (xpFor(lv[s] + 1) - xpFor(lv[s])) / r : Infinity;
+  };
+  for(let guard = 0; total() < want && guard < 600; guard++){
+    let best = null, bc = Infinity;
+    SKILLS.filter(can).forEach(s => { const c = cost(s); if(c < bc){ bc = c; best = s; } });
+    if(!best) break;
+    lv[best]++;
+  }
+  return SKILLS.filter(can).filter(s => lv[s] > lvl(start, s) && lv[s] > (goal[s] || 0)).map(s => ({skill:s, level:lv[s]}));
+}
 function planBase(g){
   if(needLamps()) return;
   if(g.max && settings.defPure){ toast('A Max cape needs 99 Defence: not for pures', 'warn'); return; }
@@ -1889,6 +1947,25 @@ function onLibClick(id, wildOk = false){
     const targets = (p.all ? allQuestKeys() : (p.targets || [])).map(k => ({key:k, why:`Goal: ${p.name}`}));
     const skills = (p.skills || []).map(([s, l]) => ({skill:s, level:l, why:`Goal: ${p.name}`, forced:(p.methods || {})[s]}));
     const acts = (p.all ? repeatingActs() : p.extra ? p.extra.split('|').map(raw => ({key:parseRaw(raw).key, raw, why:`Goal: ${p.name}`})) : []);
+    /* goldfarm profiles: some levels in every skill and 500 total level, counted from where the profile's own plan ends (its quests, the ironman opener and any quest XP it
+       adds). Quests the planner adds for their XP raise skills past the goals, so trial plans lower the
+       goals until the plan ends near the total level, not past it */
+    if(p.profile && settings.autofill){
+      const useOpener = !tasks.length && openerOn(), why = `Goal: ${p.name} (levels in every skill, ${GOLD_STEALTH.total} total level)`;
+      const endOf = sk => { const P = planBuild({start:sim.end, targets, skills:sk, acts, useOpener, actsFirst:!!p.actsFirst})(mulberry32(1));
+        return simulate(P.out.map(t => ({raw:t.raw, why:t.why})), sim.end, opts()).end; };
+      const totalOf = S => SKILLS.reduce((n, s) => n + lvl(S, s), 0);
+      const S1 = endOf(skills), goal = GOLD_STEALTH.total;
+      let want = goal, best = null;
+      for(let k = 0; k < 4; k++){
+        const extra = stealthSkills(p, S1, want).map(x => ({skill:x.skill, level:x.level, why}));
+        const got = totalOf(endOf(skills.concat(extra)));
+        if(got >= goal && (!best || got < best.got)) best = {extra, got};
+        if(got >= goal && got <= goal + 15) break;
+        want += goal - got;
+      }
+      skills.push(...(best ? best.extra : stealthSkills(p, S1).map(x => ({skill:x.skill, level:x.level, why}))));
+    }
     /* Autofill off: every quest not already done goes in as single tasks, in the guide's order with each
        quest's prerequisites always ahead of it (requirements are still up to the user) */
     if(!settings.autofill && p.all){
@@ -2517,11 +2594,13 @@ function methodCard(s){
   if(s === 'HITPOINTS') return '<div class="mc-none">Trained with combat (a third of the combat XP)</div>';
   const rows = [];
   for(const m of METHODS[s] || []){
-    const r = methRate(m, o);
+    /* every method shows on every account type: one only the other type uses is tagged with it */
+    const own = methRate(m, o), r = own || (o.mode === 'iron' ? m.rate : m.irate);
     if(!r) continue;
+    const other = own ? '' : o.mode === 'iron' ? 'Main' : 'Ironman';
     const alt = isAlt(m, o), lbl = methLabel(m, o), last = rows[rows.length - 1];
-    if(last && last.lbl === lbl && last.alt === alt && last.to === m.from){ last.to = m.to; last.lo = Math.min(last.lo, r); last.hi = Math.max(last.hi, r); last.ms.push(m); continue; }
-    rows.push({lbl, alt, from:m.from, to:m.to, lo:r, hi:r, ms:[m]});
+    if(last && last.lbl === lbl && last.alt === alt && last.other === other && last.to === m.from){ last.to = m.to; last.lo = Math.min(last.lo, r); last.hi = Math.max(last.hi, r); last.ms.push(m); continue; }
+    rows.push({lbl, alt, other, from:m.from, to:m.to, lo:r, hi:r, ms:[m]});
   }
   /* a subtask that is one of the methods above (Blackjacking :BJ) shows its suffix there instead */
   const subs = (SUBTASKS[s] || []).filter(x => {
@@ -2534,7 +2613,7 @@ function methodCard(s){
     const now = cur && x.ms && x.ms.includes(cur);
     const need = [...new Set(x.ms.flatMap(m => m.pre))].filter(k => !S.done.has(k)).map(k => (DB[k] || {}).name || k);
     const gp = x.ms.some(m => m.gp);
-    const tags = [now ? '<i class="mc-tag now">Now</i>' : '', x.alt ? '<i class="mc-tag">Option</i>' : '', gp ? '<i class="mc-tag gp">gp</i>' : ''].join('');
+    const tags = [now ? '<i class="mc-tag now">Now</i>' : '', x.alt ? '<i class="mc-tag">Option</i>' : '', x.other ? `<i class="mc-tag">${x.other}</i>` : '', gp ? '<i class="mc-tag gp">gp</i>' : ''].join('');
     return `<div class="mc-row${now ? ' now' : ''}${need.length ? ' locked' : ''}"><span class="mc-lv">${x.from}-${x.to}</span>
       <span class="mc-name">${esc(x.lbl)}${x.code ? ` <code>:${x.code}</code>` : ''}${tags}${extra || ''}${need.length ? `<small>Needs ${esc(need.join(', '))}</small>` : ''}</span>
       <span class="mc-xp">${x.lo === x.hi ? kXp(x.lo) : kXp(x.lo) + '-' + kXp(x.hi)}</span></div>`;
@@ -2688,10 +2767,9 @@ function bind(){
     if(!e2 || e2.type === 'ACTIVITY'){ hideTip(); return; }
     const S = sim.end;
     const xp = Object.entries(e2.xp).map(([s, x]) => `${skillImg(s)}${x.toLocaleString()}`).join(' ');
-    const pres = e2.pre.length ? e2.pre.map(k => `<span class="${S.done.has(k) ? 'ok' : 'bad'}">${esc(DB[k].name)}</span>`).join(', ') : 'None';
     showTip(`<div class="tip-title">${esc(e2.name)}</div>
-      <div class="tip-row"><span>Requirements</span><div>${reqChips(e2, S) || 'None'}</div></div>
-      <div class="tip-row"><span>Quests</span><div>${pres}</div></div>
+      ${reqCard(e2, S)}
+      <div class="rq-gap"></div>
       ${xp ? `<div class="tip-row"><span>XP reward</span><div>${xp}</div></div>` : ''}
       ${e2.lamp ? `<div class="tip-row"><span>Reward</span><div>${esc(e2.lamp)}</div></div>` : ''}
       ${e2.note ? `<div class="tip-row"><span>Note</span><div>${esc(e2.note)}</div></div>` : ''}

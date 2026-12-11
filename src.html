@@ -753,6 +753,22 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 .tip-row > div{display:flex;flex-wrap:wrap;gap:3px;align-items:center}
 .tip .ok{color:var(--ok)}.tip .bad{color:#fca5a5}
 .tip-foot{margin-top:6px;color:var(--dim);font-size:.7rem}
+/* the library hover card's requirements: missing levels as a list, then quests, then what is met */
+.tip:has(.rq-sum){max-width:400px}
+.rq-sum{display:inline-block;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:1px 7px;border-radius:4px;margin-bottom:2px}
+.rq-sum.bad{color:#fca5a5;background:rgba(240,99,99,.12);border:1px solid rgba(240,99,99,.4)}
+.rq-sum.ok{color:#9be3b4;background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.25)}
+.rq-head{margin:7px 0 3px;font-size:.64rem;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}
+.rq-grid{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px}
+.rq-row{display:flex;align-items:center;gap:5px;padding:2px 6px;border-radius:4px;background:rgba(255,255,255,.03)}
+.rq-row.bad{background:rgba(240,99,99,.09)}
+.rq-row.warn{background:rgba(240,180,60,.08)}
+.rq-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d4d9e1}
+.rq-lv{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
+.rq-row.bad .rq-lv b{color:#fca5a5}
+.rq-row.warn .rq-lv b{color:#f6d38a}
+.rq-chips{display:flex;flex-wrap:wrap;gap:3px}
+.rq-gap{height:6px}
 /* a skill's methods card (in the skill tooltips) */
 .tip:has(.mc){max-width:380px}
 .mc{margin-top:6px;border:1px solid var(--border);border-radius:7px;overflow:hidden;background:#14161b}
