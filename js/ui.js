@@ -1133,21 +1133,27 @@ async function jagexLookup(name, T, retry = 1){
   j.skills.forEach(x => { snap[x.name.toLowerCase().replace(/^runecraft$/, 'runecrafting')] = {level:x.level, experience:x.rank < 0 ? -1 : x.xp}; });
   return {d:{displayName:j.name || name}, snap};
 }
+/* Wise Old Man through the proxy. The proxy's address is shared, so Wise Old Man can rate limit it (429); then the
+   same request goes straight from the user's own address, which Wise Old Man limits separately */
+async function womFetch(rel, tail, opts){
+  const r = await fetch(`${PROXY}/wom/${rel}${tail}`, opts);
+  if(r.status !== 429) return r;
+  return fetch(`https://api.wiseoldman.net/v2/players/${rel}${tail}`, opts);
+}
 let hsBusy = false;
 async function hsLookup(){
   if(hsBusy) return;
   const name = $('#hsName').value.trim().replace(/\s+/g, ' ');
   if(!name){ $('#hsName').focus(); return; }
   if(!/^[A-Za-z0-9 _-]{1,12}$/.test(name)){ hsMsg('An account name is 1 to 12 letters, numbers, spaces, - or _', 'err'); return; }
-  const T = hsType(), url = PROXY + '/wom/' + encodeURIComponent(name);
-  const updateUrl = url + '/update';
+  const T = hsType(), rel = encodeURIComponent(name);
   hsBusy = true; $('#hsGo').disabled = true;
   hsMsg(`Looking up <b>${esc(name)}</b> on the ${T.full || T.name} hiscores`, 'busy');
   if(T.jagex){
     const res = await jagexLookup(name, T);
     hsBusy = false; $('#hsGo').disabled = false;
     const page = `<a href="${jagexPage(T, name)}" target="_blank" rel="noopener">Jagex's page</a>`;
-    if(res.notFound){ hsMsg(`<b>${esc(name)}</b> isn't on the ${T.full} hiscores (${page}). Check the name (a character shows up once it has a ranked skill).`, 'err'); return; }
+    if(res.notFound){ hsMsg(`<b>${esc(name)}</b> isn't on the ${T.full} hiscores. Check the name.`, 'err'); return; }
     if(!res.snap){ hsMsg(`Couldn't look up <b>${esc(name)}</b>: ${esc(res.fail)}. Try again in a minute, or set the levels from ${page} by hand.`, 'err'); return; }
     hsApply(T, name, res.d, res.snap, 'Hiscores checked just now.');
     return;
@@ -1157,7 +1163,7 @@ async function hsLookup(){
   let d = null, fail = '', fresh = true, recent = false;
   try{
     const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 20000);
-    const r = await fetch(updateUrl, {method:'POST', signal:ac.signal});
+    const r = await womFetch(rel, '/update', {method:'POST', signal:ac.signal});
     clearTimeout(tm);
     if(r.ok) d = await r.json();
     else{
@@ -1169,7 +1175,7 @@ async function hsLookup(){
     }
   }catch(e){ fail = e.name === 'AbortError' ? 'the hiscores took too long' : 'Wise Old Man could not be reached'; }
   if(!d){
-    try{ const r = await fetch(url); if(r.ok){ d = await r.json(); fresh = recent; } }catch(e){}
+    try{ const r = await womFetch(rel, '', {}); if(r.ok){ d = await r.json(); fresh = recent; } }catch(e){}
   }
   hsBusy = false; $('#hsGo').disabled = false;
   const snap = d && d.latestSnapshot && d.latestSnapshot.data && d.latestSnapshot.data.skills;
@@ -1201,7 +1207,7 @@ async function wikiSyncLookup(){
     else if(!r.ok || !j || !j.quests || !j.levels){ j = null; fail = r.status === 429 ? 'too many lookups right now' : `error ${r.status}`; }
   }catch(e){ j = null; fail = e.name === 'AbortError' ? 'the wiki sync took too long' : 'the wiki sync could not be reached'; }
   hsBusy = false; $('#hsGo').disabled = false; $('#hsWikiGo').disabled = false;
-  if(noData){ hsMsg(`<b>${esc(name)}</b> has no wiki sync data. The RuneLite Wiki sync plugin has to have synced this account.`, 'err'); return; }
+  if(noData){ hsMsg(`<b>${esc(name)}</b> has no wiki sync data.`, 'err'); return; }
   if(!j){ hsMsg(`Couldn't look up <b>${esc(name)}</b>: ${esc(fail)}`, 'err'); return; }
   const byName = {};
   Object.values(DB).forEach(e => { if(e.type === 'QUEST') byName[wikiNorm(e.name)] = e.id; });
