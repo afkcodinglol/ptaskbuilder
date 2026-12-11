@@ -772,6 +772,9 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 .rq-chips{display:flex;flex-wrap:wrap;gap:3px}
 .rq-gap{height:6px}
 .pc-sub{color:#c6ccd6;margin-bottom:6px}
+.pc-count{display:flex;align-items:baseline;gap:6px;margin-bottom:6px;color:#d4d9e1}
+.pc-count b{color:#ffff00;font-size:.95rem}
+.pc-count span{margin-left:auto;color:var(--muted);font-size:.72rem}
 .pc-note{margin-top:6px;color:var(--muted);font-size:.72rem}
 .pc-bad{margin-top:7px;padding:3px 7px;border-radius:4px;color:#fca5a5;background:rgba(240,99,99,.09);border:1px solid rgba(240,99,99,.35)}
 /* a skill's methods card (in the skill tooltips) */
@@ -830,7 +833,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-10 22:13">v1.165</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-10 22:32">v1.166</span></h1></div></div>
   <div class="top-stats" id="topStats"></div>
 </header>
 
@@ -7260,22 +7263,30 @@ function presetCard(p){
   const S = sim.end, o = opts();
   /* the RFD presets (Mithril gloves) pick their subquests when clicked: the card shows that same pick */
   const rfd = p.rfdPick ? rfdSubquests(p.rfdPick) : null;
-  const keys = rfd ? (rfd.keys || []) : p.all ? allQuestKeys() : (p.targets || []);
+  const all = rfd ? (rfd.keys || []) : p.all ? allQuestKeys() : (p.targets || []);
+  /* a pure skips what would give or need Defence XP: those quests are left out of the levels and counts */
+  const blocked = settings.defPure ? all.filter(k => pureBlocked(k, S)) : [];
+  const keys = p.all ? all.filter(k => !blocked.includes(k)) : all;
   const chain = new Set(), walk = k => { if(chain.has(k) || !DB[k] || S.done.has(k)) return; chain.add(k); DB[k].pre.forEach(walk); };
   keys.forEach(walk);
   const req = {};
   const put = (k, v) => { if(v > (req[k] || 0)) req[k] = v; };
   chain.forEach(k => Object.entries(mergedReqs(DB[k], o)).forEach(([s, {v, rec}]) => { if(!rec) put(s, v); }));
   (p.skills || []).concat(p.end || []).forEach(([s, l]) => { if(!(settings.defPure && s === 'DEFENCE')) put(s, l); });
-  const e = {req, pre:keys.filter(k => DB[k]), ireq:{}, rec:{}, irec:{}, hreq:{}, recReq:[], any:null};
+  /* a big preset (All supported quests) shows counts, not every quest */
+  const big = keys.length > 12, left = keys.filter(k => DB[k] && !S.done.has(k));
+  const e = {req, pre:big ? [] : keys.filter(k => DB[k]), ireq:{}, rec:{}, irec:{}, hreq:{}, recReq:[], any:null};
   const extraQ = [...chain].filter(k => !keys.includes(k) && DB[k].type === 'QUEST').length;
   const acts = p.extra ? p.extra.split('|').map(raw => (DB[parseRaw(raw).key] || {}).name || raw) : [];
-  const blocked = settings.defPure ? keys.map(k => pureBlocked(k, S)).filter(Boolean) : [];
-  return `${p.sub ? `<div class="pc-sub">${esc(p.sub)}</div>` : ''}${reqCard(e, S)}
+  const dpure = [...new Set(blocked.map(k => pureBlocked(k, S)))];
+  if(settings.defPure) delete req.DEFENCE;
+  return `${p.sub ? `<div class="pc-sub">${esc(p.sub)}</div>` : ''}
+    ${big ? `<div class="pc-count"><b>${left.length}</b> quests left<span>${keys.length - left.length} done</span></div>` : ''}${reqCard(e, S)}
     ${extraQ ? `<div class="pc-note">Plus ${extraQ} prerequisite quest${extraQ === 1 ? '' : 's'}</div>` : ''}
     ${acts.length ? `<div class="rq-head">Then</div><div class="rq-chips">${acts.map(a => `<span class="chip">${esc(a)}</span>`).join('')}</div>` : ''}
     ${p.profile === true ? `<div class="pc-note">Plus at least ${GOLD_STEALTH.floor} in every skill and ${GOLD_STEALTH.total} total level</div>` : ''}
-    ${blocked.length ? `<div class="pc-bad">Not for pures: ${esc([...new Set(blocked)].map(k => DB[k].name).join(', '))} gives Defence XP</div>` : ''}`;
+    ${!dpure.length ? '' : big ? `<div class="pc-bad">On a pure, ${blocked.length} quests that give or need Defence XP are skipped</div>`
+      : `<div class="pc-bad">Not for pures: ${esc(dpure.map(k => DB[k].name).join(', '))} gives Defence XP</div>`}`;
 }
 
 /* ---------------- Board ---------------- */

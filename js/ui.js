@@ -560,22 +560,30 @@ function presetCard(p){
   const S = sim.end, o = opts();
   /* the RFD presets (Mithril gloves) pick their subquests when clicked: the card shows that same pick */
   const rfd = p.rfdPick ? rfdSubquests(p.rfdPick) : null;
-  const keys = rfd ? (rfd.keys || []) : p.all ? allQuestKeys() : (p.targets || []);
+  const all = rfd ? (rfd.keys || []) : p.all ? allQuestKeys() : (p.targets || []);
+  /* a pure skips what would give or need Defence XP: those quests are left out of the levels and counts */
+  const blocked = settings.defPure ? all.filter(k => pureBlocked(k, S)) : [];
+  const keys = p.all ? all.filter(k => !blocked.includes(k)) : all;
   const chain = new Set(), walk = k => { if(chain.has(k) || !DB[k] || S.done.has(k)) return; chain.add(k); DB[k].pre.forEach(walk); };
   keys.forEach(walk);
   const req = {};
   const put = (k, v) => { if(v > (req[k] || 0)) req[k] = v; };
   chain.forEach(k => Object.entries(mergedReqs(DB[k], o)).forEach(([s, {v, rec}]) => { if(!rec) put(s, v); }));
   (p.skills || []).concat(p.end || []).forEach(([s, l]) => { if(!(settings.defPure && s === 'DEFENCE')) put(s, l); });
-  const e = {req, pre:keys.filter(k => DB[k]), ireq:{}, rec:{}, irec:{}, hreq:{}, recReq:[], any:null};
+  /* a big preset (All supported quests) shows counts, not every quest */
+  const big = keys.length > 12, left = keys.filter(k => DB[k] && !S.done.has(k));
+  const e = {req, pre:big ? [] : keys.filter(k => DB[k]), ireq:{}, rec:{}, irec:{}, hreq:{}, recReq:[], any:null};
   const extraQ = [...chain].filter(k => !keys.includes(k) && DB[k].type === 'QUEST').length;
   const acts = p.extra ? p.extra.split('|').map(raw => (DB[parseRaw(raw).key] || {}).name || raw) : [];
-  const blocked = settings.defPure ? keys.map(k => pureBlocked(k, S)).filter(Boolean) : [];
-  return `${p.sub ? `<div class="pc-sub">${esc(p.sub)}</div>` : ''}${reqCard(e, S)}
+  const dpure = [...new Set(blocked.map(k => pureBlocked(k, S)))];
+  if(settings.defPure) delete req.DEFENCE;
+  return `${p.sub ? `<div class="pc-sub">${esc(p.sub)}</div>` : ''}
+    ${big ? `<div class="pc-count"><b>${left.length}</b> quests left<span>${keys.length - left.length} done</span></div>` : ''}${reqCard(e, S)}
     ${extraQ ? `<div class="pc-note">Plus ${extraQ} prerequisite quest${extraQ === 1 ? '' : 's'}</div>` : ''}
     ${acts.length ? `<div class="rq-head">Then</div><div class="rq-chips">${acts.map(a => `<span class="chip">${esc(a)}</span>`).join('')}</div>` : ''}
     ${p.profile === true ? `<div class="pc-note">Plus at least ${GOLD_STEALTH.floor} in every skill and ${GOLD_STEALTH.total} total level</div>` : ''}
-    ${blocked.length ? `<div class="pc-bad">Not for pures: ${esc([...new Set(blocked)].map(k => DB[k].name).join(', '))} gives Defence XP</div>` : ''}`;
+    ${!dpure.length ? '' : big ? `<div class="pc-bad">On a pure, ${blocked.length} quests that give or need Defence XP are skipped</div>`
+      : `<div class="pc-bad">Not for pures: ${esc(dpure.map(k => DB[k].name).join(', '))} gives Defence XP</div>`}`;
 }
 
 /* ---------------- Board ---------------- */
