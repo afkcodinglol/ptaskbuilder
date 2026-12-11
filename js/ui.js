@@ -832,7 +832,7 @@ const OSRS_SKILL_TAB = ['ATTACK', 'HITPOINTS', 'MINING', 'STRENGTH', 'AGILITY', 
   'RANGED', 'THIEVING', 'COOKING', 'PRAYER', 'CRAFTING', 'FIREMAKING', 'MAGIC', 'FLETCHING', 'WOODCUTTING',
   'RUNECRAFT', 'SLAYER', 'FARMING', 'CONSTRUCTION', 'HUNTER', 'SAILING'];
 const LP_LISTS = [
-  {key:'order', list:'#lpList', name:'Lamp XP', pool:() => LAMP_GRID.filter(sk => !LAMP_COMBAT_ONLY.includes(sk)), empty:'Add at least one priority before building your list'},
+  {key:'order', list:'#lpList', name:'Non Combat Lamp Priority', pool:() => LAMP_GRID.filter(sk => !LAMP_COMBAT_ONLY.includes(sk)), empty:'Add at least one priority before building your list'},
   {key:'combat', list:'#lpCombat', name:'Combat lamps', pool:() => LAMP_GRID.filter(sk => LP_COMBAT.includes(sk)), empty:'No skills: combat lamps are left for you to pick by hand'}];
 const DIARY_ICON = 'https://oldschool.runescape.wiki/images/Achievement_Diaries_icon.png';
 const lampEntriesAll = () => Object.values(DB).filter(e => (e.type === 'QUEST' || e.type === 'DIARY') && (e.lamps || []).length);
@@ -893,7 +893,7 @@ function renderLampPrio(){
   $('#lpQuestCount').textContent = `(${all.length}${nSet ? `, ${nSet} set` : ''})`;
   const words = arr => arr.map(x => SKILL_LABEL(x.s) + (x.until ? ` until ${x.until}` : '')).join(', then ');
   $('#lpSummary').textContent = d.order.length ? `Lamps: ${words(d.order)}.` + (d.combat.length ? ` Combat lamps: ${words(d.combat)}.` : '')
-    : 'Add at least one Lamp XP skill to start adding tasks.';
+    : 'Add at least one Non Combat Lamp Priority skill to start adding tasks.';
 }
 /* the skill picker: the skills a lamp allows, in the Skills tab's layout (the skill order first for a quest) */
 function openLampPick(title, skills, cur, withOrder, cb){
@@ -1000,7 +1000,7 @@ function bindLampPrio(){
     setTimeout(() => { closeModal('#lampPrioModal'); m.classList.remove('lamp-fade', 'lamp-done'); lpBusy = false; }, 1300);
     const extra = dn ? `${Math.abs(dn)} training task${Math.abs(dn) === 1 ? '' : 's'} ${dn > 0 ? 'added' : 'removed'}` : '';
     lampGlow();
-    toast(!lampReady() ? 'Lamp priority saved: pick at least one Lamp XP skill to start adding tasks' : changed ? `List updated: ${changed} lamp${changed === 1 ? '' : 's'} moved${extra ? ' (' + extra + ')' : ''}. Undo (Ctrl+Z) puts the old list back.` : 'Lamp priority saved (no lamps in your list change)');
+    toast(!lampReady() ? 'Lamp priority saved: pick at least one Non Combat Lamp Priority skill to start adding tasks' : changed ? `List updated: ${changed} lamp${changed === 1 ? '' : 's'} moved${extra ? ' (' + extra + ')' : ''}. Undo (Ctrl+Z) puts the old list back.` : 'Lamp priority saved (no lamps in your list change)');
   });
   $('#lampPrioModal').addEventListener('click', e => { if(e.target.id === 'lampPrioModal' && !lpBusy && $('#lpPick').hidden) closeModal('#lampPrioModal'); });
   $('#lampPrioBtn').addEventListener('click', openLampPrio);
