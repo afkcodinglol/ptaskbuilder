@@ -114,7 +114,7 @@ Buttons sink slightly when pressed. The page makes no sounds.
   achievement diaries, task count and time), worked out from a fresh account of its type. Click a card to flip
   it: the back has the task list and a Copy button. Rate a list with the stars on its front: 1 to 5
   stars in half stars, one rating per person (rating again changes it), not your own list. Submit a list sends one with a name, an optional
-  description and an author name (or Anonymous). Each address's first 3 lists go live right away; after that, new lists show once they're approved. Each address can send 3 new lists
+  description and an author name (or Anonymous). Each address's first 3 lists go live right away; after that, new lists show once they're approved. Names, author names, descriptions and tasks with racial slurs or hate slogans are refused (leetspeak and spaced-out spellings too). Each address can send 3 new lists
   every 24 hours. Updates to your own lists are unlimited (the edit key is shown once, right after sending: copy
   it and keep it, and Restore A List pastes it into another browser or computer) and go through
   review too. The admin signs in with the Admin link at the bottom of the window to approve, reject or remove

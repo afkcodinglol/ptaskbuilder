@@ -59,6 +59,23 @@ function clean(v, max, multiline) {
 }
 
 // The fields of a submission, checked. Returns {fields} or {error}.
+// Racism filter: list names, author names, descriptions and tasks with racial slurs or hate slogans are
+// refused. The text is lowercased and leetspeak mapped (3 -> e, 1 -> i, @ -> a...), then checked two ways:
+// HATE_ANY anywhere once everything but letters is gone (catches "n i g g" and "n.1.g.g"), and HATE_WORD as
+// whole words only, since those are inside ordinary words (raccoon, spicy, Montenegro). The words are kept
+// base64-encoded so they don't sit in the code as plain text.
+const HATE_ANY = JSON.parse(atob('WyJuK2krZ3syLH0oPzplfGF8dXxpfHopIiwgImNoaW5nY2hvbmciLCAid2V0YmFjayIsICJqaWdhYm9vIiwgInBvcmNobW9ua2V5IiwgImp1bmdsZWJ1bm4iLCAidG93ZWxoZWFkIiwgInJhZ2hlYWQiLCAiemlwcGVyaGVhZCIsICJzcGVhcmNodWNrZXIiLCAiaGVpbGhpdGxlciIsICJzaWVnaGVpbCIsICJ3aGl0ZXBvd2VyIiwgImdhc3RoZWpld3MiLCAiaGl0bGVyZGlkbm90aGluZ3dyb25nIiwgInNhbmRuaWciLCAibmlnbm9nIiwgImdvbGxpd29nIiwgImtrayJd')).map(x => new RegExp(x));
+const HATE_WORD = new Set(JSON.parse(atob('WyJraWtlIiwgInNwaWMiLCAic3BpY2siLCAiY2hpbmsiLCAiZ29vayIsICJjb29uIiwgInBha2kiLCAiZGFya2llIiwgImRhcmt5IiwgIm5lZ3JvIiwgIm5lZ3JvZSIsICJiZWFuZXIiLCAid29wIiwgImRhZ28iLCAicmVkc2tpbiIsICJzYW1ibyIsICJqYXAiLCAiY2hpbmFtYW4iLCAiaW5qdW4iLCAibmlnZ2EiLCAibmlnYSIsICJuaWdlciJd')));
+const LEET = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '8': 'b', '9': 'g', '@': 'a', '$': 's', '!': 'i', '|': 'i', '€': 'e' };
+export function hateful(text) {
+  const t = String(text || '').toLowerCase();
+  if (/\b14\s*[\/\\.\-]?\s*88\b/.test(t)) return true;
+  const mapped = t.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[0-9@$!|€]/g, c => LEET[c] || c);
+  const letters = mapped.replace(/[^a-z]/g, '');
+  if (HATE_ANY.some(r => r.test(letters))) return true;
+  return mapped.split(/[^a-z]+/).some(w => w && (HATE_WORD.has(w) || (w.endsWith('s') && HATE_WORD.has(w.slice(0, -1)))));
+}
+
 function readFields(body) {
   if (!body || typeof body !== 'object') return { error: 'Send the list as JSON' };
   const name = clean(body.name, LIMITS.name).replace(/\s+/g, ' ');
@@ -82,6 +99,9 @@ function readFields(body) {
   const lines = clean(raw, LIMITS.tasks, true).split('\n').map(l => l.trim()).filter(Boolean);
   if (!lines.length) return { error: 'The task list is empty' };
   if (lines.length > LIMITS.lines) return { error: `The task list is too long (at most ${LIMITS.lines} tasks)` };
+  for (const [what, v] of [['The list name', name], ['Your name', author], ['The description', desc], ['The task list', lines.join('\n')]]) {
+    if (hateful(v)) return { error: `${what} has a word that isn't allowed. Keep it respectful: no racism.` };
+  }
   return { fields: { name, desc, author, mode, kind, gp, tasks: lines.join('\n') } };
 }
 

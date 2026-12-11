@@ -51,6 +51,8 @@ before anything is sent upstream.
 
 Admin routes need the `X-Admin-Key` header to match the `ADMIN_KEY` secret.
 
+Racism filter: a list whose name, author, description or tasks has a racial slur or hate slogan is refused (`hateful()` in `community.js`; leetspeak and spaced-out spellings are caught, and short words only match whole words). Refusals don't use quota.
+
 Review: each address's first 3 new lists go live without review (counted forever, in `a:<ipHash>`); later new lists and every update wait for the admin.
 
 Spam limits: 3 new lists per address every 24 hours (addresses are stored only as salted hashes); updates are
