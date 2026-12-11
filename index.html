@@ -846,7 +846,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-11 01:29">v1.178</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-11 01:41">v1.179</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -9730,17 +9730,6 @@ function bind(){
     const t = e.target.closest('.sk'); if(!t || e.target.classList.contains('sk-input')) return;
     t.querySelector('.sk-input').focus();
   });
-  $('#skillGrid').addEventListener('mousemove', e => {
-    const t = e.target.closest('.sk'); if(!t){ hideTip(); return; }
-    const s = t.dataset.skill, S = sim.end, xp = Math.floor(S.xp[s]), l = lvl(S, s);
-    const nxt = l < 99 ? `${(xpFor(l + 1) - xp).toLocaleString()} XP to level ${l + 1}` : 'Max level';
-    showTip(`<div class="tip-title">${skillImg(s)} ${SKILL_LABEL(s)}</div>
-      <div class="tip-row"><span>XP</span><div>${xp.toLocaleString()}</div></div>
-      <div class="tip-row"><span>Next</span><div>${nxt}</div></div>
-      ${methodCard(s)}
-      <div class="tip-foot">At the end of the list. Type your level now in the box (adds no tasks)</div>`, e.clientX, e.clientY);
-  });
-  $('#skillGrid').addEventListener('mouseleave', hideTip);
   /* Base levels and Max cape: planning a long list takes a moment, so the button shows it first */
   $('#baseGoals').addEventListener('click', e => { const b = e.target.closest('button[data-base]'); if(!b || b.classList.contains('busy')) return;
     const g = BASE_GOALS[+b.dataset.base];

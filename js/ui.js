@@ -3001,17 +3001,6 @@ function bind(){
     const t = e.target.closest('.sk'); if(!t || e.target.classList.contains('sk-input')) return;
     t.querySelector('.sk-input').focus();
   });
-  $('#skillGrid').addEventListener('mousemove', e => {
-    const t = e.target.closest('.sk'); if(!t){ hideTip(); return; }
-    const s = t.dataset.skill, S = sim.end, xp = Math.floor(S.xp[s]), l = lvl(S, s);
-    const nxt = l < 99 ? `${(xpFor(l + 1) - xp).toLocaleString()} XP to level ${l + 1}` : 'Max level';
-    showTip(`<div class="tip-title">${skillImg(s)} ${SKILL_LABEL(s)}</div>
-      <div class="tip-row"><span>XP</span><div>${xp.toLocaleString()}</div></div>
-      <div class="tip-row"><span>Next</span><div>${nxt}</div></div>
-      ${methodCard(s)}
-      <div class="tip-foot">At the end of the list. Type your level now in the box (adds no tasks)</div>`, e.clientX, e.clientY);
-  });
-  $('#skillGrid').addEventListener('mouseleave', hideTip);
   /* Base levels and Max cape: planning a long list takes a moment, so the button shows it first */
   $('#baseGoals').addEventListener('click', e => { const b = e.target.closest('button[data-base]'); if(!b || b.classList.contains('busy')) return;
     const g = BASE_GOALS[+b.dataset.base];
