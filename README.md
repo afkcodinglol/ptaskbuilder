@@ -528,6 +528,7 @@ Buttons sink slightly when pressed. The page makes no sounds.
   or `profile:'main'`). The tabs sit in three rows (Quests, Skills, Diaries; Milestones, Repeating; the three
   profile tabs), each with an OSRS Wiki sprite: the quest tab icon, the stats icon, the Achievement Diaries
   icon, a dragon defender, a grimy ranarr weed, a coin pouch, a dragon scimitar and a helm of Neitiznot.
+  Clicking a goldfarm profile turns Autofill Skilling/Questing on (it plans the quests and training).
   Every goldfarm profile also brings each skill to at least 10 and the account to at least 500 total level
   (`GOLD_STEALTH`), so it doesn't look like a bot: the cheapest level ups first, quests added where they save
   time. It counts from where the profile's own plan ends, from the account's levels at the end of the list

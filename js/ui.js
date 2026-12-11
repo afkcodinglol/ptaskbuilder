@@ -2061,6 +2061,12 @@ function onLibClick(id, wildOk = false){
   if(id === 'starter:custom'){ planAndInsert(Object.assign(starterGoals(), {label:'Ironman starter (Custom)'})); return; }
   if(id.startsWith('preset:')){
     const p = id === 'preset:rfd' ? PRESETS[0] : PRESETS[+id.split(':')[1]];
+    /* goldfarm profiles are planned with Autofill Skilling/Questing on (their quests, the training and the
+       stealth levels in every skill): clicking one turns it on (it stays on; your list isn't changed) */
+    if(p.profile === true && !settings.autofill){
+      settings.autofill = true; $('#autofillToggle').checked = true; save();
+      toast('Autofill Skilling/Questing turned on: goldfarm profiles load with their quests and training');
+    }
     if(p.rfdPick){
       const r = rfdSubquests(p.rfdPick);
       if(r.done){ toast(`${p.name}: already unlocked (${p.rfdPick} RFD subquests done at the end of the list)`); return; }
