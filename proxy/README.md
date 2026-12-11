@@ -45,6 +45,7 @@ before anything is sent upstream.
 | `POST /community/submit` | A new list `{name, desc, author, mode, kind, gp, tasks}` (`kind`: `build` or `goldfarm`; `gp`: a goldfarm's optional GP per hour, 1,000 to 20,000,000, or 100,000,000 on Hardcore Worlds; goldfarms are `main` or `hcw`), live right away for an address's first 3 lists, waiting for review after that. Returns its id and a private edit key |
 | `POST /community/status` | Your lists `{items:[{id, token}]}`: live, waiting, or not approved |
 | `POST /community/:id/update` | A new version of your list (needs its edit key), waiting for review |
+| `POST /community/:id/rate` | Your star rating of a live list `{stars}`: 1 to 5 in half stars, one per address (again changes it), not your own list. The list's entry in `GET /community` has `rSum` and `rN` |
 | `GET /community/pending` | Admin: the lists waiting for review |
 | `POST /community/:id/approve`, `/reject`, `/remove` | Admin |
 

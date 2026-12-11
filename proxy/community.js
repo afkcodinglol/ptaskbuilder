@@ -6,6 +6,8 @@
 //   q:<id>       -> {id, fields, isUpdate, submitted}                          (waiting for review: at most one per list)
 //   n:<ipHash>   -> [timestamps] of new lists from one address in the last 24 hours
 //   a:<ipHash>   -> how many of one address's new lists went live without review (kept, so it's "first 3 ever")
+//   r:<id>:<ipHash> -> one address's star rating of a live list (1 to 5, in half stars); the list's entry in
+//                   `approved` keeps the total (rSum) and the count (rN), so reading the lists stays one read
 //
 // Review: each address's first AUTO_APPROVE new lists go live right away; later new lists, and every update
 // to a list, wait for the admin.
@@ -117,7 +119,10 @@ async function queueSize(kv) {
 }
 
 async function setApproved(kv, id, entry) {
-  const list = (await getJson(kv, 'approved', [])).filter(p => p.id !== id);
+  const all = await getJson(kv, 'approved', []), old = all.find(p => p.id === id);
+  const list = all.filter(p => p.id !== id);
+  // an approved update keeps the list's star ratings
+  if (entry && old && old.rN) { entry.rSum = old.rSum; entry.rN = old.rN; }
   if (entry) list.unshift(entry);
   await kv.put('approved', JSON.stringify(list));
 }
@@ -172,7 +177,8 @@ export async function community(request, env, parts, json) {
     const token = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
     r.push(now);
     await kv.put('n:' + who, JSON.stringify(r), { expirationTtl: 86400 + 60 });
-    await kv.put('p:' + id, JSON.stringify({ tokenHash: await sha256(token), created: now, live: live ? fields : null, rejected: false }));
+    // by: who sent it (a salted hash), so they can't rate their own list
+    await kv.put('p:' + id, JSON.stringify({ tokenHash: await sha256(token), created: now, live: live ? fields : null, rejected: false, by: who }));
     if (live) {
       await kv.put('a:' + who, String(used + 1));
       await setApproved(kv, id, pub(id, fields, now));
@@ -197,6 +203,25 @@ export async function community(request, env, parts, json) {
       out.push({ id: it.id, status, live: p.live, waiting: q ? q.fields : null });
     }
     return json({ items: out, ...(await quota()) }, 200);
+  }
+
+  // POST /community/:id/rate {stars}: your star rating of a live list, 1 to 5 in half stars. One per address
+  // per list: rating it again changes your rating. Not your own list.
+  if (parts.length === 3 && parts[2] === 'rate' && write) {
+    const id = parts[1];
+    const { body, tooBig } = await readJson(request);
+    const stars = Number(body && body.stars);
+    if (tooBig || !Number.isFinite(stars) || stars < 1 || stars > 5 || (stars * 2) % 1) return json({ error: 'A rating is 1 to 5 stars, in half stars' }, 400);
+    const list = await getJson(kv, 'approved', []), e = list.find(x => x.id === id);
+    if (!e) return json({ error: "That list isn't in Community Profiles" }, 404);
+    const p = await getJson(kv, 'p:' + id, null);
+    if (p && p.by === who) return json({ error: "You can't rate your own list" }, 403);
+    const key = 'r:' + id + ':' + who, old = +(await kv.get(key)) || 0;
+    e.rSum = (e.rSum || 0) - old + stars;
+    e.rN = (e.rN || 0) + (old ? 0 : 1);
+    await kv.put(key, String(stars));
+    await kv.put('approved', JSON.stringify(list));
+    return json({ id, stars, rSum: e.rSum, rN: e.rN }, 200);
   }
 
   // POST /community/:id/update {token, name, desc, author, mode, tasks}: a new version of your list, for review.
@@ -254,9 +279,15 @@ export async function community(request, env, parts, json) {
     if (p && !p.live) { p.rejected = true; await kv.put('p:' + id, JSON.stringify(p)); }
     return json({ ok: true }, 200);
   }
-  // remove: takes an approved list down (and anything waiting for it)
+  // remove: takes an approved list down (and anything waiting for it, and its ratings)
   await setApproved(kv, id, null);
   await kv.delete('q:' + id);
   if (p) await kv.delete('p:' + id);
+  let cursor;
+  do {
+    const r = await kv.list({ prefix: 'r:' + id + ':', cursor });
+    await Promise.all(r.keys.map(k => kv.delete(k.name)));
+    cursor = r.list_complete ? null : r.cursor;
+  } while (cursor);
   return json({ ok: true }, 200);
 }

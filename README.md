@@ -112,7 +112,8 @@ Buttons sink slightly when pressed. The page makes no sounds.
   a goldfarm can add its GP per hour, 1k to 20M or 100M on Hardcore Worlds, shown as an OSRS coin stack).
   The front sums up the account a list ends with (combat stats, combat level, total level, quest points,
   achievement diaries, task count and time), worked out from a fresh account of its type. Click a card to flip
-  it: the back has the task list and a Copy button. Submit a list sends one with a name, an optional
+  it: the back has the task list and a Copy button. Rate a list with the stars on its front: 1 to 5
+  stars in half stars, one rating per person (rating again changes it), not your own list. Submit a list sends one with a name, an optional
   description and an author name (or Anonymous). Each address's first 3 lists go live right away; after that, new lists show once they're approved. Each address can send 3 new lists
   every 24 hours. Updates to your own lists are unlimited (the edit key is shown once, right after sending: copy
   it and keep it, and Restore A List pastes it into another browser or computer) and go through

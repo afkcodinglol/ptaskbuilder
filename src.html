@@ -822,6 +822,19 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .cp-card.gold .cp-face{box-shadow:inset 0 0 0 1px #c8a960,inset 0 0 0 3px #2b241b,inset 0 0 0 4px #9a7c3c,0 6px 16px rgba(0,0,0,.5)}
 .cp-card.gold:hover .cp-face{box-shadow:inset 0 0 0 1px #ffd877,inset 0 0 0 3px #2b241b,inset 0 0 0 4px #c8a960,0 10px 24px rgba(0,0,0,.6),0 0 24px -4px rgba(255,210,80,.7)}
 .cp-tag.gold{color:#ffd24a}
+/* Star ratings: the game's yellow, outlined in black, on a carved stone strip */
+.cp-rate{display:flex;align-items:center;gap:8px;margin-top:-2px;padding:3px 8px;background:#2b241b;border:1px solid #1c1710;box-shadow:inset 0 0 0 1px #4a3f31,inset 0 2px 6px rgba(0,0,0,.5)}
+.cp-stars{position:relative;flex:none;height:17px;cursor:pointer}
+.cp-rate.mine .cp-stars{cursor:default}
+.cp-st-bg,.cp-st-fg{display:flex;gap:2px;height:17px}
+.cp-st-fg{position:absolute;left:0;top:0;overflow:hidden;transition:width .08s}
+.cp-stars svg{flex:none;width:17px;height:17px;stroke:#000;stroke-width:1.6;stroke-linejoin:round}
+.cp-st-bg svg{fill:#3c3227}
+.cp-st-fg svg{fill:#ffff00;filter:drop-shadow(0 0 3px rgba(255,220,60,.35))}
+.cp-rate.picking .cp-st-fg svg{fill:#ff981f}
+.cp-rlab{font-size:.68rem;font-weight:700;color:#ffff00;text-shadow:1px 1px 0 #000;white-space:nowrap}
+.cp-rate.picking .cp-rlab{color:#ff981f}
+.cp-you{margin-left:auto;font-size:.62rem;color:#c8b48a;white-space:nowrap}
 /* GP Per Hour on a goldfarm card: the game's coin stack (sprite and stack colour by amount) */
 .cp-gph{display:flex;align-items:center;gap:10px;padding:3px 10px 3px 6px;background:#2b241b;border:1px solid #1c1710;box-shadow:inset 0 0 0 1px #4a3f31,inset 0 2px 6px rgba(0,0,0,.5)}
 .cp-gph .gp img{width:30px;height:26px}
@@ -954,9 +967,6 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .m-old{color:var(--dim);text-decoration:line-through;font-size:.82rem}
 .m-arrow{color:var(--dim);display:flex;transform:rotate(-90deg)}
 .m-new{font-weight:800;font-size:1.02rem}
-.opt-ban{display:flex;align-items:flex-start;gap:8px;margin:0 0 14px;padding:9px 12px;border:1px solid rgba(240,99,99,.45);border-left:3px solid var(--bad);border-radius:7px;background:rgba(240,99,99,.12);color:#ffd6d6;font-size:.8rem;line-height:1.4}
-.opt-ban b{color:var(--bad)}
-.opt-ban svg{flex:none;width:15px;height:15px;margin-top:1px;color:var(--bad)}
 .m-new.good{color:var(--ok)}.m-new.bad{color:var(--bad)}
 .opt-groups{display:flex;flex-direction:column;gap:6px}
 .chg-group{border:1px solid var(--border);border-radius:8px;background:#15171b;overflow:hidden}
@@ -966,7 +976,12 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
 .dot.add{background:var(--ok)}.dot.move{background:var(--warn)}.dot.rem{background:var(--bad)}
 .chg-list{max-height:200px;overflow-y:auto;border-top:1px solid var(--border-soft)}
-.chg{display:grid;grid-template-columns:46px minmax(120px,1.1fr) 92px 2fr;align-items:center;gap:8px;padding:5px 12px;font-size:.77rem;border-bottom:1px solid #1c1f24}
+.chg{display:grid;grid-template-columns:16px 46px minmax(120px,1.1fr) 92px 2fr;align-items:center;gap:8px;padding:5px 12px;font-size:.77rem;border-bottom:1px solid #1c1f24;cursor:pointer}
+.chg:hover{background:#1a1d22}
+/* a change you turned off: greyed and struck through, so it's clear it won't be applied */
+.chg.off .chg-tag,.chg.off .chg-pos,.chg.off .chg-why{opacity:.4}
+.chg.off .chg-name{opacity:.5;text-decoration:line-through}
+.chg-tog,.chg-all{width:14px;height:14px;margin:0;cursor:pointer;accent-color:#4a7a2e}
 .chg:last-child{border-bottom:none}
 .chg-tag{font-size:.6rem;font-weight:800;letter-spacing:.5px;padding:2px 0;border-radius:3px;text-align:center}
 .chg-tag.add{color:var(--ok);background:rgba(74,222,128,.1)}.chg-tag.move{color:var(--warn);background:rgba(240,180,60,.1)}.chg-tag.rem{color:var(--bad);background:rgba(240,99,99,.1)}

@@ -37,6 +37,37 @@ const comm = {list:null, loading:false, err:'', tab:'browse', mode:'all', q:'', 
 
 const commMine = () => { try{ return JSON.parse(localStorage.getItem(COMM_MINE) || '[]'); }catch(e){ return []; } };
 const commSaveMine = list => { try{ localStorage.setItem(COMM_MINE, JSON.stringify(list)); }catch(e){} };
+/* Star ratings: 1 to 5 in half stars, one per person per list (the Worker keeps who rated what; this browser
+   remembers its own ratings to show them) */
+const COMM_RATED = 'ptb_comm_rated';
+const commRated = () => { try{ return JSON.parse(localStorage.getItem(COMM_RATED) || '{}'); }catch(e){ return {}; } };
+const COMM_STAR = '<svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5 1.4-7.1-5.3-5 7.2-.9z"/></svg>';
+const COMM_STAR_W = 17, COMM_STAR_GAP = 2;   /* px: the stars' size and gap, for the half-star fill */
+const commStarPx = v => Math.floor(v) * (COMM_STAR_W + COMM_STAR_GAP) + (v % 1 ? COMM_STAR_W / 2 : 0);
+/* the stars on a card: the list's average, its count, and yours. Live lists only; not on your own list */
+function commStarsHtml(p, mine){
+  const n = p.rN || 0, avg = n ? p.rSum / n : 0, you = commRated()[p.id];
+  const shown = Math.round(avg * 2) / 2, label = n ? `${n} rating${n === 1 ? '' : 's'} · ${(Math.round(avg * 10) / 10).toFixed(1)}` : 'No ratings yet';
+  const title = mine ? "Your own list: you can't rate it" : you ? `You rated it ${you} star${you === 1 ? '' : 's'}: click to change` : 'Rate this list: 1 to 5 stars, in half stars';
+  return `<div class="cp-rate${mine ? ' mine' : ''}" title="${title}" data-avg="${shown}">
+    <div class="cp-stars"><div class="cp-st-bg">${COMM_STAR.repeat(5)}</div><div class="cp-st-fg" style="width:${commStarPx(shown)}px">${COMM_STAR.repeat(5)}</div></div>
+    <span class="cp-rlab">${label}</span>${you ? `<span class="cp-you">You: ${you}</span>` : ''}</div>`;
+}
+/* the rating under the mouse: half stars, never below 1 */
+function commStarAt(stars, x){
+  const r = stars.getBoundingClientRect(), d = x - r.left, step = COMM_STAR_W + COMM_STAR_GAP;
+  const k = Math.floor(d / step), within = d - k * step;
+  return Math.min(5, Math.max(1, k + (within > COMM_STAR_W / 2 ? 1 : 0.5)));
+}
+async function commRate(id, stars){
+  try{
+    const d = await commFetch(`/${encodeURIComponent(id)}/rate`, {body:{stars}});
+    const p = (comm.list || []).find(x => x.id === id); if(p){ p.rSum = d.rSum; p.rN = d.rN; }
+    const r = commRated(); r[id] = stars; try{ localStorage.setItem(COMM_RATED, JSON.stringify(r)); }catch(e){}
+    toast(`Rated ${stars} star${stars === 1 ? '' : 's'}. Thanks!`);
+    commRenderBrowse();
+  }catch(e){ toast(e.message, 'warn'); }
+}
 const commAdminKey = () => { try{ return localStorage.getItem(COMM_ADMIN) || ''; }catch(e){ return ''; } };
 
 async function commFetch(path, o){
@@ -108,6 +139,7 @@ function commCard(p, o){
     <div class="cp-inner">
       <div class="cp-face cp-front">
         <div class="cp-head"><img class="cp-mic" src="${COMM_IMG(m.icon)}" alt=""><div class="cp-names"><div class="cp-name">${esc(p.name || 'Untitled list')}</div><div class="cp-by">by ${esc(p.author || 'Anonymous')}</div></div>${gold ? `<img class="cp-gp" src="${COMM_IMG('Coins_10000')}" alt="Goldfarm" title="Goldfarm profile">` : ''}<span class="cp-mode">${m.label}</span>${o.mine ? '<span class="cp-mine" title="You sent this list">Yours</span>' : ''}</div>
+        ${o.pending || o.preview ? '' : commStarsHtml(p, o.mine)}
         <div class="cp-desc">${p.desc ? esc(p.desc) : '<span class="cp-none">No description</span>'}</div>
         ${gold && Number.isFinite(p.gp) && p.gp > 0 ? `<div class="cp-gph" title="${p.gp.toLocaleString()} coins an hour">${gpHtml(p.gp)}<div class="cp-gphl"><b>${p.gp.toLocaleString()} gp</b><span>Per Hour</span></div></div>` : ''}
         ${front}
@@ -405,9 +437,24 @@ $('#commModal').addEventListener('click', e => {
     } else commAdminAct(id, act, btn);
     return;
   }
-  /* a card flips on a click, except on its buttons and its task list (so the tasks can be selected) */
+  /* the stars rate the list (they don't flip the card) */
+  const stars = e.target.closest('.cp-rate:not(.mine) .cp-stars');
+  if(stars){ commRate(stars.closest('.cp-wrap').dataset.id, commStarAt(stars, e.clientX)); return; }
+  /* a card flips on a click, except on its buttons, its stars and its task list (so the tasks can be selected) */
   const card = e.target.closest('.cp-card');
-  if(card && !e.target.closest('.cp-tasks, button, a, input')) card.classList.toggle('flipped');
+  if(card && !e.target.closest('.cp-tasks, .cp-rate, button, a, input')) card.classList.toggle('flipped');
+});
+/* hovering the stars shows the rating a click gives */
+$('#commModal').addEventListener('mousemove', e => {
+  const stars = e.target.closest('.cp-rate:not(.mine) .cp-stars'); if(!stars) return;
+  const v = commStarAt(stars, e.clientX), rate = stars.closest('.cp-rate');
+  stars.querySelector('.cp-st-fg').style.width = commStarPx(v) + 'px';
+  rate.classList.add('picking'); rate.querySelector('.cp-rlab').textContent = `Rate ${v}`;
+});
+$('#commModal').addEventListener('mouseout', e => {
+  const rate = e.target.closest('.cp-rate'); if(!rate || rate.contains(e.relatedTarget)) return;
+  const p = (comm.list || []).find(x => x.id === rate.closest('.cp-wrap').dataset.id); if(!p) return;
+  rate.outerHTML = commStarsHtml(p, rate.classList.contains('mine'));
 });
 $('#commModal').addEventListener('keydown', e => {
   const card = e.target.closest && e.target.closest('.cp-card');

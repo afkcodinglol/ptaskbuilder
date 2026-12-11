@@ -2502,6 +2502,7 @@ function openOptimizeNow(){
   const keep = lisIndices(common.map(c => c.i));
   common.forEach((c, ci) => { if(!keep.has(ci)) moved.push({from:c.i, to:c.j, t:newTasks[c.j], p:after.rows[c.j].p}); });
   pendingOptimized = newTasks;
+  optCtx = {before, newTasks, matchNew, moved, removed};
 
   const metric = (label, a, b, fmt, lowerBetter = true, oldPartial = false) => {
     const fa = fmt(a) + (oldPartial ? '+' : ''), fb = fmt(b);
@@ -2511,9 +2512,10 @@ function openOptimizeNow(){
     return `<div class="metric"><div class="m-label">${label}</div><div class="m-vals"><span class="m-old">${fa}</span><span class="m-arrow">${ICON.down}</span><span class="m-new ${better ? 'good' : worse ? 'bad' : ''}">${fb}</span></div></div>`;
   };
   const id = x => String(x);
-  const rowHtml = (tag, cls, name, why, pos) => `<div class="chg"><span class="chg-tag ${cls}">${tag}</span><span class="chg-name">${name}</span>${pos ? `<span class="chg-pos">${pos}</span>` : ''}<span class="chg-why">${esc(why)}</span></div>`;
+  /* every change has its own checkbox (on): turning one off leaves that part of your list as it was */
+  const rowHtml = (key, tag, cls, name, why, pos) => `<label class="chg" data-key="${key}"><input type="checkbox" class="chg-tog" checked title="Untick to keep your list as it is here"><span class="chg-tag ${cls}">${tag}</span><span class="chg-name">${name}</span>${pos ? `<span class="chg-pos">${pos}</span>` : ''}<span class="chg-why">${esc(why)}</span></label>`;
   const nameOf = (p) => esc(titleText(p));
-  const groupHtml = (title, cls, list, render) => list.length ? `<details class="chg-group" open><summary><span class="dot ${cls}"></span>${title}<span class="cnt">${list.length}</span></summary><div class="chg-list">${list.map(render).join('')}</div></details>` : '';
+  const groupHtml = (title, cls, list, render) => list.length ? `<details class="chg-group" open><summary><input type="checkbox" class="chg-all" checked title="All of these on or off"><span class="dot ${cls}"></span>${title}<span class="cnt">${list.length}</span></summary><div class="chg-list">${list.map(render).join('')}</div></details>` : '';
   const quests = list => list.filter(x => x.p.kind !== 'SKILL' && !(x.p.kind === 'ACTIVITY' && x.p.skill));
   const skillsL = list => list.filter(x => x.p.kind === 'SKILL' || (x.p.kind === 'ACTIVITY' && x.p.skill));
   /* never more training: when the rebuild trains more XP than the list as it is (with no more of it met), the
@@ -2521,33 +2523,65 @@ function openOptimizeNow(){
   const txB = trainingXp(tasks, before), txA = trainingXp(newTasks, after);
   const nothing = !added.length && !removed.length && !moved.length;
   const body = nothing ? `<div class="opt-empty">Your list isn't missing any skill levels. No changes suggested.</div>` : `
-    <div class="metrics">
-      ${metric('Tasks', before.rows.length, after.rows.length, id, null)}
-      ${metric('Quests', questCount(tasks, before), questCount(newTasks, after), id, false)}
-      ${metric('Training XP', txB, txA, x => x.toLocaleString())}
-      ${metric('Unmet requirements', before.issues, after.issues, id)}
-    </div>
+    <div class="metrics" id="optMetrics"></div>
     <div class="opt-groups">
-      ${groupHtml('Added quests and tasks', 'add', quests(added), x => rowHtml('ADD', 'add', nameOf(x.p), x.t.why || 'Prerequisite', '#' + (x.j + 1)))}
-      ${groupHtml('Added training', 'add', skillsL(added), x => rowHtml('ADD', 'add', nameOf(x.p), (x.t.why || '').split(' | ')[0], '#' + (x.j + 1)))}
-      ${groupHtml('Reordered', 'move', moved, x => rowHtml('MOVE', 'move', nameOf(x.p), x.t.why ? x.t.why.split(' | ')[0] : 'Optimal quest order', `#${x.from + 1} to #${x.to + 1}`))}
-      ${groupHtml('Removed', 'rem', removed, x => rowHtml('DROP', 'rem', nameOf(x.p), x.why, '#' + (x.i + 1)))}
+      ${groupHtml('Added quests and tasks', 'add', quests(added), x => rowHtml('a' + x.j, 'ADD', 'add', nameOf(x.p), x.t.why || 'Prerequisite', '#' + (x.j + 1)))}
+      ${groupHtml('Added training', 'add', skillsL(added), x => rowHtml('a' + x.j, 'ADD', 'add', nameOf(x.p), (x.t.why || '').split(' | ')[0], '#' + (x.j + 1)))}
+      ${groupHtml('Reordered', 'move', moved, x => rowHtml('m' + x.to, 'MOVE', 'move', nameOf(x.p), x.t.why ? x.t.why.split(' | ')[0] : 'Optimal quest order', `#${x.from + 1} to #${x.to + 1}`))}
+      ${groupHtml('Removed', 'rem', removed, x => rowHtml('r' + x.i, 'DROP', 'rem', nameOf(x.p), x.why, '#' + (x.i + 1)))}
     </div>
-    <details class="chg-group preview"><summary><span class="dot"></span>Resulting list<span class="cnt">${newTasks.length}</span></summary>
-      <ol class="preview-list">${newTasks.map((t, j) => `<li class="${matchNew[j] < 0 ? 'p-add' : moved.some(m => m.to === j) ? 'p-move' : ''}"><span class="p-raw">${esc(t.raw)}</span></li>`).join('')}</ol>
+    <details class="chg-group preview"><summary><span class="dot"></span>Resulting list<span class="cnt" id="optCount">${newTasks.length}</span></summary>
+      <ol class="preview-list" id="optPreview"></ol>
     </details>`;
-  /* a red card on every Optimize: an optimized list can raise the ban risk; reordering it by hand makes a unique list */
-  $('#optBody').innerHTML = `<div class="opt-ban">${ICON.warn || ''}<span><b>Warning:</b> optimizing your task list may increase the chance of a ban. Results may vary. For antiban, changing your task list yourself is better (moving tasks around, changing the levels): that makes a truly unique list.</span></div>` + body;
+  optCtx.metric = metric; optCtx.txB = txB;
+  $('#optBody').innerHTML = body;
   $('#optSub').textContent = `Adds the skill levels your tasks are missing (for your account type), just above each task. Nothing is removed or moved.`;
   $('#optQuests').checked = settings.includeQuests;
   $('#optApply').style.display = nothing ? 'none' : '';
+  if(!nothing) optRefresh();
   openModal('#optModal');
+}
+/* The list Optimize applies, with the changes you turned off left out: an added task isn't added, a moved
+   task stays where it was in your list, and a removed one stays (in its old place: after the task that was
+   before it in your list) */
+let optCtx = null;
+function optFinal(off){
+  const {newTasks, matchNew, moved, removed} = optCtx;
+  const list = [];
+  newTasks.forEach((t, j) => { if(!off.has('a' + j) && !off.has('m' + j)) list.push({t, o:matchNew[j], add:matchNew[j] < 0, move:moved.some(m => m.to === j)}); });
+  const back = moved.filter(m => off.has('m' + m.to)).map(m => ({i:m.from, t:tasks[m.from]}))
+    .concat(removed.filter(r => off.has('r' + r.i)).map(r => ({i:r.i, t:r.t}))).sort((a, b) => a.i - b.i);
+  back.forEach(b => {
+    let k = -1, best = -1;
+    list.forEach((x, idx) => { if(x.o >= 0 && x.o < b.i && x.o > best){ best = x.o; k = idx; } });
+    list.splice(k + 1, 0, {t:b.t, o:b.i});
+  });
+  return list;
+}
+const optOff = () => new Set([...$$('#optBody .chg')].filter(r => !r.querySelector('.chg-tog').checked).map(r => r.dataset.key));
+/* the numbers, the resulting list and the Apply button follow your checkboxes */
+function optRefresh(){
+  if(!optCtx) return;
+  const off = optOff(), fin = optFinal(off), list = fin.map(x => x.t), {before, metric, txB} = optCtx;
+  const after = simulate(list, startState(), opts()), all = $$('#optBody .chg').length, on = all - off.size;
+  $('#optMetrics').innerHTML = metric('Tasks', before.rows.length, after.rows.length, String, null) +
+    metric('Quests', questCount(tasks, before), questCount(list, after), String, false) +
+    metric('Training XP', txB, trainingXp(list, after), x => x.toLocaleString()) +
+    metric('Unmet requirements', before.issues, after.issues, String);
+  $('#optPreview').innerHTML = fin.map(x => `<li class="${x.add ? 'p-add' : x.move ? 'p-move' : ''}"><span class="p-raw">${esc(x.t.raw)}</span></li>`).join('');
+  $('#optCount').textContent = list.length;
+  $$('#optBody .chg').forEach(r => r.classList.toggle('off', !r.querySelector('.chg-tog').checked));
+  $$('#optBody .chg-group').forEach(g => { const b = g.querySelectorAll('.chg-tog'), c = [...b].filter(x => x.checked).length, a = g.querySelector('.chg-all');
+    if(a){ a.checked = c === b.length; a.indeterminate = c > 0 && c < b.length; } });
+  $('#optApply').disabled = !on;
+  $('#optApply').textContent = on === all ? 'Apply changes' : `Apply ${on} of ${all} changes`;
+  pendingOptimized = list;
 }
 function applyOptimize(){
   if(!pendingOptimized) return;
   pushUndo();
   tasks = pendingOptimized;
-  pendingOptimized = null;
+  pendingOptimized = null; optCtx = null;
   closeModal('#optModal');
   renderAll();
   toast('Optimized list applied. Undo (Ctrl+Z) puts the old list back.');
@@ -3045,6 +3079,13 @@ function bind(){
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
   $('#optApply').addEventListener('click', applyOptimize);
+  /* a change's checkbox, or a group's (all its changes); the group's box doesn't open or close the group */
+  $('#optBody').addEventListener('click', e => { if(e.target.closest('.chg-all')) e.stopPropagation(); });
+  $('#optBody').addEventListener('change', e => {
+    const all = e.target.closest('.chg-all');
+    if(all) all.closest('.chg-group').querySelectorAll('.chg-tog').forEach(x => x.checked = all.checked);
+    if(all || e.target.closest('.chg-tog')) optRefresh();
+  });
   $('#optQuests').addEventListener('change', e => { settings.includeQuests = e.target.checked; renderToolbar(); save(); openOptimize(); });
 
   /* Context menu */

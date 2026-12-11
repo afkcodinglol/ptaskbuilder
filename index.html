@@ -822,6 +822,19 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .cp-card.gold .cp-face{box-shadow:inset 0 0 0 1px #c8a960,inset 0 0 0 3px #2b241b,inset 0 0 0 4px #9a7c3c,0 6px 16px rgba(0,0,0,.5)}
 .cp-card.gold:hover .cp-face{box-shadow:inset 0 0 0 1px #ffd877,inset 0 0 0 3px #2b241b,inset 0 0 0 4px #c8a960,0 10px 24px rgba(0,0,0,.6),0 0 24px -4px rgba(255,210,80,.7)}
 .cp-tag.gold{color:#ffd24a}
+/* Star ratings: the game's yellow, outlined in black, on a carved stone strip */
+.cp-rate{display:flex;align-items:center;gap:8px;margin-top:-2px;padding:3px 8px;background:#2b241b;border:1px solid #1c1710;box-shadow:inset 0 0 0 1px #4a3f31,inset 0 2px 6px rgba(0,0,0,.5)}
+.cp-stars{position:relative;flex:none;height:17px;cursor:pointer}
+.cp-rate.mine .cp-stars{cursor:default}
+.cp-st-bg,.cp-st-fg{display:flex;gap:2px;height:17px}
+.cp-st-fg{position:absolute;left:0;top:0;overflow:hidden;transition:width .08s}
+.cp-stars svg{flex:none;width:17px;height:17px;stroke:#000;stroke-width:1.6;stroke-linejoin:round}
+.cp-st-bg svg{fill:#3c3227}
+.cp-st-fg svg{fill:#ffff00;filter:drop-shadow(0 0 3px rgba(255,220,60,.35))}
+.cp-rate.picking .cp-st-fg svg{fill:#ff981f}
+.cp-rlab{font-size:.68rem;font-weight:700;color:#ffff00;text-shadow:1px 1px 0 #000;white-space:nowrap}
+.cp-rate.picking .cp-rlab{color:#ff981f}
+.cp-you{margin-left:auto;font-size:.62rem;color:#c8b48a;white-space:nowrap}
 /* GP Per Hour on a goldfarm card: the game's coin stack (sprite and stack colour by amount) */
 .cp-gph{display:flex;align-items:center;gap:10px;padding:3px 10px 3px 6px;background:#2b241b;border:1px solid #1c1710;box-shadow:inset 0 0 0 1px #4a3f31,inset 0 2px 6px rgba(0,0,0,.5)}
 .cp-gph .gp img{width:30px;height:26px}
@@ -954,9 +967,6 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .m-old{color:var(--dim);text-decoration:line-through;font-size:.82rem}
 .m-arrow{color:var(--dim);display:flex;transform:rotate(-90deg)}
 .m-new{font-weight:800;font-size:1.02rem}
-.opt-ban{display:flex;align-items:flex-start;gap:8px;margin:0 0 14px;padding:9px 12px;border:1px solid rgba(240,99,99,.45);border-left:3px solid var(--bad);border-radius:7px;background:rgba(240,99,99,.12);color:#ffd6d6;font-size:.8rem;line-height:1.4}
-.opt-ban b{color:var(--bad)}
-.opt-ban svg{flex:none;width:15px;height:15px;margin-top:1px;color:var(--bad)}
 .m-new.good{color:var(--ok)}.m-new.bad{color:var(--bad)}
 .opt-groups{display:flex;flex-direction:column;gap:6px}
 .chg-group{border:1px solid var(--border);border-radius:8px;background:#15171b;overflow:hidden}
@@ -966,7 +976,12 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
 .dot.add{background:var(--ok)}.dot.move{background:var(--warn)}.dot.rem{background:var(--bad)}
 .chg-list{max-height:200px;overflow-y:auto;border-top:1px solid var(--border-soft)}
-.chg{display:grid;grid-template-columns:46px minmax(120px,1.1fr) 92px 2fr;align-items:center;gap:8px;padding:5px 12px;font-size:.77rem;border-bottom:1px solid #1c1f24}
+.chg{display:grid;grid-template-columns:16px 46px minmax(120px,1.1fr) 92px 2fr;align-items:center;gap:8px;padding:5px 12px;font-size:.77rem;border-bottom:1px solid #1c1f24;cursor:pointer}
+.chg:hover{background:#1a1d22}
+/* a change you turned off: greyed and struck through, so it's clear it won't be applied */
+.chg.off .chg-tag,.chg.off .chg-pos,.chg.off .chg-why{opacity:.4}
+.chg.off .chg-name{opacity:.5;text-decoration:line-through}
+.chg-tog,.chg-all{width:14px;height:14px;margin:0;cursor:pointer;accent-color:#4a7a2e}
 .chg:last-child{border-bottom:none}
 .chg-tag{font-size:.6rem;font-weight:800;letter-spacing:.5px;padding:2px 0;border-radius:3px;text-align:center}
 .chg-tag.add{color:var(--ok);background:rgba(74,222,128,.1)}.chg-tag.move{color:var(--warn);background:rgba(240,180,60,.1)}.chg-tag.rem{color:var(--bad);background:rgba(240,99,99,.1)}
@@ -1128,7 +1143,7 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-11 03:04">v1.192</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-11 03:12">v1.193</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -9564,6 +9579,7 @@ function openOptimizeNow(){
   const keep = lisIndices(common.map(c => c.i));
   common.forEach((c, ci) => { if(!keep.has(ci)) moved.push({from:c.i, to:c.j, t:newTasks[c.j], p:after.rows[c.j].p}); });
   pendingOptimized = newTasks;
+  optCtx = {before, newTasks, matchNew, moved, removed};
 
   const metric = (label, a, b, fmt, lowerBetter = true, oldPartial = false) => {
     const fa = fmt(a) + (oldPartial ? '+' : ''), fb = fmt(b);
@@ -9573,9 +9589,10 @@ function openOptimizeNow(){
     return `<div class="metric"><div class="m-label">${label}</div><div class="m-vals"><span class="m-old">${fa}</span><span class="m-arrow">${ICON.down}</span><span class="m-new ${better ? 'good' : worse ? 'bad' : ''}">${fb}</span></div></div>`;
   };
   const id = x => String(x);
-  const rowHtml = (tag, cls, name, why, pos) => `<div class="chg"><span class="chg-tag ${cls}">${tag}</span><span class="chg-name">${name}</span>${pos ? `<span class="chg-pos">${pos}</span>` : ''}<span class="chg-why">${esc(why)}</span></div>`;
+  /* every change has its own checkbox (on): turning one off leaves that part of your list as it was */
+  const rowHtml = (key, tag, cls, name, why, pos) => `<label class="chg" data-key="${key}"><input type="checkbox" class="chg-tog" checked title="Untick to keep your list as it is here"><span class="chg-tag ${cls}">${tag}</span><span class="chg-name">${name}</span>${pos ? `<span class="chg-pos">${pos}</span>` : ''}<span class="chg-why">${esc(why)}</span></label>`;
   const nameOf = (p) => esc(titleText(p));
-  const groupHtml = (title, cls, list, render) => list.length ? `<details class="chg-group" open><summary><span class="dot ${cls}"></span>${title}<span class="cnt">${list.length}</span></summary><div class="chg-list">${list.map(render).join('')}</div></details>` : '';
+  const groupHtml = (title, cls, list, render) => list.length ? `<details class="chg-group" open><summary><input type="checkbox" class="chg-all" checked title="All of these on or off"><span class="dot ${cls}"></span>${title}<span class="cnt">${list.length}</span></summary><div class="chg-list">${list.map(render).join('')}</div></details>` : '';
   const quests = list => list.filter(x => x.p.kind !== 'SKILL' && !(x.p.kind === 'ACTIVITY' && x.p.skill));
   const skillsL = list => list.filter(x => x.p.kind === 'SKILL' || (x.p.kind === 'ACTIVITY' && x.p.skill));
   /* never more training: when the rebuild trains more XP than the list as it is (with no more of it met), the
@@ -9583,33 +9600,65 @@ function openOptimizeNow(){
   const txB = trainingXp(tasks, before), txA = trainingXp(newTasks, after);
   const nothing = !added.length && !removed.length && !moved.length;
   const body = nothing ? `<div class="opt-empty">Your list isn't missing any skill levels. No changes suggested.</div>` : `
-    <div class="metrics">
-      ${metric('Tasks', before.rows.length, after.rows.length, id, null)}
-      ${metric('Quests', questCount(tasks, before), questCount(newTasks, after), id, false)}
-      ${metric('Training XP', txB, txA, x => x.toLocaleString())}
-      ${metric('Unmet requirements', before.issues, after.issues, id)}
-    </div>
+    <div class="metrics" id="optMetrics"></div>
     <div class="opt-groups">
-      ${groupHtml('Added quests and tasks', 'add', quests(added), x => rowHtml('ADD', 'add', nameOf(x.p), x.t.why || 'Prerequisite', '#' + (x.j + 1)))}
-      ${groupHtml('Added training', 'add', skillsL(added), x => rowHtml('ADD', 'add', nameOf(x.p), (x.t.why || '').split(' | ')[0], '#' + (x.j + 1)))}
-      ${groupHtml('Reordered', 'move', moved, x => rowHtml('MOVE', 'move', nameOf(x.p), x.t.why ? x.t.why.split(' | ')[0] : 'Optimal quest order', `#${x.from + 1} to #${x.to + 1}`))}
-      ${groupHtml('Removed', 'rem', removed, x => rowHtml('DROP', 'rem', nameOf(x.p), x.why, '#' + (x.i + 1)))}
+      ${groupHtml('Added quests and tasks', 'add', quests(added), x => rowHtml('a' + x.j, 'ADD', 'add', nameOf(x.p), x.t.why || 'Prerequisite', '#' + (x.j + 1)))}
+      ${groupHtml('Added training', 'add', skillsL(added), x => rowHtml('a' + x.j, 'ADD', 'add', nameOf(x.p), (x.t.why || '').split(' | ')[0], '#' + (x.j + 1)))}
+      ${groupHtml('Reordered', 'move', moved, x => rowHtml('m' + x.to, 'MOVE', 'move', nameOf(x.p), x.t.why ? x.t.why.split(' | ')[0] : 'Optimal quest order', `#${x.from + 1} to #${x.to + 1}`))}
+      ${groupHtml('Removed', 'rem', removed, x => rowHtml('r' + x.i, 'DROP', 'rem', nameOf(x.p), x.why, '#' + (x.i + 1)))}
     </div>
-    <details class="chg-group preview"><summary><span class="dot"></span>Resulting list<span class="cnt">${newTasks.length}</span></summary>
-      <ol class="preview-list">${newTasks.map((t, j) => `<li class="${matchNew[j] < 0 ? 'p-add' : moved.some(m => m.to === j) ? 'p-move' : ''}"><span class="p-raw">${esc(t.raw)}</span></li>`).join('')}</ol>
+    <details class="chg-group preview"><summary><span class="dot"></span>Resulting list<span class="cnt" id="optCount">${newTasks.length}</span></summary>
+      <ol class="preview-list" id="optPreview"></ol>
     </details>`;
-  /* a red card on every Optimize: an optimized list can raise the ban risk; reordering it by hand makes a unique list */
-  $('#optBody').innerHTML = `<div class="opt-ban">${ICON.warn || ''}<span><b>Warning:</b> optimizing your task list may increase the chance of a ban. Results may vary. For antiban, changing your task list yourself is better (moving tasks around, changing the levels): that makes a truly unique list.</span></div>` + body;
+  optCtx.metric = metric; optCtx.txB = txB;
+  $('#optBody').innerHTML = body;
   $('#optSub').textContent = `Adds the skill levels your tasks are missing (for your account type), just above each task. Nothing is removed or moved.`;
   $('#optQuests').checked = settings.includeQuests;
   $('#optApply').style.display = nothing ? 'none' : '';
+  if(!nothing) optRefresh();
   openModal('#optModal');
+}
+/* The list Optimize applies, with the changes you turned off left out: an added task isn't added, a moved
+   task stays where it was in your list, and a removed one stays (in its old place: after the task that was
+   before it in your list) */
+let optCtx = null;
+function optFinal(off){
+  const {newTasks, matchNew, moved, removed} = optCtx;
+  const list = [];
+  newTasks.forEach((t, j) => { if(!off.has('a' + j) && !off.has('m' + j)) list.push({t, o:matchNew[j], add:matchNew[j] < 0, move:moved.some(m => m.to === j)}); });
+  const back = moved.filter(m => off.has('m' + m.to)).map(m => ({i:m.from, t:tasks[m.from]}))
+    .concat(removed.filter(r => off.has('r' + r.i)).map(r => ({i:r.i, t:r.t}))).sort((a, b) => a.i - b.i);
+  back.forEach(b => {
+    let k = -1, best = -1;
+    list.forEach((x, idx) => { if(x.o >= 0 && x.o < b.i && x.o > best){ best = x.o; k = idx; } });
+    list.splice(k + 1, 0, {t:b.t, o:b.i});
+  });
+  return list;
+}
+const optOff = () => new Set([...$$('#optBody .chg')].filter(r => !r.querySelector('.chg-tog').checked).map(r => r.dataset.key));
+/* the numbers, the resulting list and the Apply button follow your checkboxes */
+function optRefresh(){
+  if(!optCtx) return;
+  const off = optOff(), fin = optFinal(off), list = fin.map(x => x.t), {before, metric, txB} = optCtx;
+  const after = simulate(list, startState(), opts()), all = $$('#optBody .chg').length, on = all - off.size;
+  $('#optMetrics').innerHTML = metric('Tasks', before.rows.length, after.rows.length, String, null) +
+    metric('Quests', questCount(tasks, before), questCount(list, after), String, false) +
+    metric('Training XP', txB, trainingXp(list, after), x => x.toLocaleString()) +
+    metric('Unmet requirements', before.issues, after.issues, String);
+  $('#optPreview').innerHTML = fin.map(x => `<li class="${x.add ? 'p-add' : x.move ? 'p-move' : ''}"><span class="p-raw">${esc(x.t.raw)}</span></li>`).join('');
+  $('#optCount').textContent = list.length;
+  $$('#optBody .chg').forEach(r => r.classList.toggle('off', !r.querySelector('.chg-tog').checked));
+  $$('#optBody .chg-group').forEach(g => { const b = g.querySelectorAll('.chg-tog'), c = [...b].filter(x => x.checked).length, a = g.querySelector('.chg-all');
+    if(a){ a.checked = c === b.length; a.indeterminate = c > 0 && c < b.length; } });
+  $('#optApply').disabled = !on;
+  $('#optApply').textContent = on === all ? 'Apply changes' : `Apply ${on} of ${all} changes`;
+  pendingOptimized = list;
 }
 function applyOptimize(){
   if(!pendingOptimized) return;
   pushUndo();
   tasks = pendingOptimized;
-  pendingOptimized = null;
+  pendingOptimized = null; optCtx = null;
   closeModal('#optModal');
   renderAll();
   toast('Optimized list applied. Undo (Ctrl+Z) puts the old list back.');
@@ -10107,6 +10156,13 @@ function bind(){
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
   $('#optApply').addEventListener('click', applyOptimize);
+  /* a change's checkbox, or a group's (all its changes); the group's box doesn't open or close the group */
+  $('#optBody').addEventListener('click', e => { if(e.target.closest('.chg-all')) e.stopPropagation(); });
+  $('#optBody').addEventListener('change', e => {
+    const all = e.target.closest('.chg-all');
+    if(all) all.closest('.chg-group').querySelectorAll('.chg-tog').forEach(x => x.checked = all.checked);
+    if(all || e.target.closest('.chg-tog')) optRefresh();
+  });
   $('#optQuests').addEventListener('change', e => { settings.includeQuests = e.target.checked; renderToolbar(); save(); openOptimize(); });
 
   /* Context menu */
@@ -10495,6 +10551,37 @@ const comm = {list:null, loading:false, err:'', tab:'browse', mode:'all', q:'', 
 
 const commMine = () => { try{ return JSON.parse(localStorage.getItem(COMM_MINE) || '[]'); }catch(e){ return []; } };
 const commSaveMine = list => { try{ localStorage.setItem(COMM_MINE, JSON.stringify(list)); }catch(e){} };
+/* Star ratings: 1 to 5 in half stars, one per person per list (the Worker keeps who rated what; this browser
+   remembers its own ratings to show them) */
+const COMM_RATED = 'ptb_comm_rated';
+const commRated = () => { try{ return JSON.parse(localStorage.getItem(COMM_RATED) || '{}'); }catch(e){ return {}; } };
+const COMM_STAR = '<svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5 1.4-7.1-5.3-5 7.2-.9z"/></svg>';
+const COMM_STAR_W = 17, COMM_STAR_GAP = 2;   /* px: the stars' size and gap, for the half-star fill */
+const commStarPx = v => Math.floor(v) * (COMM_STAR_W + COMM_STAR_GAP) + (v % 1 ? COMM_STAR_W / 2 : 0);
+/* the stars on a card: the list's average, its count, and yours. Live lists only; not on your own list */
+function commStarsHtml(p, mine){
+  const n = p.rN || 0, avg = n ? p.rSum / n : 0, you = commRated()[p.id];
+  const shown = Math.round(avg * 2) / 2, label = n ? `${n} rating${n === 1 ? '' : 's'} · ${(Math.round(avg * 10) / 10).toFixed(1)}` : 'No ratings yet';
+  const title = mine ? "Your own list: you can't rate it" : you ? `You rated it ${you} star${you === 1 ? '' : 's'}: click to change` : 'Rate this list: 1 to 5 stars, in half stars';
+  return `<div class="cp-rate${mine ? ' mine' : ''}" title="${title}" data-avg="${shown}">
+    <div class="cp-stars"><div class="cp-st-bg">${COMM_STAR.repeat(5)}</div><div class="cp-st-fg" style="width:${commStarPx(shown)}px">${COMM_STAR.repeat(5)}</div></div>
+    <span class="cp-rlab">${label}</span>${you ? `<span class="cp-you">You: ${you}</span>` : ''}</div>`;
+}
+/* the rating under the mouse: half stars, never below 1 */
+function commStarAt(stars, x){
+  const r = stars.getBoundingClientRect(), d = x - r.left, step = COMM_STAR_W + COMM_STAR_GAP;
+  const k = Math.floor(d / step), within = d - k * step;
+  return Math.min(5, Math.max(1, k + (within > COMM_STAR_W / 2 ? 1 : 0.5)));
+}
+async function commRate(id, stars){
+  try{
+    const d = await commFetch(`/${encodeURIComponent(id)}/rate`, {body:{stars}});
+    const p = (comm.list || []).find(x => x.id === id); if(p){ p.rSum = d.rSum; p.rN = d.rN; }
+    const r = commRated(); r[id] = stars; try{ localStorage.setItem(COMM_RATED, JSON.stringify(r)); }catch(e){}
+    toast(`Rated ${stars} star${stars === 1 ? '' : 's'}. Thanks!`);
+    commRenderBrowse();
+  }catch(e){ toast(e.message, 'warn'); }
+}
 const commAdminKey = () => { try{ return localStorage.getItem(COMM_ADMIN) || ''; }catch(e){ return ''; } };
 
 async function commFetch(path, o){
@@ -10566,6 +10653,7 @@ function commCard(p, o){
     <div class="cp-inner">
       <div class="cp-face cp-front">
         <div class="cp-head"><img class="cp-mic" src="${COMM_IMG(m.icon)}" alt=""><div class="cp-names"><div class="cp-name">${esc(p.name || 'Untitled list')}</div><div class="cp-by">by ${esc(p.author || 'Anonymous')}</div></div>${gold ? `<img class="cp-gp" src="${COMM_IMG('Coins_10000')}" alt="Goldfarm" title="Goldfarm profile">` : ''}<span class="cp-mode">${m.label}</span>${o.mine ? '<span class="cp-mine" title="You sent this list">Yours</span>' : ''}</div>
+        ${o.pending || o.preview ? '' : commStarsHtml(p, o.mine)}
         <div class="cp-desc">${p.desc ? esc(p.desc) : '<span class="cp-none">No description</span>'}</div>
         ${gold && Number.isFinite(p.gp) && p.gp > 0 ? `<div class="cp-gph" title="${p.gp.toLocaleString()} coins an hour">${gpHtml(p.gp)}<div class="cp-gphl"><b>${p.gp.toLocaleString()} gp</b><span>Per Hour</span></div></div>` : ''}
         ${front}
@@ -10863,9 +10951,24 @@ $('#commModal').addEventListener('click', e => {
     } else commAdminAct(id, act, btn);
     return;
   }
-  /* a card flips on a click, except on its buttons and its task list (so the tasks can be selected) */
+  /* the stars rate the list (they don't flip the card) */
+  const stars = e.target.closest('.cp-rate:not(.mine) .cp-stars');
+  if(stars){ commRate(stars.closest('.cp-wrap').dataset.id, commStarAt(stars, e.clientX)); return; }
+  /* a card flips on a click, except on its buttons, its stars and its task list (so the tasks can be selected) */
   const card = e.target.closest('.cp-card');
-  if(card && !e.target.closest('.cp-tasks, button, a, input')) card.classList.toggle('flipped');
+  if(card && !e.target.closest('.cp-tasks, .cp-rate, button, a, input')) card.classList.toggle('flipped');
+});
+/* hovering the stars shows the rating a click gives */
+$('#commModal').addEventListener('mousemove', e => {
+  const stars = e.target.closest('.cp-rate:not(.mine) .cp-stars'); if(!stars) return;
+  const v = commStarAt(stars, e.clientX), rate = stars.closest('.cp-rate');
+  stars.querySelector('.cp-st-fg').style.width = commStarPx(v) + 'px';
+  rate.classList.add('picking'); rate.querySelector('.cp-rlab').textContent = `Rate ${v}`;
+});
+$('#commModal').addEventListener('mouseout', e => {
+  const rate = e.target.closest('.cp-rate'); if(!rate || rate.contains(e.relatedTarget)) return;
+  const p = (comm.list || []).find(x => x.id === rate.closest('.cp-wrap').dataset.id); if(!p) return;
+  rate.outerHTML = commStarsHtml(p, rate.classList.contains('mine'));
 });
 $('#commModal').addEventListener('keydown', e => {
   const card = e.target.closest && e.target.closest('.cp-card');
