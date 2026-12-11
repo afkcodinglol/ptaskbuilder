@@ -107,6 +107,14 @@ Buttons sink slightly when pressed. The page makes no sounds.
   screen backgrounds as cards (from the OSRS Wiki's login screen gallery, None first). The chosen one sits behind
   the page, and the panels turn to light frosted glass so the art still shows. Animated (on by default, a
   switch in the window) pans the picture side to side and back (25 seconds each way, about a pixel a frame so it glides). While it pans, the panels drop the frosted-glass blur and turn a little darker: redrawing the blur every frame made the pan stutter. The choice is saved.
+- **Community Profiles** (the long button under the Library tabs): task lists other players shared, as OSRS
+  cards. The front sums up the account a list ends with (combat stats, combat level, total level, quest points,
+  achievement diaries, task count and time), worked out from a fresh account of its type. Click a card to flip
+  it: the back has the task list and a Copy button. Submit a list sends one for review with a name, an optional
+  description and an author name (or Anonymous); it shows once it's approved. Each address can send 3 new lists
+  every 24 hours. Updates to your own lists are unlimited (this browser keeps the edit key) and go through
+  review too. The admin signs in with the Admin link at the bottom of the window to approve, reject or remove
+  lists. The lists are stored on the proxy Worker (see `proxy/README.md`).
 - **Planner settings icons**: each switch has an OSRS sprite (skill icons for Alternate training, a quest
   point > Strength for Quest XP before training, Burst of Strength for the combat route, the Farming icon,
   a grimy ranarr for farm runs, white berries for gathering, the Slayer icon, a phoenix crossbow for partner
@@ -566,6 +574,7 @@ js/data.js      skills, quests, diaries, milestones, training methods and XP rat
 js/engine.js    state simulation, requirement checks and the planner
 js/items.js     quest items, training supplies and ACQUIRE task generation
 js/ui.js        the interface
+js/community.js Community Profiles (shared task lists, stored on the proxy Worker)
 build.py        inlines the scripts into index.html (the whole app in one file)
 ```
 

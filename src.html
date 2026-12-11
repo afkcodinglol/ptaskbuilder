@@ -704,6 +704,154 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .set-wide:not(:has(.set-head input:checked)) .slay-cfg{filter:grayscale(.6)}
 @media (max-width:760px){.set-wide{grid-template-columns:1fr}.osw-set .slay-cfg{padding-left:0;border-left:none;box-shadow:none;flex-wrap:wrap}}
 
+/* Community Profiles: the library button, then an OSRS window of flip cards */
+.comm-btn{position:relative;overflow:hidden;width:100%;margin-top:8px;height:34px;display:flex;align-items:center;justify-content:center;gap:9px;cursor:pointer;
+  font:700 .84rem Verdana,Tahoma,sans-serif;color:#ff981f;text-shadow:1px 1px 0 #000;letter-spacing:.2px;border-radius:3px;
+  background:linear-gradient(#5a4d3a,#3c3227);border:1px solid #1c1710;box-shadow:inset 0 1px 0 #7a6a50,inset 0 -1px 0 #2b241b,0 2px 6px rgba(0,0,0,.4);
+  transition:color .15s,filter .15s,box-shadow .2s,transform .1s}
+.comm-btn img{width:20px;height:18px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(1px 1px 0 #000)}
+.comm-btn::after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:30%;transform:skewX(-20deg);pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,220,140,.22),transparent);animation:commShine 5s ease-in-out infinite}
+@keyframes commShine{0%,70%{left:-40%}100%{left:130%}}
+.comm-btn:hover{color:#ffff00;filter:brightness(1.12);box-shadow:inset 0 1px 0 #a88f55,inset 0 -1px 0 #2b241b,0 0 14px -2px rgba(255,200,80,.6)}
+.comm-btn:active{transform:translateY(1px)}
+.osw-comm{width:min(1320px,94vw);height:88vh;max-height:88vh}
+.comm-body{padding:12px}
+.osw-comm .comm-in{background:#1c1710;border:1px solid #0f0c08;border-radius:2px;color:#fff;font:400 .78rem Verdana,sans-serif;padding:6px 8px;outline:none;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.8),0 1px 0 #57493a;text-shadow:none}
+.osw-comm .comm-in:focus{border-color:#ff981f}
+.osw-comm .comm-in::placeholder{color:#8a7a5c}
+.osw-comm select.comm-in option{background:#2b241b;color:#ff981f}
+.comm-bar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.comm-bar #commSearch{flex:1;min-width:200px;height:30px}
+.comm-modes{display:flex;gap:3px;flex-wrap:wrap}
+.comm-modes button{display:flex;align-items:center;gap:5px;height:30px;padding:0 10px;cursor:pointer;font:700 .72rem Verdana,sans-serif;color:#ff981f;opacity:.75;
+  border:1px solid #1c1710;border-radius:2px;background:linear-gradient(#4a3f31,#382f25);box-shadow:inset 0 1px 0 #6a5c46}
+.comm-modes button img{width:16px;height:16px;object-fit:contain;image-rendering:pixelated}
+.comm-modes button:hover{opacity:1}
+.comm-modes button.on{opacity:1;color:#ffff00;background:linear-gradient(#6b5a33,#4b3e22);box-shadow:inset 0 1px 0 #a88f55}
+.cp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;align-items:start}
+.cp-empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:10px;padding:60px 20px;text-align:center;font-size:.85rem;color:#c8b48a}
+.cp-empty.small{padding:30px 12px;font-size:.74rem;border:1px dashed #57493a}
+/* a card: stone front, parchment-dark back, flips on a click */
+.cp-wrap{display:flex;flex-direction:column;gap:6px;min-width:0}
+.cp-card{position:relative;height:430px;perspective:1400px;cursor:pointer;outline:none}
+.cp-inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .65s cubic-bezier(.3,.75,.25,1.15)}
+.cp-card.flipped .cp-inner{transform:rotateY(180deg)}
+.cp-face{position:absolute;inset:0;display:flex;flex-direction:column;gap:9px;padding:12px 13px;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:3px;
+  background:radial-gradient(ellipse at 50% 0%,#55483a 0%,#433929 50%,#342c21 100%);border:2px solid #1c1710;
+  box-shadow:inset 0 0 0 1px #6a5c46,inset 0 0 0 3px #2b241b,inset 0 0 0 4px #57493a,0 6px 16px rgba(0,0,0,.5);transition:box-shadow .2s,transform .2s}
+.cp-card:hover .cp-face,.cp-card:focus-visible .cp-face{box-shadow:inset 0 0 0 1px #a88f55,inset 0 0 0 3px #2b241b,inset 0 0 0 4px #8a7444,0 10px 24px rgba(0,0,0,.6),0 0 22px -4px rgba(255,200,80,.55)}
+.cp-back{transform:rotateY(180deg);background:radial-gradient(ellipse at 50% 0%,#4a3f31 0%,#3a3126 60%,#2e271e 100%)}
+.cp-head{display:flex;align-items:center;gap:9px;padding-bottom:8px;border-bottom:1px solid #1c1710;box-shadow:0 1px 0 #57493a}
+.cp-mic{width:26px;height:26px;flex:none;object-fit:contain;image-rendering:pixelated}
+.cp-names{flex:1;min-width:0}
+.cp-name{font-weight:700;font-size:.92rem;color:#ffff00;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-by{font-size:.7rem;color:#c8b48a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-mode,.cp-mine{flex:none;padding:2px 7px;font:700 .62rem Verdana,sans-serif;color:#ff981f;border:1px solid #1c1710;border-radius:2px;background:#2b241b;box-shadow:inset 0 0 0 1px #4a3f31}
+.cp-mine{color:#6fe68c}
+.cp-desc{font-size:.72rem;line-height:1.45;color:#e8dcc0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:3.1em}
+.cp-none{font-style:italic;color:#8a7a5c;font-size:.72rem}
+.cp-fail{padding:20px 0;text-align:center}
+.cp-big{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.cp-stat{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 4px 6px;background:#2b241b;border:1px solid #1c1710;box-shadow:inset 0 0 0 1px #4a3f31,inset 0 2px 6px rgba(0,0,0,.5)}
+.cp-stat img{height:20px;object-fit:contain;image-rendering:pixelated}
+.cp-stat b{font:400 26px/1 'RuneScape Small',Verdana,sans-serif;color:#ffff00;text-shadow:2px 2px 0 #000;-webkit-font-smoothing:none}
+.cp-stat span{font-size:.6rem;color:#c8b48a;text-transform:uppercase;letter-spacing:.4px}
+.cp-skills{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cp-sk{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 0 4px;background:linear-gradient(#4a3f31,#3a3126);border:1px solid #1c1710;box-shadow:inset 0 1px 0 #6a5c46}
+.cp-sk img{width:18px;height:18px;object-fit:contain;image-rendering:pixelated}
+.cp-sk b{font:400 17px/1 'RuneScape Small',Verdana,sans-serif;color:#ffff00;text-shadow:1px 1px 0 #000;-webkit-font-smoothing:none}
+.cp-dhead{display:flex;align-items:center;gap:6px;font-weight:700;font-size:.74rem;color:#ff981f}
+.cp-dhead img{width:16px;height:16px;object-fit:contain;image-rendering:pixelated}
+.cp-dhead b{color:#ffff00}
+.cp-dias{display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start;overflow:hidden;flex:1;min-height:0}
+.cp-dia{display:inline-flex;align-items:center;gap:4px;height:19px;padding:0 0 0 6px;font-size:.64rem;color:#fff;background:#2b241b;border:1px solid #1c1710;border-radius:2px}
+.cp-dia i{font-style:normal;font-weight:700;height:100%;display:grid;place-items:center;padding:0 5px;color:#000;text-shadow:none}
+.cp-dia.t0 i{background:#9bbf6a}.cp-dia.t1 i{background:#6fa7e0}.cp-dia.t2 i{background:#e0784f}.cp-dia.t3 i{background:#c08be8}
+.cp-foot,.cp-bfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:8px;font-size:.68rem;color:#c8b48a;border-top:1px solid #1c1710;box-shadow:inset 0 1px 0 #57493a}
+.cp-flip{display:inline-flex;align-items:center;gap:4px;color:#ff981f;opacity:.8}
+.cp-card:hover .cp-flip{opacity:1;color:#ffff00}
+.cp-bhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding-bottom:6px;border-bottom:1px solid #1c1710;box-shadow:0 1px 0 #57493a}
+.cp-bhead span{flex:none;font-size:.68rem;color:#c8b48a}
+.cp-tasks{flex:1;min-height:0;overflow:auto;margin:0;padding:0;list-style:none;counter-reset:cpt;cursor:text;background:#1f1a14;border:1px solid #0f0c08;box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
+.cp-tasks li{counter-increment:cpt;display:flex;align-items:center;gap:6px;padding:3px 6px;font:400 .68rem Consolas,monospace;color:#f0e6cc;border-bottom:1px solid rgba(0,0,0,.35)}
+.cp-tasks li:nth-child(even){background:rgba(255,255,255,.025)}
+.cp-tasks li::before{content:counter(cpt);flex:none;width:22px;text-align:right;color:#8a7a5c;font-size:.62rem}
+.cp-tasks li span{min-width:0;word-break:break-all}
+.cp-tic{width:16px;height:16px;flex:none;object-fit:contain;image-rendering:pixelated}
+.cp-copy{flex:1}
+.cp-bar{display:flex;align-items:center;gap:6px}
+.cp-bar .osw-btn{flex:1}
+.cp-reject{color:#fff;background:linear-gradient(#8a2a1c,#4e140d);box-shadow:inset 0 1px 0 #b44a36}
+.cp-tag{flex:none;padding:3px 7px;font-size:.64rem;font-weight:700;border:1px solid #1c1710;background:#2b241b}
+.cp-tag.new{color:#6fe68c}.cp-tag.upd{color:#ffff00}
+/* submit page: the form, and beside it the card preview and your lists */
+.comm-submit{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);gap:14px;align-items:start}
+@media (max-width:900px){.comm-submit{grid-template-columns:1fr}}
+.comm-form{gap:10px;padding:12px}
+.comm-ftitle{font-weight:700;font-size:.9rem;color:#ff981f;margin-bottom:6px}
+.comm-row2{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}
+.comm-f{display:flex;flex-direction:column;gap:4px}
+.comm-l{display:flex;align-items:center;gap:5px;min-height:20px;font-weight:700;font-size:.72rem;color:#ff981f}
+.comm-l em{font-style:normal;color:#ff5a4a}
+.comm-opt{font-weight:400;font-size:.66rem;color:#8a7a5c}
+.comm-n{margin-left:auto;font-weight:400;font-size:.66rem;color:#8a7a5c}
+.comm-f textarea{resize:vertical;line-height:1.45}
+.comm-tasks{height:230px;font-family:Consolas,monospace!important;font-size:.72rem!important}
+.comm-use{margin-left:auto;padding:3px 9px;font-size:.66rem}
+.comm-quota{font-size:.7rem;color:#c8b48a;line-height:1.45}
+.comm-quota b{color:#ffff00}
+.comm-send{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.comm-send .osw-save{min-width:150px;padding:8px 14px}
+.cp-msg{flex:1;font-size:.72rem;color:#c8b48a}
+.cp-msg.ok{color:#6fe68c}.cp-msg.bad{color:#ff6a5a}
+.comm-side{display:flex;flex-direction:column;gap:12px}
+.comm-side .cp-card{height:400px}
+.comm-mine{padding:10px 12px}
+.comm-mine .comm-ftitle{margin-bottom:2px}
+.cp-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #1c1710;box-shadow:inset 0 1px 0 #4a3f31}
+.cp-row:first-child{border-top:none;box-shadow:none}
+.cp-rname{flex:1;min-width:0;font-weight:700;font-size:.76rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-st{flex:none;font-size:.64rem;font-weight:700;color:#c8b48a}
+.cp-st.live{color:#6fe68c}.cp-st.wait{color:#ffff00}.cp-st.bad{color:#ff6a5a}
+.cp-row .osw-btn{padding:3px 9px;font-size:.66rem}
+.comm-foot{align-items:center;gap:10px}
+.comm-hint{flex:1;font-size:.7rem;color:#c8b48a}
+.comm-keywrap{display:flex;gap:6px}
+.comm-keywrap[hidden]{display:none}
+.comm-keywrap .comm-in{width:170px}
+.comm-admin{background:none;border:none;cursor:pointer;font:400 .66rem Verdana,sans-serif;color:#8a7a5c;text-decoration:underline}
+.comm-admin:hover{color:#ff981f}
+
+/* OSRS stone buttons: the Library tabs, the Account buttons, the lookup's account types and the Task plan
+   toolbar share the Community Profiles button's look (orange Verdana on carved stone, yellow when picked) */
+#libTabs,#modeSeg{background:#1c1710;border:1px solid #0f0c08;border-radius:3px;padding:3px;gap:3px;box-shadow:inset 0 1px 3px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.04)}
+#libTabs button,#modeSeg button,.hs-types button,.plan-tools .btn{
+  font-family:Verdana,Tahoma,sans-serif;font-weight:700;color:#ff981f;text-shadow:1px 1px 0 #000;border-radius:2px;
+  background:linear-gradient(#5a4d3a,#3c3227);border:1px solid #1c1710;box-shadow:inset 0 1px 0 #7a6a50,inset 0 -1px 0 #2b241b,0 1px 2px rgba(0,0,0,.35);
+  transition:color .15s,filter .15s,box-shadow .2s,background .2s,transform .09s cubic-bezier(.3,.7,.4,1.4)}
+#libTabs button{font-size:.68rem;padding:5px 3px}
+#modeSeg button{font-size:.74rem;padding:5px 10px}
+.hs-types button{font-size:.6rem}
+.plan-tools .btn{font-size:.64rem;padding:5px 6px}
+.plan-tools .pt-row{gap:4px}
+#libTabs button:hover,#modeSeg button:hover,.hs-types button:hover,.plan-tools .btn:hover:not(:disabled){color:#ffff00;filter:brightness(1.14);border-color:#1c1710;
+  box-shadow:inset 0 1px 0 #a88f55,inset 0 -1px 0 #2b241b,0 0 12px -3px rgba(255,200,80,.65)}
+#libTabs button:active,#modeSeg button:active,.hs-types button:active,.plan-tools .btn:active{transform:translateY(1px);filter:brightness(.95)}
+/* picked: the gold-lit stone */
+#libTabs button.active,#modeSeg button.active,.hs-types button.active{color:#ffff00;background:linear-gradient(#6b5a33,#4b3e22);border-color:#1c1710;
+  box-shadow:inset 0 1px 0 #c8a960,inset 0 0 0 1px #a88f55,0 0 10px -2px rgba(255,200,80,.55)}
+#libTabs button img,#modeSeg button img,.hs-types button img,.plan-tools .btn img{filter:drop-shadow(1px 1px 0 #000)}
+#libTabs button:not(.active) img,#modeSeg button:not(.active) img,.hs-types button:not(.active) img{filter:grayscale(.35) brightness(.85) drop-shadow(1px 1px 0 #000)}
+#libTabs button:hover img,#modeSeg button:hover img,.hs-types button:hover img{filter:drop-shadow(1px 1px 0 #000)}
+#modeSeg .seg-sep{background:#57493a;margin:2px 3px}
+.plan-tools .btn svg{filter:drop-shadow(1px 1px 0 #000)}
+.plan-tools .btn.dim{opacity:.5}
+.plan-tools .sel{font:700 .72rem Verdana,sans-serif;color:#ffff00;text-shadow:1px 1px 0 #000;background:#1c1710;border:1px solid #0f0c08;border-radius:2px;box-shadow:inset 0 1px 3px rgba(0,0,0,.8),0 1px 0 #57493a}
+.plan-tools .sel option{color:#ff981f;background:#2b241b}
+.plan-tools .tb-label,.toolbar .tb-label{color:#ff981f;text-shadow:1px 1px 0 #000}
+
 /* Optimize */
 .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .metric{background:#0d0e11;border:1px solid var(--border);border-radius:8px;padding:10px 12px}
@@ -904,6 +1052,7 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
         <button data-tab="milestones" class=wide><img src="https://oldschool.runescape.wiki/images/Dragon_defender.png" alt="" loading="lazy">Milestones</button><button data-tab="repeating" class=wide><img src="https://oldschool.runescape.wiki/images/Grimy_ranarr_weed.png" alt="" loading="lazy">Repeating</button>
         <button data-tab="profiles"><img src="https://oldschool.runescape.wiki/images/Coin_pouch_(Wealthy_citizen).png" alt="" loading="lazy">Goldfarm Profiles</button><button data-tab="pureprofiles"><img src="https://oldschool.runescape.wiki/images/Dragon_scimitar.png" alt="" loading="lazy">Pure Profiles</button><button data-tab="mainprofiles"><img src="https://oldschool.runescape.wiki/images/Helm_of_Neitiznot.png" alt="" loading="lazy">Main Profiles</button>
       </div>
+      <button class="comm-btn" id="commBtn" type="button"><img src="https://oldschool.runescape.wiki/images/Your_Clan_icon.png" alt="">Community Profiles<img src="https://oldschool.runescape.wiki/images/Your_Clan_icon.png" alt=""></button>
       <div class="search"><input id="libSearch" placeholder="Search the library"></div>
       <div class="lib-sort" id="libSortWrap"><span class="tb-label">Order</span>
         <select class="sel lib-sort-sel" id="libSort" title="Order of the quest list">
@@ -1121,6 +1270,49 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
   <div class="osw-foot"><button class="osw-btn osw-save" data-close="settingsModal">Done</button></div>
 </div></div>
 
+<!-- Community Profiles -->
+<div class="modal-backdrop modal-hidden" id="commModal"><div class="osw osw-comm">
+  <div class="osw-title"><img src="https://oldschool.runescape.wiki/images/Your_Clan_icon.png" class="osw-ticon" alt="">Community Profiles<button class="osw-x" data-close="commModal" title="Close"></button></div>
+  <div class="osw-tabs" id="commTabs">
+    <button class="osw-tab on" data-tab="browse">Profiles <span id="commCount"></span></button>
+    <button class="osw-tab" data-tab="submit">Submit a list</button>
+    <button class="osw-tab" data-tab="pending" id="commPendTab" hidden>Waiting for review <span id="commPendCount"></span></button>
+  </div>
+  <div class="osw-body comm-body">
+    <div class="osw-page" data-page="browse">
+      <div class="comm-bar">
+        <input id="commSearch" class="comm-in" placeholder="Search names, authors and descriptions" autocomplete="off">
+        <div class="comm-modes" id="commModes"><button data-mode="all" class="on">All</button><button data-mode="iron"><img src="https://oldschool.runescape.wiki/images/Ironman_chat_badge.png" alt="">Ironman</button><button data-mode="hcim"><img src="https://oldschool.runescape.wiki/images/Hardcore_ironman_chat_badge.png" alt="">Hardcore</button><button data-mode="main"><img src="https://oldschool.runescape.wiki/images/Helm_of_Neitiznot.png" alt="">Main</button><button data-mode="hcw"><img src="https://oldschool.runescape.wiki/images/Skull.png" alt="">HC Worlds</button><button data-mode="main+pure"><img src="https://oldschool.runescape.wiki/images/Dragon_scimitar.png" alt="">Pure</button></div>
+        <button class="osw-btn" id="commRefresh" title="Load the latest profiles">Refresh</button>
+      </div>
+      <div class="cp-grid" id="commGrid"></div>
+    </div>
+    <div class="osw-page" data-page="submit" hidden>
+      <div class="comm-submit">
+        <div class="osw-panel comm-form">
+          <div class="comm-ftitle" id="commFormTitle">Send a new list</div>
+          <div class="comm-row2">
+            <label class="comm-f"><span class="comm-l">List name <em>*</em></span><input id="commName" class="comm-in" maxlength="60" placeholder="e.g. Fast 70s ironman start" autocomplete="off"></label>
+            <label class="comm-f"><span class="comm-l">Your name <span class="comm-opt">optional, or Anonymous</span></span><input id="commAuthor" class="comm-in" maxlength="30" placeholder="Anonymous" autocomplete="off"></label>
+          </div>
+          <label class="comm-f"><span class="comm-l">Account type</span><select id="commMode" class="comm-in"><option value="iron">Ironman</option><option value="hcim">Hardcore ironman</option><option value="main">Main</option><option value="hcw">Hardcore Worlds</option><option value="main+pure">Pure</option></select></label>
+          <label class="comm-f"><span class="comm-l">Description <span class="comm-opt">optional</span><span class="comm-n" id="commDescN">0/500</span></span><textarea id="commDesc" class="comm-in" maxlength="500" rows="3" placeholder="What is this list for? Who is it good for?"></textarea></label>
+          <div class="comm-f comm-tf"><span class="comm-l">Task list <em>*</em><button type="button" class="osw-btn comm-use" id="commUsePlan">Use my current plan</button></span><textarea id="commTasks" class="comm-in comm-tasks" spellcheck="false" placeholder="One task per line, as exported from the planner"></textarea></div>
+          <div class="comm-quota" id="commQuota"></div>
+          <div class="comm-send"><span class="cp-msg" id="commMsg"></span><button class="osw-btn" id="commCancelEdit" hidden>Cancel edit</button><button class="osw-btn osw-save" id="commSend">Send for review</button></div>
+        </div>
+        <div class="comm-side">
+          <div class="comm-ftitle">Card preview</div>
+          <div id="commPreview"></div>
+          <div class="osw-panel comm-mine"><div class="comm-ftitle">Your lists</div><div id="commMineList"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="osw-page" data-page="pending" hidden><div class="cp-grid" id="commPendGrid"></div></div>
+  </div>
+  <div class="osw-foot comm-foot"><span class="comm-hint">Click a card to flip it and see its task list.</span><span class="comm-keywrap" id="commKeyWrap" hidden><input id="commKey" class="comm-in" type="password" placeholder="Admin key" autocomplete="off"><button class="osw-btn" id="commKeyGo">Sign in</button></span><button class="comm-admin" id="commAdminBtn">Admin</button></div>
+</div></div>
+
 <!-- Shopping list -->
 <div class="modal-backdrop modal-hidden" id="shopModal"><div class="modal wide sl-modal">
   <div class="modal-head"><div><h3>Shopping list</h3><div class="sub">Everything the list needs, as one ACQUIRE task. Tools have their own list: they're gathered once and kept.</div></div><button class="modal-x" data-close="shopModal"></button></div>
@@ -1147,6 +1339,7 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 <script src="js/items.js"></script>
 <script src="js/sprites.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/community.js"></script>
 <script>
   /* Static icons */
   document.getElementById('logo').innerHTML = ICON.logo;

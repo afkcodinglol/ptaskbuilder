@@ -704,6 +704,154 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .set-wide:not(:has(.set-head input:checked)) .slay-cfg{filter:grayscale(.6)}
 @media (max-width:760px){.set-wide{grid-template-columns:1fr}.osw-set .slay-cfg{padding-left:0;border-left:none;box-shadow:none;flex-wrap:wrap}}
 
+/* Community Profiles: the library button, then an OSRS window of flip cards */
+.comm-btn{position:relative;overflow:hidden;width:100%;margin-top:8px;height:34px;display:flex;align-items:center;justify-content:center;gap:9px;cursor:pointer;
+  font:700 .84rem Verdana,Tahoma,sans-serif;color:#ff981f;text-shadow:1px 1px 0 #000;letter-spacing:.2px;border-radius:3px;
+  background:linear-gradient(#5a4d3a,#3c3227);border:1px solid #1c1710;box-shadow:inset 0 1px 0 #7a6a50,inset 0 -1px 0 #2b241b,0 2px 6px rgba(0,0,0,.4);
+  transition:color .15s,filter .15s,box-shadow .2s,transform .1s}
+.comm-btn img{width:20px;height:18px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(1px 1px 0 #000)}
+.comm-btn::after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:30%;transform:skewX(-20deg);pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,220,140,.22),transparent);animation:commShine 5s ease-in-out infinite}
+@keyframes commShine{0%,70%{left:-40%}100%{left:130%}}
+.comm-btn:hover{color:#ffff00;filter:brightness(1.12);box-shadow:inset 0 1px 0 #a88f55,inset 0 -1px 0 #2b241b,0 0 14px -2px rgba(255,200,80,.6)}
+.comm-btn:active{transform:translateY(1px)}
+.osw-comm{width:min(1320px,94vw);height:88vh;max-height:88vh}
+.comm-body{padding:12px}
+.osw-comm .comm-in{background:#1c1710;border:1px solid #0f0c08;border-radius:2px;color:#fff;font:400 .78rem Verdana,sans-serif;padding:6px 8px;outline:none;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.8),0 1px 0 #57493a;text-shadow:none}
+.osw-comm .comm-in:focus{border-color:#ff981f}
+.osw-comm .comm-in::placeholder{color:#8a7a5c}
+.osw-comm select.comm-in option{background:#2b241b;color:#ff981f}
+.comm-bar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.comm-bar #commSearch{flex:1;min-width:200px;height:30px}
+.comm-modes{display:flex;gap:3px;flex-wrap:wrap}
+.comm-modes button{display:flex;align-items:center;gap:5px;height:30px;padding:0 10px;cursor:pointer;font:700 .72rem Verdana,sans-serif;color:#ff981f;opacity:.75;
+  border:1px solid #1c1710;border-radius:2px;background:linear-gradient(#4a3f31,#382f25);box-shadow:inset 0 1px 0 #6a5c46}
+.comm-modes button img{width:16px;height:16px;object-fit:contain;image-rendering:pixelated}
+.comm-modes button:hover{opacity:1}
+.comm-modes button.on{opacity:1;color:#ffff00;background:linear-gradient(#6b5a33,#4b3e22);box-shadow:inset 0 1px 0 #a88f55}
+.cp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;align-items:start}
+.cp-empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:10px;padding:60px 20px;text-align:center;font-size:.85rem;color:#c8b48a}
+.cp-empty.small{padding:30px 12px;font-size:.74rem;border:1px dashed #57493a}
+/* a card: stone front, parchment-dark back, flips on a click */
+.cp-wrap{display:flex;flex-direction:column;gap:6px;min-width:0}
+.cp-card{position:relative;height:430px;perspective:1400px;cursor:pointer;outline:none}
+.cp-inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .65s cubic-bezier(.3,.75,.25,1.15)}
+.cp-card.flipped .cp-inner{transform:rotateY(180deg)}
+.cp-face{position:absolute;inset:0;display:flex;flex-direction:column;gap:9px;padding:12px 13px;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:3px;
+  background:radial-gradient(ellipse at 50% 0%,#55483a 0%,#433929 50%,#342c21 100%);border:2px solid #1c1710;
+  box-shadow:inset 0 0 0 1px #6a5c46,inset 0 0 0 3px #2b241b,inset 0 0 0 4px #57493a,0 6px 16px rgba(0,0,0,.5);transition:box-shadow .2s,transform .2s}
+.cp-card:hover .cp-face,.cp-card:focus-visible .cp-face{box-shadow:inset 0 0 0 1px #a88f55,inset 0 0 0 3px #2b241b,inset 0 0 0 4px #8a7444,0 10px 24px rgba(0,0,0,.6),0 0 22px -4px rgba(255,200,80,.55)}
+.cp-back{transform:rotateY(180deg);background:radial-gradient(ellipse at 50% 0%,#4a3f31 0%,#3a3126 60%,#2e271e 100%)}
+.cp-head{display:flex;align-items:center;gap:9px;padding-bottom:8px;border-bottom:1px solid #1c1710;box-shadow:0 1px 0 #57493a}
+.cp-mic{width:26px;height:26px;flex:none;object-fit:contain;image-rendering:pixelated}
+.cp-names{flex:1;min-width:0}
+.cp-name{font-weight:700;font-size:.92rem;color:#ffff00;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-by{font-size:.7rem;color:#c8b48a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-mode,.cp-mine{flex:none;padding:2px 7px;font:700 .62rem Verdana,sans-serif;color:#ff981f;border:1px solid #1c1710;border-radius:2px;background:#2b241b;box-shadow:inset 0 0 0 1px #4a3f31}
+.cp-mine{color:#6fe68c}
+.cp-desc{font-size:.72rem;line-height:1.45;color:#e8dcc0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:3.1em}
+.cp-none{font-style:italic;color:#8a7a5c;font-size:.72rem}
+.cp-fail{padding:20px 0;text-align:center}
+.cp-big{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.cp-stat{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 4px 6px;background:#2b241b;border:1px solid #1c1710;box-shadow:inset 0 0 0 1px #4a3f31,inset 0 2px 6px rgba(0,0,0,.5)}
+.cp-stat img{height:20px;object-fit:contain;image-rendering:pixelated}
+.cp-stat b{font:400 26px/1 'RuneScape Small',Verdana,sans-serif;color:#ffff00;text-shadow:2px 2px 0 #000;-webkit-font-smoothing:none}
+.cp-stat span{font-size:.6rem;color:#c8b48a;text-transform:uppercase;letter-spacing:.4px}
+.cp-skills{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cp-sk{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 0 4px;background:linear-gradient(#4a3f31,#3a3126);border:1px solid #1c1710;box-shadow:inset 0 1px 0 #6a5c46}
+.cp-sk img{width:18px;height:18px;object-fit:contain;image-rendering:pixelated}
+.cp-sk b{font:400 17px/1 'RuneScape Small',Verdana,sans-serif;color:#ffff00;text-shadow:1px 1px 0 #000;-webkit-font-smoothing:none}
+.cp-dhead{display:flex;align-items:center;gap:6px;font-weight:700;font-size:.74rem;color:#ff981f}
+.cp-dhead img{width:16px;height:16px;object-fit:contain;image-rendering:pixelated}
+.cp-dhead b{color:#ffff00}
+.cp-dias{display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start;overflow:hidden;flex:1;min-height:0}
+.cp-dia{display:inline-flex;align-items:center;gap:4px;height:19px;padding:0 0 0 6px;font-size:.64rem;color:#fff;background:#2b241b;border:1px solid #1c1710;border-radius:2px}
+.cp-dia i{font-style:normal;font-weight:700;height:100%;display:grid;place-items:center;padding:0 5px;color:#000;text-shadow:none}
+.cp-dia.t0 i{background:#9bbf6a}.cp-dia.t1 i{background:#6fa7e0}.cp-dia.t2 i{background:#e0784f}.cp-dia.t3 i{background:#c08be8}
+.cp-foot,.cp-bfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:8px;font-size:.68rem;color:#c8b48a;border-top:1px solid #1c1710;box-shadow:inset 0 1px 0 #57493a}
+.cp-flip{display:inline-flex;align-items:center;gap:4px;color:#ff981f;opacity:.8}
+.cp-card:hover .cp-flip{opacity:1;color:#ffff00}
+.cp-bhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding-bottom:6px;border-bottom:1px solid #1c1710;box-shadow:0 1px 0 #57493a}
+.cp-bhead span{flex:none;font-size:.68rem;color:#c8b48a}
+.cp-tasks{flex:1;min-height:0;overflow:auto;margin:0;padding:0;list-style:none;counter-reset:cpt;cursor:text;background:#1f1a14;border:1px solid #0f0c08;box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
+.cp-tasks li{counter-increment:cpt;display:flex;align-items:center;gap:6px;padding:3px 6px;font:400 .68rem Consolas,monospace;color:#f0e6cc;border-bottom:1px solid rgba(0,0,0,.35)}
+.cp-tasks li:nth-child(even){background:rgba(255,255,255,.025)}
+.cp-tasks li::before{content:counter(cpt);flex:none;width:22px;text-align:right;color:#8a7a5c;font-size:.62rem}
+.cp-tasks li span{min-width:0;word-break:break-all}
+.cp-tic{width:16px;height:16px;flex:none;object-fit:contain;image-rendering:pixelated}
+.cp-copy{flex:1}
+.cp-bar{display:flex;align-items:center;gap:6px}
+.cp-bar .osw-btn{flex:1}
+.cp-reject{color:#fff;background:linear-gradient(#8a2a1c,#4e140d);box-shadow:inset 0 1px 0 #b44a36}
+.cp-tag{flex:none;padding:3px 7px;font-size:.64rem;font-weight:700;border:1px solid #1c1710;background:#2b241b}
+.cp-tag.new{color:#6fe68c}.cp-tag.upd{color:#ffff00}
+/* submit page: the form, and beside it the card preview and your lists */
+.comm-submit{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);gap:14px;align-items:start}
+@media (max-width:900px){.comm-submit{grid-template-columns:1fr}}
+.comm-form{gap:10px;padding:12px}
+.comm-ftitle{font-weight:700;font-size:.9rem;color:#ff981f;margin-bottom:6px}
+.comm-row2{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}
+.comm-f{display:flex;flex-direction:column;gap:4px}
+.comm-l{display:flex;align-items:center;gap:5px;min-height:20px;font-weight:700;font-size:.72rem;color:#ff981f}
+.comm-l em{font-style:normal;color:#ff5a4a}
+.comm-opt{font-weight:400;font-size:.66rem;color:#8a7a5c}
+.comm-n{margin-left:auto;font-weight:400;font-size:.66rem;color:#8a7a5c}
+.comm-f textarea{resize:vertical;line-height:1.45}
+.comm-tasks{height:230px;font-family:Consolas,monospace!important;font-size:.72rem!important}
+.comm-use{margin-left:auto;padding:3px 9px;font-size:.66rem}
+.comm-quota{font-size:.7rem;color:#c8b48a;line-height:1.45}
+.comm-quota b{color:#ffff00}
+.comm-send{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.comm-send .osw-save{min-width:150px;padding:8px 14px}
+.cp-msg{flex:1;font-size:.72rem;color:#c8b48a}
+.cp-msg.ok{color:#6fe68c}.cp-msg.bad{color:#ff6a5a}
+.comm-side{display:flex;flex-direction:column;gap:12px}
+.comm-side .cp-card{height:400px}
+.comm-mine{padding:10px 12px}
+.comm-mine .comm-ftitle{margin-bottom:2px}
+.cp-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #1c1710;box-shadow:inset 0 1px 0 #4a3f31}
+.cp-row:first-child{border-top:none;box-shadow:none}
+.cp-rname{flex:1;min-width:0;font-weight:700;font-size:.76rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-st{flex:none;font-size:.64rem;font-weight:700;color:#c8b48a}
+.cp-st.live{color:#6fe68c}.cp-st.wait{color:#ffff00}.cp-st.bad{color:#ff6a5a}
+.cp-row .osw-btn{padding:3px 9px;font-size:.66rem}
+.comm-foot{align-items:center;gap:10px}
+.comm-hint{flex:1;font-size:.7rem;color:#c8b48a}
+.comm-keywrap{display:flex;gap:6px}
+.comm-keywrap[hidden]{display:none}
+.comm-keywrap .comm-in{width:170px}
+.comm-admin{background:none;border:none;cursor:pointer;font:400 .66rem Verdana,sans-serif;color:#8a7a5c;text-decoration:underline}
+.comm-admin:hover{color:#ff981f}
+
+/* OSRS stone buttons: the Library tabs, the Account buttons, the lookup's account types and the Task plan
+   toolbar share the Community Profiles button's look (orange Verdana on carved stone, yellow when picked) */
+#libTabs,#modeSeg{background:#1c1710;border:1px solid #0f0c08;border-radius:3px;padding:3px;gap:3px;box-shadow:inset 0 1px 3px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.04)}
+#libTabs button,#modeSeg button,.hs-types button,.plan-tools .btn{
+  font-family:Verdana,Tahoma,sans-serif;font-weight:700;color:#ff981f;text-shadow:1px 1px 0 #000;border-radius:2px;
+  background:linear-gradient(#5a4d3a,#3c3227);border:1px solid #1c1710;box-shadow:inset 0 1px 0 #7a6a50,inset 0 -1px 0 #2b241b,0 1px 2px rgba(0,0,0,.35);
+  transition:color .15s,filter .15s,box-shadow .2s,background .2s,transform .09s cubic-bezier(.3,.7,.4,1.4)}
+#libTabs button{font-size:.68rem;padding:5px 3px}
+#modeSeg button{font-size:.74rem;padding:5px 10px}
+.hs-types button{font-size:.6rem}
+.plan-tools .btn{font-size:.64rem;padding:5px 6px}
+.plan-tools .pt-row{gap:4px}
+#libTabs button:hover,#modeSeg button:hover,.hs-types button:hover,.plan-tools .btn:hover:not(:disabled){color:#ffff00;filter:brightness(1.14);border-color:#1c1710;
+  box-shadow:inset 0 1px 0 #a88f55,inset 0 -1px 0 #2b241b,0 0 12px -3px rgba(255,200,80,.65)}
+#libTabs button:active,#modeSeg button:active,.hs-types button:active,.plan-tools .btn:active{transform:translateY(1px);filter:brightness(.95)}
+/* picked: the gold-lit stone */
+#libTabs button.active,#modeSeg button.active,.hs-types button.active{color:#ffff00;background:linear-gradient(#6b5a33,#4b3e22);border-color:#1c1710;
+  box-shadow:inset 0 1px 0 #c8a960,inset 0 0 0 1px #a88f55,0 0 10px -2px rgba(255,200,80,.55)}
+#libTabs button img,#modeSeg button img,.hs-types button img,.plan-tools .btn img{filter:drop-shadow(1px 1px 0 #000)}
+#libTabs button:not(.active) img,#modeSeg button:not(.active) img,.hs-types button:not(.active) img{filter:grayscale(.35) brightness(.85) drop-shadow(1px 1px 0 #000)}
+#libTabs button:hover img,#modeSeg button:hover img,.hs-types button:hover img{filter:drop-shadow(1px 1px 0 #000)}
+#modeSeg .seg-sep{background:#57493a;margin:2px 3px}
+.plan-tools .btn svg{filter:drop-shadow(1px 1px 0 #000)}
+.plan-tools .btn.dim{opacity:.5}
+.plan-tools .sel{font:700 .72rem Verdana,sans-serif;color:#ffff00;text-shadow:1px 1px 0 #000;background:#1c1710;border:1px solid #0f0c08;border-radius:2px;box-shadow:inset 0 1px 3px rgba(0,0,0,.8),0 1px 0 #57493a}
+.plan-tools .sel option{color:#ff981f;background:#2b241b}
+.plan-tools .tb-label,.toolbar .tb-label{color:#ff981f;text-shadow:1px 1px 0 #000}
+
 /* Optimize */
 .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .metric{background:#0d0e11;border:1px solid var(--border);border-radius:8px;padding:10px 12px}
@@ -886,7 +1034,7 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-11 01:54">v1.183</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-11 02:19">v1.184</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -904,6 +1052,7 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
         <button data-tab="milestones" class=wide><img src="https://oldschool.runescape.wiki/images/Dragon_defender.png" alt="" loading="lazy">Milestones</button><button data-tab="repeating" class=wide><img src="https://oldschool.runescape.wiki/images/Grimy_ranarr_weed.png" alt="" loading="lazy">Repeating</button>
         <button data-tab="profiles"><img src="https://oldschool.runescape.wiki/images/Coin_pouch_(Wealthy_citizen).png" alt="" loading="lazy">Goldfarm Profiles</button><button data-tab="pureprofiles"><img src="https://oldschool.runescape.wiki/images/Dragon_scimitar.png" alt="" loading="lazy">Pure Profiles</button><button data-tab="mainprofiles"><img src="https://oldschool.runescape.wiki/images/Helm_of_Neitiznot.png" alt="" loading="lazy">Main Profiles</button>
       </div>
+      <button class="comm-btn" id="commBtn" type="button"><img src="https://oldschool.runescape.wiki/images/Your_Clan_icon.png" alt="">Community Profiles<img src="https://oldschool.runescape.wiki/images/Your_Clan_icon.png" alt=""></button>
       <div class="search"><input id="libSearch" placeholder="Search the library"></div>
       <div class="lib-sort" id="libSortWrap"><span class="tb-label">Order</span>
         <select class="sel lib-sort-sel" id="libSort" title="Order of the quest list">
@@ -1119,6 +1268,49 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
       </div></div></div>
   </div>
   <div class="osw-foot"><button class="osw-btn osw-save" data-close="settingsModal">Done</button></div>
+</div></div>
+
+<!-- Community Profiles -->
+<div class="modal-backdrop modal-hidden" id="commModal"><div class="osw osw-comm">
+  <div class="osw-title"><img src="https://oldschool.runescape.wiki/images/Your_Clan_icon.png" class="osw-ticon" alt="">Community Profiles<button class="osw-x" data-close="commModal" title="Close"></button></div>
+  <div class="osw-tabs" id="commTabs">
+    <button class="osw-tab on" data-tab="browse">Profiles <span id="commCount"></span></button>
+    <button class="osw-tab" data-tab="submit">Submit a list</button>
+    <button class="osw-tab" data-tab="pending" id="commPendTab" hidden>Waiting for review <span id="commPendCount"></span></button>
+  </div>
+  <div class="osw-body comm-body">
+    <div class="osw-page" data-page="browse">
+      <div class="comm-bar">
+        <input id="commSearch" class="comm-in" placeholder="Search names, authors and descriptions" autocomplete="off">
+        <div class="comm-modes" id="commModes"><button data-mode="all" class="on">All</button><button data-mode="iron"><img src="https://oldschool.runescape.wiki/images/Ironman_chat_badge.png" alt="">Ironman</button><button data-mode="hcim"><img src="https://oldschool.runescape.wiki/images/Hardcore_ironman_chat_badge.png" alt="">Hardcore</button><button data-mode="main"><img src="https://oldschool.runescape.wiki/images/Helm_of_Neitiznot.png" alt="">Main</button><button data-mode="hcw"><img src="https://oldschool.runescape.wiki/images/Skull.png" alt="">HC Worlds</button><button data-mode="main+pure"><img src="https://oldschool.runescape.wiki/images/Dragon_scimitar.png" alt="">Pure</button></div>
+        <button class="osw-btn" id="commRefresh" title="Load the latest profiles">Refresh</button>
+      </div>
+      <div class="cp-grid" id="commGrid"></div>
+    </div>
+    <div class="osw-page" data-page="submit" hidden>
+      <div class="comm-submit">
+        <div class="osw-panel comm-form">
+          <div class="comm-ftitle" id="commFormTitle">Send a new list</div>
+          <div class="comm-row2">
+            <label class="comm-f"><span class="comm-l">List name <em>*</em></span><input id="commName" class="comm-in" maxlength="60" placeholder="e.g. Fast 70s ironman start" autocomplete="off"></label>
+            <label class="comm-f"><span class="comm-l">Your name <span class="comm-opt">optional, or Anonymous</span></span><input id="commAuthor" class="comm-in" maxlength="30" placeholder="Anonymous" autocomplete="off"></label>
+          </div>
+          <label class="comm-f"><span class="comm-l">Account type</span><select id="commMode" class="comm-in"><option value="iron">Ironman</option><option value="hcim">Hardcore ironman</option><option value="main">Main</option><option value="hcw">Hardcore Worlds</option><option value="main+pure">Pure</option></select></label>
+          <label class="comm-f"><span class="comm-l">Description <span class="comm-opt">optional</span><span class="comm-n" id="commDescN">0/500</span></span><textarea id="commDesc" class="comm-in" maxlength="500" rows="3" placeholder="What is this list for? Who is it good for?"></textarea></label>
+          <div class="comm-f comm-tf"><span class="comm-l">Task list <em>*</em><button type="button" class="osw-btn comm-use" id="commUsePlan">Use my current plan</button></span><textarea id="commTasks" class="comm-in comm-tasks" spellcheck="false" placeholder="One task per line, as exported from the planner"></textarea></div>
+          <div class="comm-quota" id="commQuota"></div>
+          <div class="comm-send"><span class="cp-msg" id="commMsg"></span><button class="osw-btn" id="commCancelEdit" hidden>Cancel edit</button><button class="osw-btn osw-save" id="commSend">Send for review</button></div>
+        </div>
+        <div class="comm-side">
+          <div class="comm-ftitle">Card preview</div>
+          <div id="commPreview"></div>
+          <div class="osw-panel comm-mine"><div class="comm-ftitle">Your lists</div><div id="commMineList"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="osw-page" data-page="pending" hidden><div class="cp-grid" id="commPendGrid"></div></div>
+  </div>
+  <div class="osw-foot comm-foot"><span class="comm-hint">Click a card to flip it and see its task list.</span><span class="comm-keywrap" id="commKeyWrap" hidden><input id="commKey" class="comm-in" type="password" placeholder="Admin key" autocomplete="off"><button class="osw-btn" id="commKeyGo">Sign in</button></span><button class="comm-admin" id="commAdminBtn">Admin</button></div>
 </div></div>
 
 <!-- Shopping list -->
@@ -10158,6 +10350,334 @@ function openerInto(){
   highlightIdx = 0;
   return true;
 }
+
+</script>
+<script>
+/* ---------------- Community Profiles ----------------
+   Task lists people share. They're stored on the proxy Worker (proxy/community.js): anyone can send one,
+   the admin approves it, and then it shows here as a card. The front of a card sums up the account the
+   list ends with (simulated from a fresh account of its type), and the back has the list and a Copy button.
+   Sending a list returns a private edit key, kept in this browser, which lets you send updates to it. */
+const COMM_API = PROXY + '/community';
+const COMM_MINE = 'ptb_comm_mine', COMM_ADMIN = 'ptb_comm_admin';
+const COMM_IMG = n => `https://oldschool.runescape.wiki/images/${n}.png`;
+const COMM_MODES = {
+  iron:{label:'Ironman', icon:'Ironman_chat_badge'},
+  hcim:{label:'Hardcore ironman', icon:'Hardcore_ironman_chat_badge'},
+  main:{label:'Main', icon:'Helm_of_Neitiznot'},
+  hcw:{label:'Hardcore Worlds', icon:'Skull'},
+  'main+pure':{label:'Pure', icon:'Dragon_scimitar'},
+};
+const COMM_COMBAT = ['ATTACK','STRENGTH','DEFENCE','HITPOINTS','RANGED','PRAYER','MAGIC'];
+const COMM_TIERS = ['EASY','MEDIUM','HARD','ELITE'];
+const comm = {list:null, loading:false, err:'', tab:'browse', mode:'all', q:'', pending:null, pendErr:'',
+  mine:[], quota:null, editing:null, sending:false};
+
+const commMine = () => { try{ return JSON.parse(localStorage.getItem(COMM_MINE) || '[]'); }catch(e){ return []; } };
+const commSaveMine = list => { try{ localStorage.setItem(COMM_MINE, JSON.stringify(list)); }catch(e){} };
+const commAdminKey = () => { try{ return localStorage.getItem(COMM_ADMIN) || ''; }catch(e){ return ''; } };
+
+async function commFetch(path, o){
+  o = o || {};
+  const headers = {};
+  if(o.body) headers['Content-Type'] = 'application/json';
+  if(o.admin) headers['X-Admin-Key'] = o.key || commAdminKey();
+  let r;
+  try{ r = await fetch(COMM_API + path, {method:o.body || o.post ? 'POST' : 'GET', headers, body:o.body ? JSON.stringify(o.body) : undefined}); }
+  catch(e){ throw new Error("Couldn't reach the server. Check your connection and try again."); }
+  let d = {};
+  try{ d = await r.json(); }catch(e){}
+  if(!r.ok){ const err = new Error(d.error || `Server error (${r.status})`); err.status = r.status; err.data = d; throw err; }
+  return d;
+}
+
+/* The account a list ends with, from a fresh account of its type: levels, combat, total, quest points,
+   diaries, and the list's time. Cached by type and text. */
+const commCache = new Map();
+function commOpts(mode){
+  const base = mode.split('+')[0], oneLife = base === 'hcim' || base === 'hcw';
+  return opts({mode:base === 'hcim' ? 'iron' : base === 'hcw' ? 'main' : base, defPure:mode.endsWith('+pure'),
+    hardcore:oneLife, enforceRec:oneLife, gatherReqs:false, startCoins:25, coinsBanked:true});
+}
+function commSummary(mode, text){
+  const key = mode + '\n' + text;
+  if(commCache.has(key)) return commCache.get(key);
+  const list = parseLines(text || '').map(raw => ({raw, why:''}));
+  let out = {ok:false, tasks:list.length};
+  try{
+    const r = simulate(list, newState(), commOpts(mode)), S = r.end;
+    const lv = {};
+    SKILLS.forEach(s => lv[s] = lvl(S, s));
+    /* diaries: the highest tier done in each area */
+    const areas = new Map();
+    [...S.done].filter(k => k.startsWith('DIARY:') && DB[k]).forEach(k => {
+      const e = DB[k], tier = e.id.split('_').pop(), t = COMM_TIERS.indexOf(tier);
+      const area = e.name.replace(/\s+(Easy|Medium|Hard|Elite)$/i, '');
+      if(t >= 0 && (!areas.has(area) || areas.get(area) < t)) areas.set(area, t);
+    });
+    out = {ok:true, tasks:list.length, lv, total:SKILLS.reduce((a, s) => a + lv[s], 0), cb:combatLevel(S), qp:S.qp,
+      quests:[...S.done].filter(k => k.startsWith('QUEST:')).length,
+      diaries:[...areas].map(([area, t]) => ({area, t})).sort((a, b) => b.t - a.t || a.area.localeCompare(b.area)),
+      diaryCount:[...S.done].filter(k => k.startsWith('DIARY:')).length, minutes:r.total};
+  }catch(e){ console.warn('Community profile summary failed', e); }
+  commCache.set(key, out);
+  return out;
+}
+
+/* A card. o: {pending, update, admin, mine, preview} */
+function commCard(p, o){
+  o = o || {};
+  const s = commSummary(p.mode, p.tasks), m = COMM_MODES[p.mode] || COMM_MODES.main;
+  const lines = parseLines(p.tasks || '');
+  const big = (icon, val, label) => `<div class="cp-stat"><img src="${COMM_IMG(icon)}" alt=""><b>${val}</b><span>${label}</span></div>`;
+  const front = s.ok ? `
+      <div class="cp-big">${big('Combat_icon', s.cb, 'Combat')}${big('Stats_icon', s.total.toLocaleString(), 'Total level')}${big('Quest_point_icon', s.qp, 'Quest points')}</div>
+      <div class="cp-skills">${COMM_COMBAT.map(k => `<div class="cp-sk" title="${SKILL_LABEL(k)} ${s.lv[k]}"><img src="${iconUrl(k)}" alt=""><b>${s.lv[k]}</b></div>`).join('')}</div>
+      <div class="cp-dhead"><img src="${COMM_IMG('Achievement_Diaries_icon')}" alt="">Achievement Diaries <b>${s.diaryCount}</b></div>
+      <div class="cp-dias">${s.diaries.length ? s.diaries.map(d => `<span class="cp-dia t${d.t}" title="${esc(d.area)} ${COMM_TIERS[d.t].charAt(0) + COMM_TIERS[d.t].slice(1).toLowerCase()}">${esc(d.area)}<i>${'EMHE'[d.t]}${d.t === 3 ? 'l' : ''}</i></span>`).join('') : '<span class="cp-none">None</span>'}</div>`
+    : `<div class="cp-none cp-fail">Couldn't read this list's tasks.</div>`;
+  const time = s.ok && s.minutes ? ` · ${fmtTime(s.minutes)}` : '';
+  const bar = o.pending ? `<div class="cp-bar">${o.update ? '<span class="cp-tag upd">Update</span>' : '<span class="cp-tag new">New list</span>'}<button class="osw-btn osw-save" data-act="approve">Approve</button><button class="osw-btn cp-reject" data-act="reject">Reject</button></div>`
+    : o.admin ? `<div class="cp-bar"><button class="osw-btn cp-reject" data-act="remove">Remove</button></div>` : '';
+  return `<div class="cp-wrap" data-id="${esc(p.id || '')}">
+  <div class="cp-card${o.preview ? ' preview' : ''}" tabindex="0" title="Click to flip">
+    <div class="cp-inner">
+      <div class="cp-face cp-front">
+        <div class="cp-head"><img class="cp-mic" src="${COMM_IMG(m.icon)}" alt=""><div class="cp-names"><div class="cp-name">${esc(p.name || 'Untitled list')}</div><div class="cp-by">by ${esc(p.author || 'Anonymous')}</div></div><span class="cp-mode">${m.label}</span>${o.mine ? '<span class="cp-mine" title="You sent this list">Yours</span>' : ''}</div>
+        <div class="cp-desc">${p.desc ? esc(p.desc) : '<span class="cp-none">No description</span>'}</div>
+        ${front}
+        <div class="cp-foot"><span>${lines.length} task${lines.length === 1 ? '' : 's'}${time}</span><span class="cp-flip">${ICON_FLIP}Click to see the list</span></div>
+      </div>
+      <div class="cp-face cp-back">
+        <div class="cp-bhead"><div class="cp-name">${esc(p.name || 'Untitled list')}</div><span>${lines.length} task${lines.length === 1 ? '' : 's'}</span></div>
+        <ol class="cp-tasks">${lines.map(raw => `<li>${spriteTag(spriteSrc(parseRaw(raw).key, raw), 'cp-tic')}<span>${esc(raw)}</span></li>`).join('')}</ol>
+        <div class="cp-bfoot"><button class="osw-btn osw-save cp-copy" data-act="copy">Copy task list</button><span class="cp-flip">${ICON_FLIP}Flip back</span></div>
+      </div>
+    </div>
+  </div>${bar}</div>`;
+}
+const ICON_FLIP = '<svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 6.5A5.5 5.5 0 0 0 3.2 4.8M2.5 9.5a5.5 5.5 0 0 0 10.3 1.7"/><path d="M3 2v3h3M13 14v-3h-3"/></svg>';
+
+/* ---- Browse ---- */
+async function commLoad(force){
+  if(comm.loading || (comm.list && !force)) return commRenderBrowse();
+  comm.loading = true; comm.err = ''; commRenderBrowse();
+  try{ comm.list = (await commFetch('')).profiles || []; }
+  catch(e){ comm.err = e.message; }
+  comm.loading = false;
+  commRenderBrowse();
+}
+function commRenderBrowse(){
+  const grid = $('#commGrid'), mineIds = new Set(commMine().map(x => x.id));
+  $$('#commModes button').forEach(b => b.classList.toggle('on', b.dataset.mode === comm.mode));
+  if(comm.loading && !comm.list){ grid.innerHTML = '<div class="cp-empty">Loading community profiles...</div>'; return; }
+  if(comm.err && !comm.list){ grid.innerHTML = `<div class="cp-empty">${esc(comm.err)}<button class="osw-btn" id="commRetry">Try again</button></div>`; return; }
+  const q = comm.q.trim().toLowerCase();
+  const all = comm.list || [];
+  const list = all.filter(p => (comm.mode === 'all' || p.mode === comm.mode) &&
+    (!q || [p.name, p.author, p.desc].some(v => (v || '').toLowerCase().includes(q))));
+  $('#commCount').textContent = all.length ? `(${all.length})` : '';
+  if(!all.length){ grid.innerHTML = '<div class="cp-empty">No community profiles yet. Be the first: <button class="osw-btn" data-goto="submit">Submit a list</button></div>'; return; }
+  if(!list.length){ grid.innerHTML = '<div class="cp-empty">No profiles match.</div>'; return; }
+  const admin = !!commAdminKey();
+  grid.innerHTML = list.map(p => commCard(p, {admin, mine:mineIds.has(p.id)})).join('');
+}
+
+/* ---- Submit ---- */
+function commFields(){
+  return {name:$('#commName').value.trim(), author:$('#commAuthor').value.trim(), mode:$('#commMode').value,
+    desc:$('#commDesc').value.trim(), tasks:$('#commTasks').value};
+}
+let commPrevT = 0;
+function commPreview(){
+  clearTimeout(commPrevT);
+  commPrevT = setTimeout(() => {
+    const f = commFields();
+    $('#commDescN').textContent = `${f.desc.length}/500`;
+    $('#commPreview').innerHTML = parseLines(f.tasks).length ? commCard(Object.assign({id:''}, f, {name:f.name || 'Your list name'}), {preview:true})
+      : '<div class="cp-empty small">Paste a task list (or use your current plan) to see its card.</div>';
+  }, 250);
+}
+function commFill(f){
+  $('#commName').value = f.name || ''; $('#commAuthor').value = f.author && f.author !== 'Anonymous' ? f.author : '';
+  $('#commMode').value = COMM_MODES[f.mode] ? f.mode : viewKey(); $('#commDesc').value = f.desc || ''; $('#commTasks').value = f.tasks || '';
+  commPreview();
+}
+function commRenderForm(){
+  const ed = comm.editing;
+  $('#commFormTitle').textContent = ed ? `Updating "${ed.name}"` : 'Send a new list';
+  $('#commSend').textContent = comm.sending ? 'Sending...' : ed ? 'Send update' : 'Send for review';
+  $('#commSend').disabled = comm.sending || (!ed && !!comm.quota && comm.quota.remaining === 0);
+  $('#commCancelEdit').hidden = !ed;
+  const q = comm.quota;
+  $('#commQuota').innerHTML = ed ? 'Updates are unlimited. The approved version stays up until the update is approved.'
+    : !q ? 'Each list is checked before it shows in Community Profiles.'
+    : q.remaining ? `You can send <b>${q.remaining}</b> more new list${q.remaining === 1 ? '' : 's'} today (${q.limit} every 24 hours). Updates to your lists are unlimited.`
+    : `You've sent ${q.limit} new lists in the last 24 hours${q.resetsAt ? `: you can send another ${commWhen(q.resetsAt)}` : ''}. You can still update your lists.`;
+}
+const commWhen = t => { const m = Math.max(1, Math.round((t - Date.now()) / 60000)); return m < 60 ? `in ${m}m` : `in ${Math.floor(m / 60)}h ${m % 60}m`; };
+function commMsg(text, kind){ const el = $('#commMsg'); el.textContent = text || ''; el.className = 'cp-msg' + (kind ? ' ' + kind : ''); }
+
+async function commSend(){
+  const f = commFields();
+  if(!f.name){ commMsg('Give the list a name', 'bad'); $('#commName').focus(); return; }
+  if(!parseLines(f.tasks).length){ commMsg('The task list is empty', 'bad'); $('#commTasks').focus(); return; }
+  comm.sending = true; commRenderForm(); commMsg('');
+  try{
+    if(comm.editing){
+      const mine = commMine().find(x => x.id === comm.editing.id);
+      if(!mine) throw new Error("This browser doesn't have the edit key for that list");
+      await commFetch(`/${encodeURIComponent(mine.id)}/update`, {body:Object.assign({token:mine.token}, f)});
+      mine.name = f.name; commSaveMine(commMine().map(x => x.id === mine.id ? mine : x));
+      commMsg(`Update sent for review. "${f.name}" will change once it's approved.`, 'ok');
+      comm.editing = null;
+    } else {
+      const d = await commFetch('/submit', {body:f});
+      commSaveMine(commMine().concat({id:d.id, token:d.token, name:f.name}));
+      if(comm.quota) comm.quota.remaining = d.remaining;
+      commMsg(`Sent! "${f.name}" will show in Community Profiles once it's approved.`, 'ok');
+    }
+    commFill({mode:viewKey()});
+    commLoadMine();
+  }catch(e){
+    if(e.data && 'remaining' in e.data) comm.quota = Object.assign({limit:3}, comm.quota, {remaining:e.data.remaining, resetsAt:e.data.resetsAt});
+    commMsg(e.message, 'bad');
+  }
+  comm.sending = false; commRenderForm();
+}
+
+const COMM_STATUS = {live:['Live', 'live'], pending:['Waiting for review', 'wait'], update:['Live, update waiting', 'wait'],
+  rejected:['Not approved', 'bad'], gone:['Removed', 'bad']};
+async function commLoadMine(){
+  const mine = commMine();
+  try{
+    const d = await commFetch('/status', {body:{items:mine.map(({id, token}) => ({id, token}))}});
+    comm.quota = {remaining:d.remaining, limit:d.limit, resetsAt:d.resetsAt};
+    comm.mine = d.items || [];
+  }catch(e){ comm.mine = mine.map(x => ({id:x.id, status:'unknown'})); }
+  commRenderMine(); commRenderForm();
+}
+function commRenderMine(){
+  const mine = commMine(), info = new Map(comm.mine.map(x => [x.id, x]));
+  $('#commMineList').innerHTML = mine.length ? mine.slice().reverse().map(x => {
+    const i = info.get(x.id) || {}, st = COMM_STATUS[i.status] || ['Checking...', ''];
+    const f = i.waiting || i.live;
+    return `<div class="cp-row" data-id="${esc(x.id)}"><div class="cp-rname">${esc((f && f.name) || x.name)}</div><span class="cp-st ${st[1]}">${st[0]}</span>
+      ${f ? '<button class="osw-btn" data-act="edit">Edit</button>' : ''}${i.status === 'gone' ? '<button class="osw-btn" data-act="forget" title="Take it off this list">Forget</button>' : ''}</div>`;
+  }).join('') : '<div class="cp-none">Lists you send from this browser show here, so you can update them.</div>';
+}
+
+/* ---- Admin ---- */
+async function commLoadPending(){
+  comm.pendErr = '';
+  try{ comm.pending = (await commFetch('/pending', {admin:true})).items || []; }
+  catch(e){ comm.pending = null; comm.pendErr = e.message; if(e.status === 401) commSignOut(); }
+  commRenderPending();
+}
+function commRenderPending(){
+  const n = comm.pending ? comm.pending.length : 0;
+  $('#commPendCount').textContent = n ? `(${n})` : '';
+  $('#commPendGrid').innerHTML = comm.pendErr ? `<div class="cp-empty">${esc(comm.pendErr)}</div>`
+    : !comm.pending ? '<div class="cp-empty">Loading...</div>'
+    : !n ? '<div class="cp-empty">Nothing waiting for review.</div>'
+    : comm.pending.map(q => commCard(Object.assign({id:q.id}, q.fields), {pending:true, update:q.isUpdate})).join('');
+}
+function commRenderAdmin(){
+  const on = !!commAdminKey();
+  $('#commPendTab').hidden = !on;
+  $('#commAdminBtn').textContent = on ? 'Sign out of admin' : 'Admin';
+  if(!on && comm.tab === 'pending') commTab('browse');
+}
+function commSignOut(){ try{ localStorage.removeItem(COMM_ADMIN); }catch(e){} comm.pending = null; commRenderAdmin(); commRenderBrowse(); }
+async function commSignIn(){
+  const key = $('#commKey').value;
+  if(!key) return;
+  try{
+    await commFetch('/pending', {admin:true, key});
+    try{ localStorage.setItem(COMM_ADMIN, key); }catch(e){}
+    $('#commKeyWrap').hidden = true; $('#commKey').value = '';
+    commRenderAdmin(); commRenderBrowse(); commTab('pending');
+    toast('Signed in as admin', 'ok');
+  }catch(e){ toast(e.status === 401 ? 'Wrong admin key' : e.message, 'warn'); }
+}
+async function commAdminAct(id, act, btn){
+  if(act === 'remove' && !confirm('Take this list out of Community Profiles?')) return;
+  btn.disabled = true;
+  try{
+    await commFetch(`/${encodeURIComponent(id)}/${act}`, {admin:true, post:true});
+    toast(act === 'approve' ? 'Approved: it shows in Community Profiles now' : act === 'reject' ? 'Rejected' : 'Removed', act === 'approve' ? 'ok' : '');
+    if(act === 'remove') comm.list = (comm.list || []).filter(p => p.id !== id);
+    else comm.pending = (comm.pending || []).filter(q => q.id !== id);
+    commRenderPending(); commRenderBrowse();
+    if(act === 'approve') commLoad(true);
+  }catch(e){ btn.disabled = false; toast(e.message, 'warn'); if(e.status === 401) commSignOut(); }
+}
+
+/* ---- Window ---- */
+function commTab(t){
+  comm.tab = t;
+  $$('#commTabs .osw-tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  $$('#commModal .osw-page').forEach(pg => pg.hidden = pg.dataset.page !== t);
+  if(t === 'submit'){ commRenderForm(); commRenderMine(); commLoadMine(); commPreview(); }
+  if(t === 'pending') commLoadPending();
+}
+function openCommunity(){
+  commRenderAdmin();
+  if(!$('#commTasks').value && !comm.editing) $('#commMode').value = viewKey();
+  openModal('#commModal');
+  commTab(comm.tab === 'pending' && !commAdminKey() ? 'browse' : comm.tab);
+  commLoad(true);
+  if(commAdminKey()) commLoadPending();
+}
+
+$('#commBtn').addEventListener('click', openCommunity);
+$('#commTabs').addEventListener('click', e => { const b = e.target.closest('.osw-tab'); if(b) commTab(b.dataset.tab); });
+$('#commModes').addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if(!b) return; comm.mode = b.dataset.mode; commRenderBrowse(); });
+$('#commSearch').addEventListener('input', e => { comm.q = e.target.value; commRenderBrowse(); });
+$('#commRefresh').addEventListener('click', () => commLoad(true));
+$('#commModal').addEventListener('click', e => {
+  const go = e.target.closest('[data-goto]');
+  if(go){ commTab(go.dataset.goto); return; }
+  if(e.target.closest('#commRetry')){ commLoad(true); return; }
+  const btn = e.target.closest('button[data-act]'), wrap = e.target.closest('.cp-wrap');
+  if(btn && wrap){
+    const id = wrap.dataset.id, act = btn.dataset.act;
+    if(act === 'copy'){
+      const p = (comm.list || []).concat((comm.pending || []).map(q => Object.assign({id:q.id}, q.fields))).find(x => x.id === id)
+        || (wrap.closest('#commPreview') ? commFields() : null);
+      if(p) copyText(parseLines(p.tasks).join('\n'), `Copied ${parseLines(p.tasks).length} tasks from "${p.name || 'your list'}"`);
+    } else commAdminAct(id, act, btn);
+    return;
+  }
+  /* a card flips on a click, except on its buttons and its task list (so the tasks can be selected) */
+  const card = e.target.closest('.cp-card');
+  if(card && !e.target.closest('.cp-tasks, button, a, input')) card.classList.toggle('flipped');
+});
+$('#commModal').addEventListener('keydown', e => {
+  const card = e.target.closest && e.target.closest('.cp-card');
+  if(card && e.target === card && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); card.classList.toggle('flipped'); }
+});
+['#commName','#commAuthor','#commMode','#commDesc','#commTasks'].forEach(s => $(s).addEventListener('input', commPreview));
+$('#commUsePlan').addEventListener('click', () => {
+  if(!tasks.length){ toast('Your plan is empty: add some tasks first', 'warn'); return; }
+  $('#commTasks').value = tasks.map(t => t.raw).join('\n'); $('#commMode').value = viewKey(); commPreview();
+});
+$('#commSend').addEventListener('click', commSend);
+$('#commCancelEdit').addEventListener('click', () => { comm.editing = null; commFill({mode:viewKey()}); commMsg(''); commRenderForm(); });
+$('#commMineList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'), row = e.target.closest('.cp-row'); if(!b || !row) return;
+  const id = row.dataset.id, i = comm.mine.find(x => x.id === id) || {};
+  if(b.dataset.act === 'forget'){ commSaveMine(commMine().filter(x => x.id !== id)); commRenderMine(); return; }
+  const f = i.waiting || i.live; if(!f) return;
+  comm.editing = {id, name:f.name}; commFill(f); commMsg(''); commRenderForm();
+  $('#commName').focus();
+});
+$('#commAdminBtn').addEventListener('click', () => {
+  if(commAdminKey()){ commSignOut(); toast('Signed out of admin'); return; }
+  const w = $('#commKeyWrap'); w.hidden = !w.hidden; if(!w.hidden) $('#commKey').focus();
+});
+$('#commKeyGo').addEventListener('click', commSignIn);
+$('#commKey').addEventListener('keydown', e => { if(e.key === 'Enter') commSignIn(); });
 
 </script>
 <script>

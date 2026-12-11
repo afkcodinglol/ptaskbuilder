@@ -9,8 +9,11 @@
 //   GET  /hs/:table/:name             -> Jagex hiscores index_lite.json (table = Jagex's m= value, e.g. hiscore_oldschool_hardcore_mains)
 //   GET  /wikisync/:name              -> RuneLite WikiSync player profile for STANDARD world
 //   GET  /wikisync/:name/:world       -> RuneLite WikiSync player profile for specified world type
+//   /community...                     -> Community Profiles (see community.js)
 //
 // Every response is JSON-ish passthrough with CORS for the allowed origins.
+
+import { community } from './community.js';
 
 const UPSTREAM = {
   wom: 'https://api.wiseoldman.net/v2',
@@ -39,7 +42,7 @@ function corsHeaders(request, env) {
   const allowed = [...ALLOWED_ORIGINS, ...(env.EXTRA_ORIGINS ? env.EXTRA_ORIGINS.split(',') : [])];
   const headers = {
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Admin-Key',
     'Access-Control-Max-Age': '86400',
     'Vary': 'Origin',
   };
@@ -122,6 +125,9 @@ export default {
       const worldType = parts[2] ? encodeURIComponent(parts[2].toUpperCase()) : 'STANDARD';
       return forward(`${UPSTREAM.wikisync}/player/${enc}/${worldType}`, { method: 'GET' }, 60, request, env);
     }
+
+    const comm = await community(request, env, parts, (body, status, extra) => json(body, status, request, env, extra));
+    if (comm) return comm;
 
     return json({ error: 'not found' }, 404, request, env);
   },

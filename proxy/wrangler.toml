@@ -5,3 +5,19 @@ compatibility_date = "2026-01-01"
 # Extra browser origins allowed to call the proxy (comma-separated), e.g. "http://localhost:8080"
 [vars]
 EXTRA_ORIGINS = ""
+
+# Community Profiles storage (created with: npx wrangler kv namespace create COMMUNITY)
+[[kv_namespaces]]
+binding = "COMMUNITY"
+id = "3af2490f42ce4b5aa16853f77dd83c4c"
+
+# Flood protection per address (Cloudflare's rate limiter; period is 10 or 60 seconds).
+[[ratelimits]]
+name = "READ_LIMIT"
+namespace_id = "2001"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "WRITE_LIMIT"
+namespace_id = "2002"
+simple = { limit = 6, period = 60 }

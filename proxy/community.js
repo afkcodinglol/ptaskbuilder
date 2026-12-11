@@ -1,0 +1,231 @@
+// Community Profiles: task lists people submit, which show in the planner once the admin approves them.
+//
+// Storage (KV namespace bound as COMMUNITY):
+//   approved     -> JSON array of the live profiles {id, name, desc, author, mode, tasks, updated}
+//   p:<id>       -> {tokenHash, created, live: fields | null, rejected: bool}   (one per submitted list)
+//   q:<id>       -> {id, fields, isUpdate, submitted}                          (waiting for review: at most one per list)
+//   n:<ipHash>   -> [timestamps] of new lists from one address in the last 24 hours
+//
+// Spam limits:
+//   - NEW_PER_DAY new lists per address in any 24 hours (rolling window). Addresses are stored only as salted hashes.
+//   - Updates to your own list (it needs the private edit key the submit returned) are unlimited, but a list
+//     holds one waiting update at most: a newer one replaces it, so they can't pile up.
+//   - Every community request goes through Cloudflare's rate limiter per address (READ_LIMIT, WRITE_LIMIT),
+//     so nobody can flood the Worker or its storage. MAX_QUEUE caps how many lists can wait for review at once.
+//
+// Admin routes need the X-Admin-Key header to match the ADMIN_KEY secret (npx wrangler secret put ADMIN_KEY).
+
+const NEW_PER_DAY = 3;
+const DAY = 24 * 60 * 60 * 1000;
+const MAX_QUEUE = 300;
+const LIMITS = { name: 60, desc: 500, author: 30, tasks: 60000, lines: 1500, body: 100000 };
+export const MODES = ['iron', 'hcim', 'main', 'hcw', 'main+pure'];
+
+const enc = new TextEncoder();
+async function sha256(s) {
+  const buf = await crypto.subtle.digest('SHA-256', enc.encode(s));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+// constant-time compare of two hex digests of the same length
+function sameHex(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+const clientIp = request => request.headers.get('CF-Connecting-IP') || '0.0.0.0';
+const ipHash = (request, env) => sha256(`${env.IP_SALT || 'ptaskbuilder-community'}|${clientIp(request)}`);
+
+// Strip control characters (keep newlines), trim, and cut to a length.
+function clean(v, max, multiline) {
+  if (v == null) return '';
+  let s = String(v).replace(/\r\n?/g, '\n');
+  s = multiline ? s.replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, '') : s.replace(/[\u0000-\u001F\u007F]/g, ' ');
+  s = s.trim();
+  return s.length > max ? s.slice(0, max) : s;
+}
+
+// The fields of a submission, checked. Returns {fields} or {error}.
+function readFields(body) {
+  if (!body || typeof body !== 'object') return { error: 'Send the list as JSON' };
+  const name = clean(body.name, LIMITS.name).replace(/\s+/g, ' ');
+  if (!name) return { error: 'Give the list a name' };
+  const desc = clean(body.desc, LIMITS.desc, true);
+  const author = clean(body.author, LIMITS.author).replace(/\s+/g, ' ') || 'Anonymous';
+  const mode = MODES.includes(body.mode) ? body.mode : null;
+  if (!mode) return { error: 'Pick an account type' };
+  const raw = typeof body.tasks === 'string' ? body.tasks : '';
+  if (raw.length > LIMITS.tasks) return { error: `The task list is too long (at most ${LIMITS.tasks.toLocaleString()} characters)` };
+  const lines = clean(raw, LIMITS.tasks, true).split('\n').map(l => l.trim()).filter(Boolean);
+  if (!lines.length) return { error: 'The task list is empty' };
+  if (lines.length > LIMITS.lines) return { error: `The task list is too long (at most ${LIMITS.lines} tasks)` };
+  return { fields: { name, desc, author, mode, tasks: lines.join('\n') } };
+}
+
+async function readJson(request) {
+  const len = +(request.headers.get('Content-Length') || 0);
+  if (len > LIMITS.body) return { tooBig: true };
+  const text = await request.text();
+  if (text.length > LIMITS.body) return { tooBig: true };
+  try { return { body: JSON.parse(text) }; } catch (e) { return { body: null }; }
+}
+
+// Cloudflare's rate limiter, per address. Missing binding (an old deploy): allowed.
+async function allowed(limiter, key) {
+  if (!limiter) return true;
+  try { const { success } = await limiter.limit({ key }); return success; } catch (e) { return true; }
+}
+
+async function isAdmin(request, env) {
+  const key = request.headers.get('X-Admin-Key') || '';
+  if (!env.ADMIN_KEY || !key) return false;
+  return sameHex(await sha256(key), await sha256(env.ADMIN_KEY));
+}
+
+const getJson = async (kv, key, fallback) => (await kv.get(key, 'json')) ?? fallback;
+const pub = (id, f, updated) => ({ id, name: f.name, desc: f.desc, author: f.author, mode: f.mode, tasks: f.tasks, updated });
+
+async function queueSize(kv) {
+  let n = 0, cursor;
+  do {
+    const r = await kv.list({ prefix: 'q:', cursor });
+    n += r.keys.length;
+    cursor = r.list_complete ? null : r.cursor;
+  } while (cursor && n <= MAX_QUEUE);
+  return n;
+}
+
+async function setApproved(kv, id, entry) {
+  const list = (await getJson(kv, 'approved', [])).filter(p => p.id !== id);
+  if (entry) list.unshift(entry);
+  await kv.put('approved', JSON.stringify(list));
+}
+
+// Handles /community routes. Returns a Response, or null when the path isn't one of them.
+export async function community(request, env, parts, json) {
+  if (parts[0] !== 'community') return null;
+  const kv = env.COMMUNITY;
+  if (!kv) return json({ error: 'Community profiles are not set up on the server yet' }, 503);
+  const method = request.method;
+  const who = await ipHash(request, env);
+  const write = method === 'POST';
+  // the status check only reads, and the admin (with the right key) isn't limited; a wrong key is
+  const reads = !write || parts[1] === 'status';
+  const admin = request.headers.has('X-Admin-Key') && (await isAdmin(request, env));
+  if (!admin && !(await allowed(reads ? env.READ_LIMIT : env.WRITE_LIMIT, who))) {
+    return json({ error: 'Too many requests: wait a minute and try again' }, 429, { 'Retry-After': '60' });
+  }
+  const now = Date.now();
+  const recent = async () => (await getJson(kv, 'n:' + who, [])).filter(t => now - t < DAY);
+  const quota = async () => {
+    const r = await recent();
+    return { remaining: Math.max(0, NEW_PER_DAY - r.length), limit: NEW_PER_DAY, resetsAt: r.length >= NEW_PER_DAY ? Math.min(...r) + DAY : null };
+  };
+
+  // GET /community: the approved profiles
+  if (parts.length === 1 && method === 'GET') {
+    return json({ profiles: await getJson(kv, 'approved', []) }, 200);
+  }
+
+  // GET /community/quota: how many new lists this address can still send today
+  if (parts.length === 2 && parts[1] === 'quota' && method === 'GET') {
+    return json(await quota(), 200);
+  }
+
+  // POST /community/submit {name, desc, author, mode, tasks}: a new list, waiting for review
+  if (parts.length === 2 && parts[1] === 'submit' && write) {
+    const r = await recent();
+    if (r.length >= NEW_PER_DAY) {
+      return json({ error: `You've sent ${NEW_PER_DAY} new lists in the last 24 hours. You can still update the lists you sent.`, remaining: 0, resetsAt: Math.min(...r) + DAY }, 429);
+    }
+    const { body, tooBig } = await readJson(request);
+    if (tooBig) return json({ error: 'The submission is too big' }, 413);
+    const { fields, error } = readFields(body);
+    if (error) return json({ error }, 400);
+    if ((await queueSize(kv)) >= MAX_QUEUE) return json({ error: 'Too many lists are waiting for review right now. Try again later.' }, 503);
+    const id = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+    const token = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
+    r.push(now);
+    await kv.put('n:' + who, JSON.stringify(r), { expirationTtl: 86400 + 60 });
+    await kv.put('p:' + id, JSON.stringify({ tokenHash: await sha256(token), created: now, live: null, rejected: false }));
+    await kv.put('q:' + id, JSON.stringify({ id, fields, isUpdate: false, submitted: now }));
+    return json({ id, token, status: 'pending', remaining: NEW_PER_DAY - r.length }, 201);
+  }
+
+  // POST /community/status {items:[{id, token}]}: your own lists, with what's live and what's waiting
+  if (parts.length === 2 && parts[1] === 'status' && write) {
+    const { body, tooBig } = await readJson(request);
+    if (tooBig || !body || !Array.isArray(body.items)) return json({ error: 'bad request' }, 400);
+    const out = [];
+    for (const it of body.items.slice(0, 30)) {
+      if (!it || typeof it.id !== 'string' || typeof it.token !== 'string') continue;
+      const p = await getJson(kv, 'p:' + it.id, null);
+      if (!p || !sameHex(await sha256(it.token), p.tokenHash)) { out.push({ id: it.id, status: 'gone' }); continue; }
+      const q = await getJson(kv, 'q:' + it.id, null);
+      const status = q ? (p.live ? 'update' : 'pending') : p.live ? 'live' : p.rejected ? 'rejected' : 'gone';
+      out.push({ id: it.id, status, live: p.live, waiting: q ? q.fields : null });
+    }
+    return json({ items: out, ...(await quota()) }, 200);
+  }
+
+  // POST /community/:id/update {token, name, desc, author, mode, tasks}: a new version of your list, for review.
+  // Unlimited, but one waiting update per list (a newer one replaces it).
+  if (parts.length === 3 && parts[2] === 'update' && write) {
+    const id = parts[1];
+    const p = await getJson(kv, 'p:' + id, null);
+    const { body, tooBig } = await readJson(request);
+    if (tooBig) return json({ error: 'The submission is too big' }, 413);
+    if (!p || !body || typeof body.token !== 'string' || !sameHex(await sha256(body.token), p.tokenHash)) {
+      return json({ error: "That list wasn't found, or this browser can't edit it" }, 403);
+    }
+    const { fields, error } = readFields(body);
+    if (error) return json({ error }, 400);
+    const waiting = await kv.get('q:' + id);
+    if (!waiting && (await queueSize(kv)) >= MAX_QUEUE) return json({ error: 'Too many lists are waiting for review right now. Try again later.' }, 503);
+    await kv.put('q:' + id, JSON.stringify({ id, fields, isUpdate: !!p.live, submitted: now }));
+    return json({ id, status: p.live ? 'update' : 'pending' }, 200);
+  }
+
+  // Admin: GET /community/pending, POST /community/:id/approve | reject | remove
+  const adminRoute = (parts.length === 2 && parts[1] === 'pending' && method === 'GET') ||
+    (parts.length === 3 && ['approve', 'reject', 'remove'].includes(parts[2]) && write);
+  if (!adminRoute) return json({ error: 'not found' }, 404);
+  if (!admin) return json({ error: 'Wrong admin key' }, 401);
+
+  if (parts[1] === 'pending') {
+    const keys = [];
+    let cursor;
+    do {
+      const r = await kv.list({ prefix: 'q:', cursor });
+      keys.push(...r.keys.map(k => k.name));
+      cursor = r.list_complete ? null : r.cursor;
+    } while (cursor && keys.length < MAX_QUEUE + 50);
+    const items = (await Promise.all(keys.map(k => getJson(kv, k, null)))).filter(Boolean);
+    items.sort((a, b) => a.submitted - b.submitted);
+    return json({ items }, 200);
+  }
+
+  const id = parts[1];
+  const action = parts[2];
+  const p = await getJson(kv, 'p:' + id, null);
+  if (action === 'approve') {
+    const q = await getJson(kv, 'q:' + id, null);
+    if (!p || !q) return json({ error: 'Nothing waiting for that list' }, 404);
+    p.live = q.fields;
+    p.rejected = false;
+    await kv.put('p:' + id, JSON.stringify(p));
+    await kv.delete('q:' + id);
+    await setApproved(kv, id, pub(id, q.fields, now));
+    return json({ ok: true }, 200);
+  }
+  if (action === 'reject') {
+    await kv.delete('q:' + id);
+    if (p && !p.live) { p.rejected = true; await kv.put('p:' + id, JSON.stringify(p)); }
+    return json({ ok: true }, 200);
+  }
+  // remove: takes an approved list down (and anything waiting for it)
+  await setApproved(kv, id, null);
+  await kv.delete('q:' + id);
+  if (p) await kv.delete('p:' + id);
+  return json({ ok: true }, 200);
+}
