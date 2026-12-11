@@ -73,7 +73,7 @@ function mainCombatFix(cfg){
 }
 const DEFAULTS = {mode:'iron', autofill:true, variety:2, capMin:120, questXp:true, enforceRec:true, partner:true,
   defPure:false, wintertodt:true, startMode:'fresh', startLevels:{}, startDone:[], goals:{}, includeQuests:true,
-  genMode:'replace', skillTab:'projected', libTab:'quests', libSort:'optimal_iron', libSortV2:true, spread:true, questPref:'questfirst', acquire:true, hardcore:false, gatherFirst:false, farmRoute:true, farmRuns:true, sound:true,
+  genMode:'replace', skillTab:'projected', libTab:'quests', libSort:'optimal_iron', libSortV2:true, spread:true, questPref:'questfirst', acquire:true, hardcore:false, gatherFirst:false, farmRuns:true, sound:true,
   lampCfg:startLampCfg(), lampCfgOther:null, lampV2:true, lampV3:true, lampV4:true, lampV5:true, lampV6:true, bg:'', bgAnim:true,
   /* Slayer combat XP, matched to the plugin's Slayer skiller settings (skill limits: -1 never trains it;
      the plugin caps Defence at 1 unless changed) */
@@ -252,7 +252,7 @@ function opts(extra){
     /* Quest past Canifis rooftop is part of Quest XP before training (the user, 2026-12-10) */
     questXp:settings.questXp, skipCanifis:!!settings.questXp, enforceRec:recOn(), partner:settings.partner, defPure:settings.defPure, hardcore:oneLife(),
     questUnlock:true, questFactor:0.3,
-    gatherReqs:settings.mode === 'iron' && settings.acquire, gatherMaxMin:300, combatRoute:!!settings.questXp, farmRoute:!!settings.farmRoute, farmRuns:!!settings.farmRuns, lampCfg:settings.lampCfg,
+    gatherReqs:settings.mode === 'iron' && settings.acquire, gatherMaxMin:300, combatRoute:!!settings.questXp, farmRoute:!!settings.questXp, farmRuns:!!settings.farmRuns, lampCfg:settings.lampCfg,
     /* a new account has 25 coins in its bank (the user, 2026-12-09), which the bot sees once a quest has
        opened the bank (coinsBanked: the list opens with one). An account with entered or looked-up stats
        has an unknown bank (the hiscores have levels only), so it starts from 0 coins:
@@ -296,7 +296,7 @@ const modeName = () => isHardcore() ? 'hcim' : isHcw() ? 'hcw' : settings.mode;
 const viewKey = () => modeName() + (settings.defPure ? '+pure' : '');
 /* The ironman-only settings come on when switching to Ironman or Hardcore and go off when switching to
    Main or turning Pure on; in between they stay as set in Planner settings */
-const IRON_SETTINGS = ['farmRoute', 'farmRuns', 'acquire'];
+const IRON_SETTINGS = ['farmRuns', 'acquire'];
 function ironDefaults(key){
   if(key === viewKey()) return;
   /* a neon sweep across the settings button: its settings just changed */
@@ -2938,10 +2938,10 @@ function bind(){
   $('#optimizeBtn').addEventListener('click', openOptimize);
   $('#shuffleBtn').addEventListener('click', shuffleList);
   $('#settingsBtn').addEventListener('click', () => {
-    ['questXp','partner','spread','acquire','farmRoute','farmRuns'].forEach(k => $('#set_' + k).checked = !!settings[k]);
+    ['questXp','partner','spread','acquire','farmRuns'].forEach(k => $('#set_' + k).checked = !!settings[k]);
     openModal('#settingsModal');
   });
-  ['questXp','partner','spread','farmRoute','farmRuns'].forEach(k => $('#set_' + k).addEventListener('change', e => { settings[k] = e.target.checked; renderAll(); }));
+  ['questXp','partner','spread','farmRuns'].forEach(k => $('#set_' + k).addEventListener('change', e => { settings[k] = e.target.checked; renderAll(); }));
   /* Slayer combat XP: on/off, main style, and the plugin's skill limits */
   const slayUi = () => {
     const lim = Object.assign({}, DEFAULTS.slayerLim, settings.slayerLim);
