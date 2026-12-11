@@ -44,6 +44,10 @@ input,select,textarea{font-family:inherit;color:var(--text)}
 .tb-sep{width:1px;height:24px;background:var(--border)}
 .tb-label{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
 .spacer{flex:1}
+/* the list's own controls, under the Task plan title: planning on the left, list actions on the right */
+.plan-tools{display:flex;flex-direction:column;gap:6px}
+.pt-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pt-row .tb-group{gap:6px}
 .switch{display:flex;align-items:center;gap:9px;cursor:pointer;user-select:none;font-weight:600;font-size:.86rem}
 .switch input{display:none}
 .switch .track{width:36px;height:20px;border-radius:20px;background:#343944;position:relative;transition:background .2s}
@@ -309,17 +313,23 @@ button,select{text-shadow:inherit}
 /* not in pop-up windows, menus, tooltips, toasts or text boxes (the OSRS windows set their own) */
 .modal-backdrop,.ctx,.tip,.toasts,input,textarea,.card .xp-pill .xp-ic{text-shadow:none}
 /* Background: an OSRS login screen behind the page; panels turn to frosted glass over it */
-.lib-sort .bg-btn img{width:18px;height:18px;object-fit:contain;image-rendering:pixelated}
 #bgLayer{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;display:none;background:#000}
 body.has-bg #bgLayer{display:block}
 #bgLayer .bg-img{position:absolute;inset:0;background:center/cover no-repeat var(--bg-url);transform-origin:50% 45%}
 /* about a pixel a frame across a wide screen (25 seconds each way): slower creeps in visible steps */
+body.bg-anim #bgLayer{contain:strict}
 body.bg-anim #bgLayer .bg-img{will-change:transform;backface-visibility:hidden;animation:bgPan 25s ease-in-out infinite alternate}
 @keyframes bgPan{from{transform:translate3d(-7%,0,0) scale(1.2)}to{transform:translate3d(7%,0,0) scale(1.2)}}
 body.has-bg{--panel:rgba(20,22,27,.58);--card:rgba(36,40,48,.55);--card-hover:rgba(50,55,66,.68);--border-soft:rgba(255,255,255,.08);--border:rgba(255,255,255,.13)}
 body.has-bg .topbar{background:rgba(14,16,20,.62);backdrop-filter:blur(6px) saturate(1.15)}
 body.has-bg .toolbar{background:rgba(14,16,20,.42);backdrop-filter:blur(6px) saturate(1.15)}
 body.has-bg .panel{backdrop-filter:blur(6px) saturate(1.15);box-shadow:0 8px 30px rgba(0,0,0,.35)}
+/* panning: the frosted-glass blur would be redrawn under every panel on every frame (dropped frames, a
+   stuttering pan), so it goes and the panels turn a little darker instead; a still background keeps the glass */
+body.bg-anim{--panel:rgba(18,20,25,.74);--card:rgba(36,40,48,.62)}
+body.bg-anim .topbar{background:rgba(14,16,20,.76);backdrop-filter:none}
+body.bg-anim .toolbar{background:rgba(14,16,20,.6);backdrop-filter:none}
+body.bg-anim .panel{backdrop-filter:none;box-shadow:none}
 body.has-bg .modal{background:#191b20}
 body.has-bg select option{background:#21242b}
 /* the Background window */
@@ -839,31 +849,9 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 </header>
 
 <div class="toolbar">
-  <div class="tb-group">
-    <label class="switch" title="When on, clicking a goal loads a full optimized task list with prerequisites and training. When off, only that task is added.">
-      <input type="checkbox" id="autofillToggle"><span class="track"></span>Autofill Skilling/Questing
-    </label>
-  </div>
-  <div class="tb-sep"></div>
   <div class="tb-group"><span class="tb-label">Account</span>
     <div class="seg" id="modeSeg"><button data-mode="iron" title="Ironman: every plan starts with X Marks the Spot, Client of Kourend (Kharedst's memoirs), Natural History Quiz, Witch's House, Waterfall Quest (combat route) and The Forsaken Tower"><img src="https://oldschool.runescape.wiki/images/Ironman_chat_badge.png" alt="" class="mode-ic">Ironman</button><button data-mode="hcim" title="Hardcore ironman: the ironman opener (Kharedst's memoirs, Witch's House) first, recommended levels always trained, no deep Wilderness quests"><img src="https://oldschool.runescape.wiki/images/Hardcore_ironman_chat_badge.png" alt="" class="mode-ic">Hardcore</button><button data-mode="main"><img src="https://oldschool.runescape.wiki/images/Infernal_cape.png" alt="" class="mode-ic">Main</button><button data-mode="hcw" title="Hardcore Worlds: a main account with one life (it trades, so no ironman opener). Recommended levels always trained, no deep Wilderness quests"><img src="https://oldschool.runescape.wiki/images/Hardcore_Worlds_icon.png" alt="" class="mode-ic">HC Worlds</button><span class="seg-sep"></span><button id="pureBtn" aria-pressed="false" title="Pure: zero Defence XP. Never trains Defence, never puts lamps on Defence, never adds quests that give or need Defence (or anything that depends on them). A main account with no Defence."><img src="https://oldschool.runescape.wiki/images/Robin_Hood_hat.png" alt="" class="mode-ic">Pure</button></div>
   </div>
-  <div class="tb-group"><span class="tb-label">Max task</span>
-    <select class="sel" id="capSel" title="How long a training task should run (a preference: a task can run a little over rather than leave a short piece, and same-skill tasks back to back merge). Changing it updates the list: longer training tasks are split and other skills woven between them.">
-      <option value="45">45m</option><option value="60">1h</option><option value="90">1h 30m</option><option value="120">2h</option><option value="180">3h</option>
-    </select>
-  </div>
-  <button class="btn btn-ghost btn-sm" id="settingsBtn" title="Planner settings"></button>
-  <button class="btn btn-ghost btn-sm" id="lampPrioBtn" title="Which skills XP lamps are redeemed on, in order"></button>
-  <div class="spacer"></div>
-  <button class="btn btn-ghost btn-sm" id="undoBtn" title="Undo (Ctrl+Z)"></button>
-  <button class="btn btn-ghost btn-sm" id="redoBtn" title="Redo (Ctrl+Y)"></button>
-  <button class="btn btn-ghost btn-sm" id="importBtn"></button>
-  <button class="btn btn-ghost btn-sm" id="exportBtn"></button>
-  <button class="btn btn-ghost btn-sm" id="clearBtn"></button>
-  <button class="btn btn-ghost btn-sm" id="shopBtn" title="Items needed for the whole task list"></button>
-  <button class="btn btn-ghost btn-sm" id="shuffleBtn" title="Slightly change the order without breaking requirements or making the list slower"></button>
-  <button class="btn btn-ghost btn-sm" id="optimizeBtn"></button>
 </div>
 
 <main class="layout">
@@ -885,7 +873,6 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
           <option value="qp_asc">Quest points (low to high)</option><option value="qp_desc">Quest points (high to low)</option>
           <option value="missing" data-combat="1">Fewest missing requirements</option><option value="cxp" data-combat="1">Most XP</option>
         </select>
-        <button class="filter-btn bg-btn" id="bgBtn" title="Background: an OSRS login screen behind the page"><img src="https://oldschool.runescape.wiki/images/Isafdar_%28painting%29_icon.png" alt="" onerror="this.remove()">Background</button>
         <div class="cx-wrap"><button class="filter-btn cx-btn" id="libCombat" title="Only quests that give XP in a skill (or any combat skill)"></button></div></div>
     </div>
     <div class="scroll"><div class="lib-list" id="libList"></div></div>
@@ -894,6 +881,30 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
   <section class="panel">
     <div class="panel-head">
       <div class="panel-title"><span>Task plan</span><span class="count" id="boardCount">0 tasks</span></div>
+      <div class="plan-tools">
+        <div class="pt-row">
+          <div class="tb-group"><span class="tb-label">Max task</span>
+            <select class="sel" id="capSel" title="How long a training task should run (a preference: a task can run a little over rather than leave a short piece, and same-skill tasks back to back merge). Changing it updates the list: longer training tasks are split and other skills woven between them.">
+              <option value="45">45m</option><option value="60">1h</option><option value="90">1h 30m</option><option value="120">2h</option><option value="180">3h</option>
+            </select>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="settingsBtn" title="Planner settings"></button>
+          <button class="btn btn-ghost btn-sm" id="bgBtn" title="Background: an OSRS login screen behind the page"></button>
+          <button class="btn btn-ghost btn-sm" id="lampPrioBtn" title="Which skills XP lamps are redeemed on, in order"></button>
+          <div class="spacer"></div>
+          <button class="btn btn-ghost btn-sm" id="shuffleBtn" title="Slightly change the order without breaking requirements or making the list slower"></button>
+          <button class="btn btn-ghost btn-sm" id="optimizeBtn"></button>
+        </div>
+        <div class="pt-row">
+          <button class="btn btn-ghost btn-sm" id="undoBtn" title="Undo (Ctrl+Z)"></button>
+          <button class="btn btn-ghost btn-sm" id="redoBtn" title="Redo (Ctrl+Y)"></button>
+          <button class="btn btn-ghost btn-sm" id="clearBtn"></button>
+          <div class="spacer"></div>
+          <button class="btn btn-ghost btn-sm" id="importBtn"></button>
+          <button class="btn btn-ghost btn-sm" id="exportBtn"></button>
+          <button class="btn btn-ghost btn-sm" id="shopBtn" title="Items needed for the whole task list"></button>
+        </div>
+      </div>
       <div class="search"><input id="boardSearch" placeholder="Filter by name, task string, goal or skill (e.g. bio, prayer, crafting)"><button class="clear" id="boardClear" title="Clear filter"></button></div>
     </div>
     <div class="scroll" id="boardScroll"><div class="board" id="board"></div></div>
@@ -1047,6 +1058,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 <div class="modal-backdrop modal-hidden" id="settingsModal"><div class="modal">
   <div class="modal-head"><div><h3>Planner settings</h3><div class="sub">Applies to Autofill, Optimize and Generate.</div></div><button class="modal-x" data-close="settingsModal"></button></div>
   <div class="modal-body">
+    <div class="set-row"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/Quest_point_icon.png" alt="" title="Quests"><img src="https://oldschool.runescape.wiki/images/Stats_icon.png" alt="" title="Skills"></span><div class="set-main"><div class="t">Autofill Skilling/Questing</div><div class="d">Clicking a goal loads a full list with its prerequisites and training. Off: only that task is added.</div></div><label class="switch"><input type="checkbox" id="autofillToggle"><span class="track"></span></label></div>
     <div class="set-row"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/Attack_icon.png" alt="" title="Attack"><img src="https://oldschool.runescape.wiki/images/Mining_icon.png" alt="" title="Mining"><img src="https://oldschool.runescape.wiki/images/Cooking_icon.png" alt="" title="Cooking"></span><div class="set-main"><div class="t">Alternate training skills</div><div class="d">Mixes up the skills so the same one isn't trained twice in a row.</div></div><label class="switch"><input type="checkbox" id="set_spread"><span class="track"></span></label></div>
     <div class="set-row"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/Quest_point_icon.png" alt="" title="Quest"><b>&gt;</b><img src="https://oldschool.runescape.wiki/images/Strength_icon.png" alt="" title="Training"></span><div class="set-main"><div class="t">Quest XP before training</div><div class="d">Does quests that give a skill's XP before training it, and skips Canifis rooftop (40-50 Agility) with Agility quests.</div></div><label class="switch"><input type="checkbox" id="set_questXp"><span class="track"></span></label></div>
     <div class="set-row"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/Burst_of_Strength.png" alt="" title="Combat route"></span><div class="set-main"><div class="t">Ironman combat quest route</div><div class="d">Fresh ironmen get early combat levels from quests (Waterfall Quest, Fight Arena...) instead of training.</div></div><label class="switch"><input type="checkbox" id="set_combatRoute"><span class="track"></span></label></div>
@@ -1098,6 +1110,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
   /* Static icons */
   document.getElementById('logo').innerHTML = ICON.logo;
   document.getElementById('settingsBtn').innerHTML = '<img src="https://oldschool.runescape.wiki/images/Settings.png" alt="" class="tb-lamp">Settings';
+  document.getElementById('bgBtn').innerHTML = '<img src="https://oldschool.runescape.wiki/images/Isafdar_%28painting%29_icon.png" alt="" class="tb-lamp">Background';
   document.getElementById('lampPrioBtn').innerHTML = '<img src="' + LAMP_ICON + '" alt="" class="tb-lamp">Lamp priority';
   document.getElementById('undoBtn').innerHTML = '<img src="https://oldschool.runescape.wiki/images/Left_arrow_(small).png" alt="" class="tb-lamp">Undo';
   document.getElementById('redoBtn').innerHTML = '<img src="https://oldschool.runescape.wiki/images/Right_arrow_(small).png" alt="" class="tb-lamp">Redo';

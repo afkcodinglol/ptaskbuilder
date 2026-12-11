@@ -99,10 +99,14 @@ Buttons sink slightly when pressed. The page makes no sounds.
   type uses is tagged Main or Ironman, and the subtask picker lists them all either way.
 - **Difficulty order**: the library's Order dropdown has Difficulty, easiest first, with a heading for each
   (Novice, Intermediate, Experienced, Master, Grandmaster, then Miniquests).
-- **Background**: the Background button (beside the XP filter in the library) opens a window of OSRS login
+- **Task plan controls**: the list's own controls sit in two rows under the Task plan title: Max task,
+  Settings, Background and Lamp priority, with Shuffle and Optimize at the end; then Undo, Redo and Clear,
+  with Import, Export and Shopping list at the end. The toolbar above keeps the account type; Autofill Skilling/Questing is the first
+  row of Planner settings.
+- **Background**: the Background button (in the Task plan header, beside Settings) opens a window of OSRS login
   screen backgrounds as cards (from the OSRS Wiki's login screen gallery, None first). The chosen one sits behind
   the page, and the panels turn to light frosted glass so the art still shows. Animated (on by default, a
-  switch in the window) pans the picture side to side and back (25 seconds each way, about a pixel a frame so it glides). The choice is saved.
+  switch in the window) pans the picture side to side and back (25 seconds each way, about a pixel a frame so it glides). While it pans, the panels drop the frosted-glass blur and turn a little darker: redrawing the blur every frame made the pan stutter. The choice is saved.
 - **Planner settings icons**: each switch has an OSRS sprite (skill icons for Alternate training, a quest
   point > Strength for Quest XP before training, Burst of Strength for the combat route, the Farming icon,
   a grimy ranarr for farm runs, white berries for gathering, the Slayer icon, a phoenix crossbow for partner

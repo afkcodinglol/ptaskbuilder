@@ -2859,7 +2859,7 @@ function bind(){
 
   /* Toolbar */
   $('#autofillToggle').addEventListener('change', e => { settings.autofill = e.target.checked; renderAll();
-    if(settings.autofill && tasks.length){ withPlanning('Adding missing training', fillOnAutofill); return; }
+    if(settings.autofill && tasks.length){ closeModal('#settingsModal'); withPlanning('Adding missing training', fillOnAutofill); return; }
     toast(settings.autofill ? 'Autofill on: goals load full optimized task lists' : 'Autofill off: clicks add single tasks, requirements are up to you (cards show what each task gives)'); });
   $('#modeSeg').addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if(!b) return;
     const key = b.dataset.mode;
