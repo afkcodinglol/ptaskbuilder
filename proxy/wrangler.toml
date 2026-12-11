@@ -1,0 +1,7 @@
+name = "ptaskbuilder-proxy"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# Extra browser origins allowed to call the proxy (comma-separated), e.g. "http://localhost:8080"
+[vars]
+EXTRA_ORIGINS = ""
