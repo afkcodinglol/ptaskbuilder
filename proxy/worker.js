@@ -7,17 +7,22 @@
 //   GET  /wom/:name                   -> Wise Old Man player (cached 60s at the edge)
 //   POST /wom/:name/update            -> ask Wise Old Man to refresh the player from the hiscores
 //   GET  /hs/:table/:name             -> Jagex hiscores index_lite.json (table = Jagex's m= value, e.g. hiscore_oldschool_hardcore_mains)
+//   GET  /wikisync/:name              -> RuneLite WikiSync player profile (quests, levels, varps)
 //
 // Every response is JSON-ish passthrough with CORS for the allowed origins.
 
 const UPSTREAM = {
   wom: 'https://api.wiseoldman.net/v2',
   jagex: 'https://secure.runescape.com',
+  wikisync: 'https://sync.runescape.wiki/runelite',
 };
 
 // Pages allowed to call the proxy from a browser. Add your local dev origin if you need it.
 const ALLOWED_ORIGINS = [
   'https://afkcodinglol.github.io',
+  'http://localhost:5500',
+  'http://127.0.0.1:5500',
+  'http://localhost:3000',
 ];
 
 // OSRS display names: 1 to 12 characters, letters, digits, spaces, hyphens, underscores.
@@ -107,6 +112,13 @@ export default {
       if (!NAME_RE.test(name)) return json({ error: 'bad name' }, 400, request, env);
       const src = `${UPSTREAM.jagex}/m=${mode}/index_lite.json?player=${encodeURIComponent(name)}&_=${Date.now()}`;
       return forward(src, { method: 'GET' }, 60, request, env);
+    }
+
+    if (parts[0] === 'wikisync' && parts.length === 2 && request.method === 'GET') {
+      const name = parts[1];
+      if (!NAME_RE.test(name)) return json({ error: 'bad name' }, 400, request, env);
+      const enc = encodeURIComponent(name);
+      return forward(`${UPSTREAM.wikisync}/player/${enc}`, { method: 'GET' }, 60, request, env);
     }
 
     return json({ error: 'not found' }, 404, request, env);
