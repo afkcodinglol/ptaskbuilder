@@ -599,7 +599,7 @@ const PRESETS = [
   {name:'God spells and cape', sub:'Mage Arena I', targets:['QUEST:MA1'], icon:'Saradomin_cape', pure:true},
   {name:'Ogre bow', sub:'Big Chompy Bird Hunting', targets:['QUEST:BIG_CHOMPY_BIRD_HUNTING'], icon:'Ogre_bow', pure:true},
   {name:'All supported quests', sub:'Every quest the backend can run', all:true},
-  {name:'Fairy rings', sub:'Fairytale I, then Fairytale II to the unlock', targets:['MILESTONE:FAIRY_RINGS']},
+  {name:'Fairy rings', sub:'Fairytale I, then the fairy ring unlock task (MILESTONE:FAIRY_RINGS)', targets:['MILESTONE:FAIRY_RINGS']},
   {name:'Ancient Magicks', sub:'Desert Treasure I', targets:['QUEST:DESERT_TREASURE_I']},
   {name:'Lunar spellbook', sub:'Lunar Diplomacy', targets:['QUEST:LUNAR_DIPLOMACY']},
   {name:'Piety', sub:"King's Ransom and Knight Waves", targets:['MILESTONE:UNLOCK_PIETY']},
@@ -640,7 +640,7 @@ const PRESETS = [
      colossal pouch is stitched from the four others with the needle (25 Runecraft, 56 Crafting). 79 Runecraft
      is a reliable goal for the full Raiments of the Eye from the Guardians of the Rift points. Every goldfarm
      profile also gets GOLD_STEALTH (below): some levels in every skill and 500 total level */
-  {name:'Fairy Ring Runecrafter', sub:'Fairy rings (Fairytale I and II), Temple of the Eye, Guardians of the Rift to 79 Runecraft (the full Raiments of the Eye), 56 Crafting for the colossal pouch. Fairy ring CKR to the nature altar from 44. Spend the points on the robes, needle and pouches yourself', profile:true, icon:'Fairy_ring_icon',
+  {name:'Fairy Ring Runecrafter', sub:'Fairytale I, then the fairy ring unlock task (MILESTONE:FAIRY_RINGS), Temple of the Eye, Guardians of the Rift to 79 Runecraft (the full Raiments of the Eye), 56 Crafting for the colossal pouch. Fairy ring CKR to the nature altar from 44. Spend the points on the robes, needle and pouches yourself', profile:true, icon:'Fairy_ring_icon',
     targets:['MILESTONE:FAIRY_RINGS', 'QUEST:TEMPLE_OF_THE_EYE'], skills:[['RUNECRAFT',79],['CRAFTING',56]], methods:{RUNECRAFT:'GOTR'}},
   /* Abyss runecrafting: rune armour (40 Defence) and Hitpoints against the Wilderness and the Abyss's monsters,
      nature runes from 44 Runecraft, and the Raiments of the Eye (up to 60% more runes): 1,350 abyssal pearls,

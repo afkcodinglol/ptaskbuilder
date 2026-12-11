@@ -505,7 +505,7 @@ Buttons sink slightly when pressed. The page makes no sounds.
   (a hiscores lookup included): an account that already has the levels gets no extra goals, and trial plans
   keep the extra goals down so quest XP doesn't push the total far past 500 (a profile whose own goals pass
   500, like the Zeah Blood Runecrafter, gets only the 10s).
-  **Fairy Ring Runecrafter**: fairy rings (Fairytale I and II), Temple of the Eye, then Runecraft to 79 at
+  **Fairy Ring Runecrafter**: Fairytale I, then the fairy ring unlock task (`MILESTONE:FAIRY_RINGS`), Temple of the Eye, then Runecraft to 79 at
   Guardians of the Rift (a reliable goal for the full Raiments of the Eye; forced, also on ironmen, who
   otherwise train at the Arceuus Library) and 56 Crafting, which the colossal pouch needs (stitched from the four other pouches with the abyssal needle). The backend only trains
   there: spend the points on the Raiments of the Eye, the needle and the pouches yourself. **Abyss
