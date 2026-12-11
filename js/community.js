@@ -250,11 +250,11 @@ async function commLoadMine(){
 function commRenderMine(){
   const mine = commMine(), info = new Map(comm.mine.map(x => [x.id, x]));
   $('#commMineList').innerHTML = mine.length ? mine.slice().reverse().map(x => {
-    const i = info.get(x.id) || {}, st = COMM_STATUS[i.status] || ['Checking...', ''], gone = i.status === 'gone';
+    /* the edit key isn't offered here: it's shown once, in Save Your Edit Key, right after the list is sent */
+    const i = info.get(x.id) || {}, st = COMM_STATUS[i.status] || ['Checking...', ''], done = i.status === 'gone' || i.status === 'rejected';
     const f = i.waiting || i.live;
     return `<div class="cp-row" data-id="${esc(x.id)}"><div class="cp-rname">${esc((f && f.name) || x.name)}</div><span class="cp-st ${st[1]}">${st[0]}</span>
-      ${f ? '<button class="osw-btn" data-act="edit">Edit</button>' : ''}${gone ? '<button class="osw-btn" data-act="forget" title="Take it off this list">Forget</button>'
-        : '<button class="osw-btn cp-keybtn" data-act="key" title="Copy this list\'s edit key. Keep it somewhere safe: pasting it into Restore A List lets you update the list from any browser or computer">Copy Edit Key</button>'}</div>`;
+      ${f ? '<button class="osw-btn" data-act="edit">Edit</button>' : ''}${done ? '<button class="osw-btn" data-act="forget" title="Take it off Your Lists">Forget</button>' : ''}</div>`;
   }).join('') : '<div class="cp-none">Lists you send from this browser show here, so you can update them. On another browser or computer, paste the list\'s edit key below.</div>';
 }
 
@@ -358,13 +358,7 @@ $('#commCancelEdit').addEventListener('click', () => { comm.editing = null; comm
 $('#commMineList').addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'), row = e.target.closest('.cp-row'); if(!b || !row) return;
   const id = row.dataset.id, i = comm.mine.find(x => x.id === id) || {};
-  if(b.dataset.act === 'forget'){ commSaveMine(commMine().filter(x => x.id !== id)); commRenderMine(); return; }
-  if(b.dataset.act === 'key'){
-    const x = commMine().find(m => m.id === id); if(!x) return;
-    const f0 = i.waiting || i.live;
-    commCopyKey(x, (f0 && f0.name) || x.name);
-    return;
-  }
+  if(b.dataset.act === 'forget'){ commSaveMine(commMine().filter(x => x.id !== id)); commRenderMine(); commRenderKeyWarn(); return; }
   const f = i.waiting || i.live; if(!f) return;
   comm.editing = {id, name:f.name}; commFill(f); commMsg(''); commRenderForm();
   $('#commName').focus();
@@ -377,7 +371,7 @@ $('#commKeyGo').addEventListener('click', commSignIn);
 /* Restore A List: an edit key from another browser or computer adds that list to Your Lists here */
 async function commRestore(){
   const inp = $('#commRestoreKey'), k = commParseKey(inp.value);
-  if(!k){ toast("That isn't an edit key. It starts with PTB- (use Copy Edit Key on the browser that sent the list).", 'warn'); inp.focus(); return; }
+  if(!k){ toast("That isn't an edit key. It starts with PTB- and was shown once, right after the list was sent.", 'warn'); inp.focus(); return; }
   if(commMine().some(x => x.id === k.id)){ toast('That list is already in Your Lists', 'warn'); inp.value = ''; return; }
   const btn = $('#commRestoreGo'); btn.disabled = true;
   try{

@@ -816,7 +816,6 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .cp-st{flex:none;font-size:.64rem;font-weight:700;color:#c8b48a}
 .cp-st.live{color:#6fe68c}.cp-st.wait{color:#ffff00}.cp-st.bad{color:#ff6a5a}
 .cp-row .osw-btn{padding:3px 9px;font-size:.66rem}
-.cp-row .cp-keybtn{color:#ffff00}
 /* Save Your Edit Key: a warning tablet that pulses until the key is copied */
 .comm-keywarn{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px;padding:11px 14px;border-radius:2px;
   background:linear-gradient(#4f2d1d,#3a2216);border:2px solid #1c1710;box-shadow:inset 0 0 0 1px #b4553a,inset 0 0 0 3px #2b1810;animation:kwPulse 2s ease-in-out infinite}
@@ -1065,7 +1064,7 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-11 02:33">v1.185</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-11 02:37">v1.186</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -10642,11 +10641,11 @@ async function commLoadMine(){
 function commRenderMine(){
   const mine = commMine(), info = new Map(comm.mine.map(x => [x.id, x]));
   $('#commMineList').innerHTML = mine.length ? mine.slice().reverse().map(x => {
-    const i = info.get(x.id) || {}, st = COMM_STATUS[i.status] || ['Checking...', ''], gone = i.status === 'gone';
+    /* the edit key isn't offered here: it's shown once, in Save Your Edit Key, right after the list is sent */
+    const i = info.get(x.id) || {}, st = COMM_STATUS[i.status] || ['Checking...', ''], done = i.status === 'gone' || i.status === 'rejected';
     const f = i.waiting || i.live;
     return `<div class="cp-row" data-id="${esc(x.id)}"><div class="cp-rname">${esc((f && f.name) || x.name)}</div><span class="cp-st ${st[1]}">${st[0]}</span>
-      ${f ? '<button class="osw-btn" data-act="edit">Edit</button>' : ''}${gone ? '<button class="osw-btn" data-act="forget" title="Take it off this list">Forget</button>'
-        : '<button class="osw-btn cp-keybtn" data-act="key" title="Copy this list\'s edit key. Keep it somewhere safe: pasting it into Restore A List lets you update the list from any browser or computer">Copy Edit Key</button>'}</div>`;
+      ${f ? '<button class="osw-btn" data-act="edit">Edit</button>' : ''}${done ? '<button class="osw-btn" data-act="forget" title="Take it off Your Lists">Forget</button>' : ''}</div>`;
   }).join('') : '<div class="cp-none">Lists you send from this browser show here, so you can update them. On another browser or computer, paste the list\'s edit key below.</div>';
 }
 
@@ -10750,13 +10749,7 @@ $('#commCancelEdit').addEventListener('click', () => { comm.editing = null; comm
 $('#commMineList').addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'), row = e.target.closest('.cp-row'); if(!b || !row) return;
   const id = row.dataset.id, i = comm.mine.find(x => x.id === id) || {};
-  if(b.dataset.act === 'forget'){ commSaveMine(commMine().filter(x => x.id !== id)); commRenderMine(); return; }
-  if(b.dataset.act === 'key'){
-    const x = commMine().find(m => m.id === id); if(!x) return;
-    const f0 = i.waiting || i.live;
-    commCopyKey(x, (f0 && f0.name) || x.name);
-    return;
-  }
+  if(b.dataset.act === 'forget'){ commSaveMine(commMine().filter(x => x.id !== id)); commRenderMine(); commRenderKeyWarn(); return; }
   const f = i.waiting || i.live; if(!f) return;
   comm.editing = {id, name:f.name}; commFill(f); commMsg(''); commRenderForm();
   $('#commName').focus();
@@ -10769,7 +10762,7 @@ $('#commKeyGo').addEventListener('click', commSignIn);
 /* Restore A List: an edit key from another browser or computer adds that list to Your Lists here */
 async function commRestore(){
   const inp = $('#commRestoreKey'), k = commParseKey(inp.value);
-  if(!k){ toast("That isn't an edit key. It starts with PTB- (use Copy Edit Key on the browser that sent the list).", 'warn'); inp.focus(); return; }
+  if(!k){ toast("That isn't an edit key. It starts with PTB- and was shown once, right after the list was sent.", 'warn'); inp.focus(); return; }
   if(commMine().some(x => x.id === k.id)){ toast('That list is already in Your Lists', 'warn'); inp.value = ''; return; }
   const btn = $('#commRestoreGo'); btn.disabled = true;
   try{
