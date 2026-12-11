@@ -112,7 +112,8 @@ Buttons sink slightly when pressed. The page makes no sounds.
   achievement diaries, task count and time), worked out from a fresh account of its type. Click a card to flip
   it: the back has the task list and a Copy button. Submit a list sends one for review with a name, an optional
   description and an author name (or Anonymous); it shows once it's approved. Each address can send 3 new lists
-  every 24 hours. Updates to your own lists are unlimited (this browser keeps the edit key) and go through
+  every 24 hours. Updates to your own lists are unlimited (this browser keeps the edit key: Copy Edit Key saves
+  it, and Restore A List pastes it into another browser or computer) and go through
   review too. The admin signs in with the Admin link at the bottom of the window to approve, reject or remove
   lists. The lists are stored on the proxy Worker (see `proxy/README.md`).
 - **Planner settings icons**: each switch has an OSRS sprite (skill icons for Alternate training, a quest

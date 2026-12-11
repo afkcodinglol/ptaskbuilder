@@ -816,6 +816,37 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .cp-st{flex:none;font-size:.64rem;font-weight:700;color:#c8b48a}
 .cp-st.live{color:#6fe68c}.cp-st.wait{color:#ffff00}.cp-st.bad{color:#ff6a5a}
 .cp-row .osw-btn{padding:3px 9px;font-size:.66rem}
+.cp-row .cp-keybtn{color:#ffff00}
+/* Save Your Edit Key: a warning tablet that pulses until the key is copied */
+.comm-keywarn{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px;padding:11px 14px;border-radius:2px;
+  background:linear-gradient(#4f2d1d,#3a2216);border:2px solid #1c1710;box-shadow:inset 0 0 0 1px #b4553a,inset 0 0 0 3px #2b1810;animation:kwPulse 2s ease-in-out infinite}
+.comm-keywarn[hidden]{display:none}
+@keyframes kwPulse{0%,100%{box-shadow:inset 0 0 0 1px #b4553a,inset 0 0 0 3px #2b1810,0 0 0 0 rgba(255,90,60,0)}50%{box-shadow:inset 0 0 0 1px #ff8a5a,inset 0 0 0 3px #2b1810,0 0 18px 2px rgba(255,90,60,.45)}}
+.kw-ic{flex:none;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;font:700 1.15rem/1 Verdana,sans-serif;color:#ffff00;
+  background:radial-gradient(circle at 40% 35%,#d8402a,#8a1c10);border:2px solid #1c1710;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 2px 4px rgba(0,0,0,.6)}
+.kw-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.kw-title{font-weight:700;font-size:.95rem;color:#ffff00}
+.kw-text{font-size:.74rem;line-height:1.45;color:#f0dcc0}
+.kw-text b{color:#ff981f}
+.kw-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:3px}
+.kw-key{flex:1;min-width:220px;padding:6px 8px;font:400 .7rem Consolas,monospace;color:#ffff00;word-break:break-all;background:#1c1710;border:1px solid #0f0c08;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.8);filter:blur(4px);user-select:none;transition:filter .2s}
+.kw-key.shown{filter:none;user-select:all}
+.kw-row .osw-btn{padding:5px 11px;font-size:.7rem}
+/* a red dot on Submit A List while a key isn't saved */
+.osw-tab.warn{position:relative}
+.osw-tab.warn::after{content:'';position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#ff4a2a;box-shadow:0 0 0 1px #1c1710,0 0 8px #ff4a2a;animation:kwDot 1.4s ease-in-out infinite}
+@keyframes kwDot{50%{opacity:.45}}
+/* the close confirm: a stone box over the window */
+.comm-confirm{z-index:20;background:rgba(0,0,0,.6)}
+.kw-box{width:460px;gap:10px;padding:14px 16px 14px;border-color:#1c1710;box-shadow:inset 0 0 0 1px #b4553a,inset 0 0 0 3px #2b241b,0 14px 40px rgba(0,0,0,.8)}
+.kw-boxhead{display:flex;align-items:center;gap:10px;font-weight:700;font-size:.95rem;color:#ffff00}
+.kw-btns{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.kw-btns .osw-btn{padding:7px 12px;font-size:.72rem}
+.comm-restore{display:flex;flex-direction:column;gap:5px;margin-top:8px;padding-top:9px;border-top:1px solid #1c1710;box-shadow:inset 0 1px 0 #4a3f31}
+.comm-rrow{display:flex;gap:6px}
+.comm-rrow .comm-in{flex:1;min-width:0;font-family:Consolas,monospace!important;font-size:.7rem!important}
+.comm-rrow .osw-btn{padding:4px 12px;font-size:.7rem}
 .comm-foot{align-items:center;gap:10px}
 .comm-hint{flex:1;font-size:.7rem;color:#c8b48a}
 .comm-keywrap{display:flex;gap:6px}
@@ -1275,8 +1306,8 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
   <div class="osw-title"><img src="https://oldschool.runescape.wiki/images/Your_Clan_icon.png" class="osw-ticon" alt="">Community Profiles<button class="osw-x" data-close="commModal" title="Close"></button></div>
   <div class="osw-tabs" id="commTabs">
     <button class="osw-tab on" data-tab="browse">Profiles <span id="commCount"></span></button>
-    <button class="osw-tab" data-tab="submit">Submit a list</button>
-    <button class="osw-tab" data-tab="pending" id="commPendTab" hidden>Waiting for review <span id="commPendCount"></span></button>
+    <button class="osw-tab" data-tab="submit">Submit A List</button>
+    <button class="osw-tab" data-tab="pending" id="commPendTab" hidden>Waiting For Review <span id="commPendCount"></span></button>
   </div>
   <div class="osw-body comm-body">
     <div class="osw-page" data-page="browse">
@@ -1288,29 +1319,35 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
       <div class="cp-grid" id="commGrid"></div>
     </div>
     <div class="osw-page" data-page="submit" hidden>
+      <div class="comm-keywarn" id="commKeyWarn" role="alert" hidden></div>
       <div class="comm-submit">
         <div class="osw-panel comm-form">
-          <div class="comm-ftitle" id="commFormTitle">Send a new list</div>
+          <div class="comm-ftitle" id="commFormTitle">Send A New List</div>
           <div class="comm-row2">
-            <label class="comm-f"><span class="comm-l">List name <em>*</em></span><input id="commName" class="comm-in" maxlength="60" placeholder="e.g. Fast 70s ironman start" autocomplete="off"></label>
-            <label class="comm-f"><span class="comm-l">Your name <span class="comm-opt">optional, or Anonymous</span></span><input id="commAuthor" class="comm-in" maxlength="30" placeholder="Anonymous" autocomplete="off"></label>
+            <label class="comm-f"><span class="comm-l">List Name <em>*</em></span><input id="commName" class="comm-in" maxlength="60" placeholder="e.g. Fast 70s ironman start" autocomplete="off"></label>
+            <label class="comm-f"><span class="comm-l">Your Name <span class="comm-opt">optional, or Anonymous</span></span><input id="commAuthor" class="comm-in" maxlength="30" placeholder="Anonymous" autocomplete="off"></label>
           </div>
-          <label class="comm-f"><span class="comm-l">Account type</span><select id="commMode" class="comm-in"><option value="iron">Ironman</option><option value="hcim">Hardcore ironman</option><option value="main">Main</option><option value="hcw">Hardcore Worlds</option><option value="main+pure">Pure</option></select></label>
+          <label class="comm-f"><span class="comm-l">Account Type</span><select id="commMode" class="comm-in"><option value="iron">Ironman</option><option value="hcim">Hardcore ironman</option><option value="main">Main</option><option value="hcw">Hardcore Worlds</option><option value="main+pure">Pure</option></select></label>
           <label class="comm-f"><span class="comm-l">Description <span class="comm-opt">optional</span><span class="comm-n" id="commDescN">0/500</span></span><textarea id="commDesc" class="comm-in" maxlength="500" rows="3" placeholder="What is this list for? Who is it good for?"></textarea></label>
-          <div class="comm-f comm-tf"><span class="comm-l">Task list <em>*</em><button type="button" class="osw-btn comm-use" id="commUsePlan">Use my current plan</button></span><textarea id="commTasks" class="comm-in comm-tasks" spellcheck="false" placeholder="One task per line, as exported from the planner"></textarea></div>
+          <div class="comm-f comm-tf"><span class="comm-l">Task List <em>*</em><button type="button" class="osw-btn comm-use" id="commUsePlan">Use My Current Plan</button></span><textarea id="commTasks" class="comm-in comm-tasks" spellcheck="false" placeholder="One task per line, as exported from the planner"></textarea></div>
           <div class="comm-quota" id="commQuota"></div>
-          <div class="comm-send"><span class="cp-msg" id="commMsg"></span><button class="osw-btn" id="commCancelEdit" hidden>Cancel edit</button><button class="osw-btn osw-save" id="commSend">Send for review</button></div>
+          <div class="comm-send"><span class="cp-msg" id="commMsg"></span><button class="osw-btn" id="commCancelEdit" hidden>Cancel Edit</button><button class="osw-btn osw-save" id="commSend">Send For Review</button></div>
         </div>
         <div class="comm-side">
-          <div class="comm-ftitle">Card preview</div>
+          <div class="comm-ftitle">Card Preview</div>
           <div id="commPreview"></div>
-          <div class="osw-panel comm-mine"><div class="comm-ftitle">Your lists</div><div id="commMineList"></div></div>
+          <div class="osw-panel comm-mine"><div class="comm-ftitle">Your Lists</div><div id="commMineList"></div><div class="comm-restore"><div class="comm-l">Restore A List <span class="comm-opt">paste an edit key from another browser or computer</span></div><div class="comm-rrow"><input id="commRestoreKey" class="comm-in" placeholder="PTB-..." autocomplete="off" spellcheck="false"><button class="osw-btn" id="commRestoreGo">Restore</button></div></div></div>
         </div>
       </div>
     </div>
     <div class="osw-page" data-page="pending" hidden><div class="cp-grid" id="commPendGrid"></div></div>
   </div>
-  <div class="osw-foot comm-foot"><span class="comm-hint">Click a card to flip it and see its task list.</span><span class="comm-keywrap" id="commKeyWrap" hidden><input id="commKey" class="comm-in" type="password" placeholder="Admin key" autocomplete="off"><button class="osw-btn" id="commKeyGo">Sign in</button></span><button class="comm-admin" id="commAdminBtn">Admin</button></div>
+  <div class="osw-pick comm-confirm" id="commConfirm" hidden><div class="osw-pickbox kw-box" role="alertdialog" aria-labelledby="commConfirmTitle">
+    <div class="kw-boxhead"><span class="kw-ic">!</span><span id="commConfirmTitle">Close Without Saving Your Edit Key?</span></div>
+    <div class="kw-text" id="commConfirmText"></div>
+    <div class="kw-btns"><button class="osw-btn osw-save" id="commConfirmCopy">Copy Edit Key And Close</button><button class="osw-btn cp-reject" id="commConfirmClose">Close Anyway</button><button class="osw-btn" id="commConfirmBack">Go Back</button></div>
+  </div></div>
+  <div class="osw-foot comm-foot"><span class="comm-hint">Click a card to flip it and see its task list.</span><span class="comm-keywrap" id="commKeyWrap" hidden><input id="commKey" class="comm-in" type="password" placeholder="Admin Key" autocomplete="off"><button class="osw-btn" id="commKeyGo">Sign In</button></span><button class="comm-admin" id="commAdminBtn">Admin</button></div>
 </div></div>
 
 <!-- Shopping list -->

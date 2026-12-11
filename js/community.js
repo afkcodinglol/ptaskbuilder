@@ -76,13 +76,13 @@ function commCard(p, o){
   const lines = parseLines(p.tasks || '');
   const big = (icon, val, label) => `<div class="cp-stat"><img src="${COMM_IMG(icon)}" alt=""><b>${val}</b><span>${label}</span></div>`;
   const front = s.ok ? `
-      <div class="cp-big">${big('Combat_icon', s.cb, 'Combat')}${big('Stats_icon', s.total.toLocaleString(), 'Total level')}${big('Quest_point_icon', s.qp, 'Quest points')}</div>
+      <div class="cp-big">${big('Combat_icon', s.cb, 'Combat')}${big('Stats_icon', s.total.toLocaleString(), 'Total Level')}${big('Quest_point_icon', s.qp, 'Quest Points')}</div>
       <div class="cp-skills">${COMM_COMBAT.map(k => `<div class="cp-sk" title="${SKILL_LABEL(k)} ${s.lv[k]}"><img src="${iconUrl(k)}" alt=""><b>${s.lv[k]}</b></div>`).join('')}</div>
       <div class="cp-dhead"><img src="${COMM_IMG('Achievement_Diaries_icon')}" alt="">Achievement Diaries <b>${s.diaryCount}</b></div>
       <div class="cp-dias">${s.diaries.length ? s.diaries.map(d => `<span class="cp-dia t${d.t}" title="${esc(d.area)} ${COMM_TIERS[d.t].charAt(0) + COMM_TIERS[d.t].slice(1).toLowerCase()}">${esc(d.area)}<i>${'EMHE'[d.t]}${d.t === 3 ? 'l' : ''}</i></span>`).join('') : '<span class="cp-none">None</span>'}</div>`
     : `<div class="cp-none cp-fail">Couldn't read this list's tasks.</div>`;
   const time = s.ok && s.minutes ? ` · ${fmtTime(s.minutes)}` : '';
-  const bar = o.pending ? `<div class="cp-bar">${o.update ? '<span class="cp-tag upd">Update</span>' : '<span class="cp-tag new">New list</span>'}<button class="osw-btn osw-save" data-act="approve">Approve</button><button class="osw-btn cp-reject" data-act="reject">Reject</button></div>`
+  const bar = o.pending ? `<div class="cp-bar">${o.update ? '<span class="cp-tag upd">Update</span>' : '<span class="cp-tag new">New List</span>'}<button class="osw-btn osw-save" data-act="approve">Approve</button><button class="osw-btn cp-reject" data-act="reject">Reject</button></div>`
     : o.admin ? `<div class="cp-bar"><button class="osw-btn cp-reject" data-act="remove">Remove</button></div>` : '';
   return `<div class="cp-wrap" data-id="${esc(p.id || '')}">
   <div class="cp-card${o.preview ? ' preview' : ''}" tabindex="0" title="Click to flip">
@@ -91,12 +91,12 @@ function commCard(p, o){
         <div class="cp-head"><img class="cp-mic" src="${COMM_IMG(m.icon)}" alt=""><div class="cp-names"><div class="cp-name">${esc(p.name || 'Untitled list')}</div><div class="cp-by">by ${esc(p.author || 'Anonymous')}</div></div><span class="cp-mode">${m.label}</span>${o.mine ? '<span class="cp-mine" title="You sent this list">Yours</span>' : ''}</div>
         <div class="cp-desc">${p.desc ? esc(p.desc) : '<span class="cp-none">No description</span>'}</div>
         ${front}
-        <div class="cp-foot"><span>${lines.length} task${lines.length === 1 ? '' : 's'}${time}</span><span class="cp-flip">${ICON_FLIP}Click to see the list</span></div>
+        <div class="cp-foot"><span>${lines.length} task${lines.length === 1 ? '' : 's'}${time}</span><span class="cp-flip">${ICON_FLIP}Click To See The List</span></div>
       </div>
       <div class="cp-face cp-back">
         <div class="cp-bhead"><div class="cp-name">${esc(p.name || 'Untitled list')}</div><span>${lines.length} task${lines.length === 1 ? '' : 's'}</span></div>
         <ol class="cp-tasks">${lines.map(raw => `<li>${spriteTag(spriteSrc(parseRaw(raw).key, raw), 'cp-tic')}<span>${esc(raw)}</span></li>`).join('')}</ol>
-        <div class="cp-bfoot"><button class="osw-btn osw-save cp-copy" data-act="copy">Copy task list</button><span class="cp-flip">${ICON_FLIP}Flip back</span></div>
+        <div class="cp-bfoot"><button class="osw-btn osw-save cp-copy" data-act="copy">Copy Task List</button><span class="cp-flip">${ICON_FLIP}Flip Back</span></div>
       </div>
     </div>
   </div>${bar}</div>`;
@@ -115,14 +115,14 @@ async function commLoad(force){
 function commRenderBrowse(){
   const grid = $('#commGrid'), mineIds = new Set(commMine().map(x => x.id));
   $$('#commModes button').forEach(b => b.classList.toggle('on', b.dataset.mode === comm.mode));
-  if(comm.loading && !comm.list){ grid.innerHTML = '<div class="cp-empty">Loading community profiles...</div>'; return; }
-  if(comm.err && !comm.list){ grid.innerHTML = `<div class="cp-empty">${esc(comm.err)}<button class="osw-btn" id="commRetry">Try again</button></div>`; return; }
+  if(comm.loading && !comm.list){ grid.innerHTML = '<div class="cp-empty">Loading Community Profiles...</div>'; return; }
+  if(comm.err && !comm.list){ grid.innerHTML = `<div class="cp-empty">${esc(comm.err)}<button class="osw-btn" id="commRetry">Try Again</button></div>`; return; }
   const q = comm.q.trim().toLowerCase();
   const all = comm.list || [];
   const list = all.filter(p => (comm.mode === 'all' || p.mode === comm.mode) &&
     (!q || [p.name, p.author, p.desc].some(v => (v || '').toLowerCase().includes(q))));
   $('#commCount').textContent = all.length ? `(${all.length})` : '';
-  if(!all.length){ grid.innerHTML = '<div class="cp-empty">No community profiles yet. Be the first: <button class="osw-btn" data-goto="submit">Submit a list</button></div>'; return; }
+  if(!all.length){ grid.innerHTML = '<div class="cp-empty">No community profiles yet. Be the first: <button class="osw-btn" data-goto="submit">Submit A List</button></div>'; return; }
   if(!list.length){ grid.innerHTML = '<div class="cp-empty">No profiles match.</div>'; return; }
   const admin = !!commAdminKey();
   grid.innerHTML = list.map(p => commCard(p, {admin, mine:mineIds.has(p.id)})).join('');
@@ -150,8 +150,8 @@ function commFill(f){
 }
 function commRenderForm(){
   const ed = comm.editing;
-  $('#commFormTitle').textContent = ed ? `Updating "${ed.name}"` : 'Send a new list';
-  $('#commSend').textContent = comm.sending ? 'Sending...' : ed ? 'Send update' : 'Send for review';
+  $('#commFormTitle').textContent = ed ? `Updating "${ed.name}"` : 'Send A New List';
+  $('#commSend').textContent = comm.sending ? 'Sending...' : ed ? 'Send Update' : 'Send For Review';
   $('#commSend').disabled = comm.sending || (!ed && !!comm.quota && comm.quota.remaining === 0);
   $('#commCancelEdit').hidden = !ed;
   const q = comm.quota;
@@ -178,9 +178,11 @@ async function commSend(){
       comm.editing = null;
     } else {
       const d = await commFetch('/submit', {body:f});
-      commSaveMine(commMine().concat({id:d.id, token:d.token, name:f.name}));
+      commSaveMine(commMine().concat({id:d.id, token:d.token, name:f.name, saved:false}));
       if(comm.quota) comm.quota.remaining = d.remaining;
-      commMsg(`Sent! "${f.name}" will show in Community Profiles once it's approved.`, 'ok');
+      commMsg(`Sent! "${f.name}" will show in Community Profiles once it's approved. Save its edit key above.`, 'ok');
+      commRenderKeyWarn();
+      $('#commKeyWarn').scrollIntoView({block:'nearest', behavior:'smooth'});
     }
     commFill({mode:viewKey()});
     commLoadMine();
@@ -191,8 +193,51 @@ async function commSend(){
   comm.sending = false; commRenderForm();
 }
 
-const COMM_STATUS = {live:['Live', 'live'], pending:['Waiting for review', 'wait'], update:['Live, update waiting', 'wait'],
-  rejected:['Not approved', 'bad'], gone:['Removed', 'bad']};
+const COMM_STATUS = {live:['Live', 'live'], pending:['Waiting For Review', 'wait'], update:['Live, Update Waiting', 'wait'],
+  rejected:['Not Approved', 'bad'], gone:['Removed', 'bad']};
+/* An edit key: the list's id and its private token in one string, so it can be saved and pasted into another
+   browser or computer (Restore A List) */
+const commEditKey = x => `PTB-${x.id}-${x.token}`;
+function commParseKey(v){
+  const m = String(v || '').replace(/\s+/g, '').match(/^PTB-([0-9a-f]{12})-([0-9a-f]{64})$/i);
+  return m ? {id:m[1].toLowerCase(), token:m[2].toLowerCase()} : null;
+}
+/* Lists whose edit key hasn't been copied (or marked saved) yet: the Save Your Edit Key warning shows the
+   newest, the Submit A List tab gets a red dot, and closing the window asks first */
+const commUnsaved = () => commMine().filter(x => !x.saved);
+function commMarkSaved(id){
+  commSaveMine(commMine().map(x => x.id === id ? Object.assign({}, x, {saved:true}) : x));
+  commRenderKeyWarn(); commRenderMine();
+}
+function commCopyKey(x, name){
+  copyText(commEditKey(x), `Copied the edit key for "${name || x.name}". Keep it somewhere safe: it's the only way to update this list from another browser.`);
+  commMarkSaved(x.id);
+}
+function commRenderKeyWarn(){
+  const u = commUnsaved(), el = $('#commKeyWarn');
+  $('#commTabs [data-tab="submit"]').classList.toggle('warn', u.length > 0);
+  if(!u.length){ el.hidden = true; el.innerHTML = ''; return; }
+  const x = u[u.length - 1], more = u.length - 1;
+  el.hidden = false; el.dataset.id = x.id;
+  el.innerHTML = `<div class="kw-ic">!</div><div class="kw-main">
+    <div class="kw-title">Save Your Edit Key</div>
+    <div class="kw-text">This key is the only way to update <b>"${esc(x.name)}"</b> from another browser or computer. Nobody else can see it, and it can't be recovered if it's lost.${more ? ` <b>${more}</b> more list${more === 1 ? '' : 's'} also need${more === 1 ? 's' : ''} saving.` : ''}</div>
+    <div class="kw-row"><code class="kw-key" title="Hidden so nobody looking at your screen can read it: press Show">${esc(commEditKey(x))}</code>
+      <button class="osw-btn" data-kw="show">Show</button><button class="osw-btn osw-save" data-kw="copy">Copy Edit Key</button><button class="osw-btn" data-kw="saved" title="Use this if you wrote the key down instead of copying it">I've Saved It</button></div></div>`;
+}
+/* Closing the window with a key not saved: an in-window confirm first */
+function commAskClose(){
+  const u = commUnsaved();
+  if(!u.length) return false;
+  const x = u[u.length - 1];
+  $('#commConfirm').hidden = false;
+  $('#commConfirmText').innerHTML = `You haven't copied the edit key for <b>"${esc(x.name)}"</b>${u.length > 1 ? ` (and ${u.length - 1} more)` : ''}. Without it, you can only update ${u.length > 1 ? 'these lists' : 'this list'} from this browser.`;
+  $('#commConfirm').dataset.id = x.id;
+  $('#commConfirmCopy').focus();
+  return true;
+}
+const commHideConfirm = () => { $('#commConfirm').hidden = true; };
+function commCloseNow(){ commHideConfirm(); closeModal('#commModal'); }
 async function commLoadMine(){
   const mine = commMine();
   try{
@@ -205,11 +250,12 @@ async function commLoadMine(){
 function commRenderMine(){
   const mine = commMine(), info = new Map(comm.mine.map(x => [x.id, x]));
   $('#commMineList').innerHTML = mine.length ? mine.slice().reverse().map(x => {
-    const i = info.get(x.id) || {}, st = COMM_STATUS[i.status] || ['Checking...', ''];
+    const i = info.get(x.id) || {}, st = COMM_STATUS[i.status] || ['Checking...', ''], gone = i.status === 'gone';
     const f = i.waiting || i.live;
     return `<div class="cp-row" data-id="${esc(x.id)}"><div class="cp-rname">${esc((f && f.name) || x.name)}</div><span class="cp-st ${st[1]}">${st[0]}</span>
-      ${f ? '<button class="osw-btn" data-act="edit">Edit</button>' : ''}${i.status === 'gone' ? '<button class="osw-btn" data-act="forget" title="Take it off this list">Forget</button>' : ''}</div>`;
-  }).join('') : '<div class="cp-none">Lists you send from this browser show here, so you can update them.</div>';
+      ${f ? '<button class="osw-btn" data-act="edit">Edit</button>' : ''}${gone ? '<button class="osw-btn" data-act="forget" title="Take it off this list">Forget</button>'
+        : '<button class="osw-btn cp-keybtn" data-act="key" title="Copy this list\'s edit key. Keep it somewhere safe: pasting it into Restore A List lets you update the list from any browser or computer">Copy Edit Key</button>'}</div>`;
+  }).join('') : '<div class="cp-none">Lists you send from this browser show here, so you can update them. On another browser or computer, paste the list\'s edit key below.</div>';
 }
 
 /* ---- Admin ---- */
@@ -230,7 +276,7 @@ function commRenderPending(){
 function commRenderAdmin(){
   const on = !!commAdminKey();
   $('#commPendTab').hidden = !on;
-  $('#commAdminBtn').textContent = on ? 'Sign out of admin' : 'Admin';
+  $('#commAdminBtn').textContent = on ? 'Sign Out Of Admin' : 'Admin';
   if(!on && comm.tab === 'pending') commTab('browse');
 }
 function commSignOut(){ try{ localStorage.removeItem(COMM_ADMIN); }catch(e){} comm.pending = null; commRenderAdmin(); commRenderBrowse(); }
@@ -263,11 +309,11 @@ function commTab(t){
   comm.tab = t;
   $$('#commTabs .osw-tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   $$('#commModal .osw-page').forEach(pg => pg.hidden = pg.dataset.page !== t);
-  if(t === 'submit'){ commRenderForm(); commRenderMine(); commLoadMine(); commPreview(); }
+  if(t === 'submit'){ commRenderForm(); commRenderMine(); commRenderKeyWarn(); commLoadMine(); commPreview(); }
   if(t === 'pending') commLoadPending();
 }
 function openCommunity(){
-  commRenderAdmin();
+  commRenderAdmin(); commHideConfirm(); commRenderKeyWarn();
   if(!$('#commTasks').value && !comm.editing) $('#commMode').value = viewKey();
   openModal('#commModal');
   commTab(comm.tab === 'pending' && !commAdminKey() ? 'browse' : comm.tab);
@@ -313,6 +359,12 @@ $('#commMineList').addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'), row = e.target.closest('.cp-row'); if(!b || !row) return;
   const id = row.dataset.id, i = comm.mine.find(x => x.id === id) || {};
   if(b.dataset.act === 'forget'){ commSaveMine(commMine().filter(x => x.id !== id)); commRenderMine(); return; }
+  if(b.dataset.act === 'key'){
+    const x = commMine().find(m => m.id === id); if(!x) return;
+    const f0 = i.waiting || i.live;
+    commCopyKey(x, (f0 && f0.name) || x.name);
+    return;
+  }
   const f = i.waiting || i.live; if(!f) return;
   comm.editing = {id, name:f.name}; commFill(f); commMsg(''); commRenderForm();
   $('#commName').focus();
@@ -322,4 +374,55 @@ $('#commAdminBtn').addEventListener('click', () => {
   const w = $('#commKeyWrap'); w.hidden = !w.hidden; if(!w.hidden) $('#commKey').focus();
 });
 $('#commKeyGo').addEventListener('click', commSignIn);
+/* Restore A List: an edit key from another browser or computer adds that list to Your Lists here */
+async function commRestore(){
+  const inp = $('#commRestoreKey'), k = commParseKey(inp.value);
+  if(!k){ toast("That isn't an edit key. It starts with PTB- (use Copy Edit Key on the browser that sent the list).", 'warn'); inp.focus(); return; }
+  if(commMine().some(x => x.id === k.id)){ toast('That list is already in Your Lists', 'warn'); inp.value = ''; return; }
+  const btn = $('#commRestoreGo'); btn.disabled = true;
+  try{
+    const d = await commFetch('/status', {body:{items:[k]}}), it = (d.items || [])[0];
+    if(!it || it.status === 'gone'){ toast("That key doesn't match a list. It may have been removed.", 'warn'); return; }
+    const f = it.waiting || it.live;
+    commSaveMine(commMine().concat({id:k.id, token:k.token, name:(f && f.name) || 'Your list', saved:true}));
+    inp.value = '';
+    toast(`Restored "${(f && f.name) || 'your list'}": you can edit it from this browser now`, 'ok');
+    commLoadMine();
+  }catch(e){ toast(e.message, 'warn'); }
+  finally{ btn.disabled = false; }
+}
+$('#commRestoreGo').addEventListener('click', commRestore);
+$('#commRestoreKey').addEventListener('keydown', e => { if(e.key === 'Enter') commRestore(); });
 $('#commKey').addEventListener('keydown', e => { if(e.key === 'Enter') commSignIn(); });
+
+/* the warning's buttons */
+$('#commKeyWarn').addEventListener('click', e => {
+  const b = e.target.closest('button[data-kw]'); if(!b) return;
+  const el = $('#commKeyWarn'), x = commMine().find(m => m.id === el.dataset.id); if(!x) return;
+  if(b.dataset.kw === 'show'){ const k = el.querySelector('.kw-key'); k.classList.toggle('shown'); b.textContent = k.classList.contains('shown') ? 'Hide' : 'Show'; return; }
+  if(b.dataset.kw === 'copy'){ commCopyKey(x); return; }
+  commMarkSaved(x.id); toast(`Marked the edit key for "${x.name}" as saved`, 'ok');
+});
+/* The window's close paths (the X, a click outside it, Escape) ask first while a key isn't saved. These run in
+   the capture phase, before the app's own close handlers. */
+const commOpen = () => !$('#commModal').classList.contains('modal-hidden');
+window.addEventListener('click', e => {
+  if(!commOpen() || !e.target.closest('[data-close="commModal"]')) return;
+  if(commAskClose()){ e.stopPropagation(); e.preventDefault(); }
+}, true);
+window.addEventListener('mousedown', e => {
+  if(!commOpen() || e.target !== $('#commModal')) return;
+  if(!$('#commConfirm').hidden || commAskClose()){ e.stopPropagation(); e.preventDefault(); }
+}, true);
+window.addEventListener('keydown', e => {
+  if(e.key !== 'Escape' || !commOpen()) return;
+  if(!$('#commConfirm').hidden){ e.stopPropagation(); e.preventDefault(); commHideConfirm(); return; }
+  if(commAskClose()){ e.stopPropagation(); e.preventDefault(); }
+}, true);
+$('#commConfirmCopy').addEventListener('click', () => {
+  const x = commMine().find(m => m.id === $('#commConfirm').dataset.id);
+  if(x) commCopyKey(x);
+  if(!commUnsaved().length) commCloseNow(); else commAskClose();
+});
+$('#commConfirmClose').addEventListener('click', commCloseNow);
+$('#commConfirmBack').addEventListener('click', commHideConfirm);
