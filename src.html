@@ -1112,6 +1112,94 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .mc-sub{padding:4px 8px;font-size:.64rem;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);background:#0d0e11;border-top:1px solid var(--border)}
 .mc-none{margin-top:6px;color:var(--muted)}
 .mc-at{margin-left:auto;font-weight:400;color:var(--muted);font-size:.7rem}
+/* ===== OSRS hover cards (the skill, quest and preset cards): a stone interface window that pops open at the
+   cursor, a gold sheen across the title, and the rows sliding in one after another ===== */
+.tip{font-family:Verdana,Tahoma,'Segoe UI',sans-serif;font-size:.74rem;color:#fff;border-radius:3px;padding:8px 10px 8px;
+  background:radial-gradient(ellipse at 50% 0%,#4d4234 0%,#3e3529 55%,#2f281f 100%);border:2px solid #1c1710;
+  box-shadow:inset 0 0 0 1px #6a5c46,inset 0 0 0 2px #2b241b,inset 0 0 0 3px #57493a,0 14px 34px rgba(0,0,0,.7),0 0 0 1px rgba(0,0,0,.35);
+  transform-origin:0 0;will-change:transform,opacity}
+.tip,.tip *{text-shadow:1px 1px 0 #000}
+.tip.tip-in{animation:tipIn .2s cubic-bezier(.2,.9,.3,1.25)}
+.tip.tip-out{animation:tipOut .12s ease-in forwards}
+.tip.tip-swap > *{animation:tipSwap .16s ease-out}
+@keyframes tipIn{from{opacity:0;transform:scale(.86) translate(-4px,6px);filter:brightness(1.6)}60%{filter:brightness(1.12)}to{opacity:1;transform:none;filter:none}}
+@keyframes tipOut{to{opacity:0;transform:scale(.95) translateY(3px)}}
+@keyframes tipSwap{from{opacity:.25;transform:translateX(-3px)}to{opacity:1;transform:none}}
+.tip-title{position:relative;overflow:hidden;color:#ff981f;font-size:.84rem;font-weight:700;margin:-2px -4px 7px;padding:2px 4px 6px;
+  border-bottom:1px solid #1c1710;box-shadow:0 1px 0 #57493a}
+.tip-title img{image-rendering:pixelated;filter:drop-shadow(1px 1px 0 #000)}
+.tip-title::after{content:'';position:absolute;top:0;bottom:0;left:-60%;width:45%;pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,226,140,.28),transparent);transform:skewX(-18deg);opacity:0}
+.tip.tip-in .tip-title::after,.tip.tip-swap .tip-title::after{animation:tipSheen .7s .08s ease-out}
+@keyframes tipSheen{from{left:-60%;opacity:1}to{left:130%;opacity:1}}
+.tip .mc-at{color:#c8b48a;font-size:.68rem}
+.tip-row{color:#fff}
+.tip-row > span{color:#c8b48a}
+.tip .ok{color:#3fe03f}.tip .bad{color:#ff5a45}
+.tip-foot{position:relative;margin:8px -4px -2px;padding:5px 4px 0 16px;color:#c8b48a;font-size:.68rem;border-top:1px solid #1c1710;box-shadow:inset 0 1px 0 #57493a}
+.tip-foot::before{content:'';position:absolute;left:5px;top:9px;width:0;height:0;border:4px solid transparent;border-left:5px solid #ffff00;
+  filter:drop-shadow(1px 1px 0 #000);animation:tipNudge 1.1s ease-in-out infinite}
+@keyframes tipNudge{50%{transform:translateX(2px)}}
+/* methods table */
+.tip .mc{border:1px solid #1c1710;border-radius:2px;background:#2e271e;box-shadow:inset 0 0 0 1px #4a3f31,inset 0 2px 8px rgba(0,0,0,.45)}
+.tip .mc-head,.tip .mc-sub{color:#ff981f;font-weight:700;background:linear-gradient(#4a3f31,#382f25);border-color:#1c1710;box-shadow:inset 0 1px 0 #6a5c46}
+.tip .mc-sub{border-top:1px solid #1c1710}
+.tip .mc-row + .mc-row{border-top:1px solid #1c1710;box-shadow:inset 0 1px 0 #3f362a}
+.tip .mc-lv{color:#c8b48a}
+.tip .mc-name{color:#fff}
+.tip .mc-name small{color:#ff5a45}
+.tip .mc-name code{color:#ffff00}
+.tip .mc-xp{color:#ffff00}
+.tip .mc-row.now{background:linear-gradient(90deg,rgba(255,152,31,.22),rgba(255,152,31,.04));box-shadow:inset 3px 0 0 #ff981f}
+.tip .mc-tag{border-color:#1c1710;color:#c8b48a;background:rgba(0,0,0,.25);border-radius:2px}
+.tip .mc-tag.now{color:#1a1205;background:linear-gradient(#ffb04a,#e07d0c);border-color:#5a3205;text-shadow:none;animation:tipGlow 1.6s ease-in-out infinite}
+.tip .mc-tag.gp{color:#ffff00;background:linear-gradient(#5a4d3a,#3c3227);box-shadow:inset 0 1px 0 #7a6a50}
+@keyframes tipGlow{50%{box-shadow:0 0 6px rgba(255,176,74,.8)}}
+/* requirements, preset cards, chips */
+.tip .rq-head{color:#ff981f;font-weight:700}
+.tip .rq-row{background:rgba(0,0,0,.22);border:1px solid #1c1710;border-radius:2px;box-shadow:inset 0 1px 0 #4a3f31}
+.tip .rq-row.bad{background:rgba(160,20,10,.25)}
+.tip .rq-row.warn{background:rgba(200,140,20,.16)}
+.tip .rq-name{color:#fff}
+.tip .rq-lv{color:#c8b48a}
+.tip .rq-row.bad .rq-lv b{color:#ff5a45}
+.tip .rq-row.warn .rq-lv b{color:#ffb000}
+.tip .rq-sum{border-radius:2px}
+.tip .rq-sum.bad{color:#ff8a7a;background:rgba(160,20,10,.3);border-color:#6e1a10}
+.tip .rq-sum.ok{color:#6ff06f;background:rgba(20,110,20,.25);border-color:#1d5a1d}
+.tip .chip{border-radius:2px;background:rgba(0,0,0,.25);border-color:#1c1710;color:#fff}
+.tip .chip.ok{color:#6ff06f}
+.tip .chip.bad{color:#ff8a7a;background:rgba(160,20,10,.25)}
+.tip .chip.warn{color:#ffb000;background:rgba(200,140,20,.14)}
+.tip .pc-sub,.tip .pc-count{color:#fff}
+.tip .pc-count span,.tip .pc-note{color:#c8b48a}
+.tip .pc-bad{color:#ff8a7a;background:rgba(160,20,10,.25);border-color:#6e1a10;border-radius:2px}
+/* rows slide in one after another when a card opens (up to the first 12) */
+.tip.tip-in .mc-row,.tip.tip-in .rq-row,.tip.tip-in .tip-row,.tip.tip-in .chip{animation:tipRow .22s ease-out backwards}
+.tip.tip-in :is(.mc-row,.rq-row,.tip-row):nth-child(1){animation-delay:42ms}
+.tip.tip-in :is(.mc-row,.rq-row,.tip-row):nth-child(2){animation-delay:64ms}
+.tip.tip-in :is(.mc-row,.rq-row,.tip-row):nth-child(3){animation-delay:86ms}
+.tip.tip-in :is(.mc-row,.rq-row,.tip-row):nth-child(4){animation-delay:108ms}
+.tip.tip-in :is(.mc-row,.rq-row,.tip-row):nth-child(5){animation-delay:130ms}
+.tip.tip-in :is(.mc-row,.rq-row,.tip-row):nth-child(6){animation-delay:152ms}
+.tip.tip-in :is(.mc-row,.rq-row,.tip-row):nth-child(7){animation-delay:174ms}
+.tip.tip-in :is(.mc-row,.rq-row,.tip-row):nth-child(8){animation-delay:196ms}
+.tip.tip-in :is(.mc-row,.rq-row,.tip-row):nth-child(9){animation-delay:218ms}
+.tip.tip-in :is(.mc-row,.rq-row,.tip-row):nth-child(10){animation-delay:240ms}
+.tip.tip-in :is(.mc-row,.rq-row,.tip-row):nth-child(11){animation-delay:262ms}
+.tip.tip-in :is(.mc-row,.rq-row,.tip-row):nth-child(12){animation-delay:284ms}
+@keyframes tipRow{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+
+/* ===== small OSRS hover tooltips (every title= in the app): the game's pale yellow examine box ===== */
+.otip{position:fixed;z-index:1400;max-width:280px;padding:3px 6px 4px;pointer-events:none;display:none;
+  font:11px/1.35 Verdana,Tahoma,sans-serif;color:#000;background:#ffffa0;border:1px solid #000;border-radius:0;
+  box-shadow:2px 2px 0 rgba(0,0,0,.45),0 6px 16px rgba(0,0,0,.35);white-space:pre-line;text-shadow:none;transform-origin:0 0}
+.otip.on{display:block;animation:otipIn .14s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes otipIn{from{opacity:0;transform:scale(.9) translateY(3px)}to{opacity:1;transform:none}}
+/* Reduced motion (Windows "Show animations" off): no pop, sheen, sliding or looping, just a quick fade */
+@keyframes tipFade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.tip *,.tip *::after,.tip *::before{animation:none!important}
+  .tip.tip-in,.otip.on{animation:tipFade .14s ease-out!important}.tip.tip-swap{animation:none!important}.tip.tip-out{animation:tipOut .12s ease-in forwards!important;transform:none}}
 .toasts{position:fixed;bottom:18px;right:18px;display:flex;flex-direction:column;gap:8px;z-index:1400}
 .toast{background:#1d2026;border:1px solid var(--border);border-left:3px solid var(--gold);padding:10px 14px;border-radius:7px;font-size:.82rem;
   box-shadow:0 8px 22px rgba(0,0,0,.5);transition:opacity .3s,transform .3s;max-width:380px}
@@ -1248,6 +1336,7 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
   <div class="ctx-item danger" id="ctxDelete"><span class="ci-trash"></span>Delete task</div>
 </div>
 <div class="tip" id="tip"></div>
+<div class="otip" id="otip" role="tooltip"></div>
 <div class="toasts" id="toasts"></div>
 <datalist id="taskList"></datalist>
 

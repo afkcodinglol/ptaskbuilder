@@ -89,6 +89,9 @@ Buttons sink slightly when pressed. The page makes no sounds.
   level the plan has to reach (their own and what their quests and unfinished prerequisites need), the
   quests and milestones they add (Mithril gloves shows its RFD pick), how many prerequisite quests come
   with them, their repeating tasks, and on a pure, anything that would give Defence XP.
+  The cards are OSRS stone windows that pop open at the cursor (a gold sheen across the title, rows sliding
+  in); every other hover hint in the app is the game's pale yellow tooltip. With reduced motion turned on
+  (Windows "Show animations" off) they just fade in.
 - **Pures and recommended Defence**: only a required Defence level keeps a quest off a pure. A recommended
   one is skipped, so Song of the Elves (60 Defence recommended for the Fragment of Seren) is planned at 1
   Defence.

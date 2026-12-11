@@ -2791,15 +2791,76 @@ function methodCard(s){
     ${subs.length ? `<div class="mc-sub">Subtasks</div>${subs.map(x => row({lbl:x.label, from:x.from, to:99, lo:x.rate, hi:x.rate, ms:[METHOD_BY_ID[x.id]]}, ` <code>:${x.suffix}</code>`)).join('')}` : ''}</div>`;
 }
 
-/* Tooltip */
+/* Tooltip: the OSRS hover card. It's redrawn on every mouse move, so it only animates when something changes:
+   tip-in when it opens (pop, title sheen, rows sliding in), tip-swap when the cursor moves to another item,
+   tip-out as it closes. Sizes come from offsetWidth/Height, which the pop's scale doesn't shrink. */
+let tipHtml = null, tipOff = 0;
+function tipAnim(t, cls){
+  t.classList.remove('tip-in', 'tip-swap', 'tip-out');
+  void t.offsetWidth;
+  t.classList.add(cls);
+}
 function showTip(html, x, y){
   const t = $('#tip');
-  t.innerHTML = html; t.style.display = 'block';
-  const r = t.getBoundingClientRect();
-  t.style.left = Math.min(x + 14, innerWidth - r.width - 8) + 'px';
-  t.style.top = Math.min(y + 14, innerHeight - r.height - 8) + 'px';
+  clearTimeout(tipOff);
+  if(t.style.display !== 'block' || t.classList.contains('tip-out')){
+    t.innerHTML = html; tipHtml = html; t.style.display = 'block'; tipAnim(t, 'tip-in');
+  } else if(html !== tipHtml){
+    t.innerHTML = html; tipHtml = html; tipAnim(t, 'tip-swap');
+  }
+  t.style.left = Math.max(8, Math.min(x + 16, innerWidth - t.offsetWidth - 8)) + 'px';
+  t.style.top = Math.max(8, Math.min(y + 16, innerHeight - t.offsetHeight - 8)) + 'px';
 }
-function hideTip(){ $('#tip').style.display = 'none'; }
+function hideTip(){
+  const t = $('#tip');
+  if(t.style.display !== 'block' || t.classList.contains('tip-out')) return;
+  tipAnim(t, 'tip-out');
+  clearTimeout(tipOff);
+  tipOff = setTimeout(() => { t.style.display = 'none'; t.classList.remove('tip-out'); tipHtml = null; }, 120);
+}
+
+/* Small OSRS tooltips in place of the browser's: hovering anything with a title moves the text to data-otip
+   (a title set again later is picked up next time) and shows the game's pale yellow box after a short wait.
+   Elements with no text of their own get the title as their aria-label, so screen readers keep it. Library
+   items with a hover card are skipped. */
+const OTIP_WAIT = 380;
+let otipEl = null, otipTimer = 0, otipX = 0, otipY = 0;
+function otipPlace(){
+  const o = $('#otip');
+  o.style.left = Math.max(6, Math.min(otipX + 12, innerWidth - o.offsetWidth - 6)) + 'px';
+  o.style.top = otipY + 20 + o.offsetHeight > innerHeight - 6 ? (otipY - o.offsetHeight - 8) + 'px' : (otipY + 20) + 'px';
+}
+function otipHide(){ clearTimeout(otipTimer); otipEl = null; $('#otip').classList.remove('on'); }
+document.addEventListener('mouseover', e => {
+  const el = e.target.closest && e.target.closest('[title],[data-otip]');
+  if(el === otipEl) return;
+  otipHide();
+  if(!el || el.closest('#libList .lib-item:not(.st-card)') || el.closest('svg')) return;
+  if(el.hasAttribute('title')){
+    const t = el.getAttribute('title');
+    el.removeAttribute('title');
+    if(!t.trim()){ el.removeAttribute('data-otip'); return; }
+    el.dataset.otip = t;
+    if(!el.hasAttribute('aria-label') && !el.textContent.trim()) el.setAttribute('aria-label', t);
+  }
+  if(!el.dataset.otip) return;
+  otipEl = el; otipX = e.clientX; otipY = e.clientY;
+  otipTimer = setTimeout(() => {
+    if(otipEl !== el || !el.isConnected) return;
+    const o = $('#otip');
+    o.textContent = el.dataset.otip;
+    o.classList.remove('on'); void o.offsetWidth; o.classList.add('on');
+    otipPlace();
+  }, OTIP_WAIT);
+});
+document.addEventListener('mousemove', e => {
+  if(!otipEl) return;
+  otipX = e.clientX; otipY = e.clientY;
+  if($('#otip').classList.contains('on')) otipPlace();
+}, {passive:true});
+document.addEventListener('mouseout', e => { if(otipEl && !(e.relatedTarget && otipEl.contains(e.relatedTarget))) otipHide(); });
+['mousedown', 'keydown', 'wheel'].forEach(ev => document.addEventListener(ev, otipHide, {passive:true, capture:true}));
+window.addEventListener('blur', otipHide);
 
 /* ---------------- Events ---------------- */
 function moveTask(from, to){
