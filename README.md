@@ -521,7 +521,7 @@ Buttons sink slightly when pressed. The page makes no sounds.
   Black Chinchompa Hunter**: Eagles' Peak (box traps), 53, 63 or 73 Hunter, then a farm of that chinchompa
   (HUNTER_FARM), always last; a hunter farm on a chinchompa needs its Hunter level and Eagles' Peak, so it is
   never moved ahead of them; the black chinchompa farm (Wilderness) is planned on hardcore ironmen too.
-  **Zulrah**: 80 Ranged and 80 Magic, nothing else of its own (the levels in every skill and 500 total come
+  **Zulrah**: 80 Ranged and 80 Magic, ending with 45 Prayer (trained last, after the other levels), nothing else of its own (the levels in every skill and 500 total come
   with every goldfarm profile).
   **Blast Furnace**: the coal bag from Motherlode Mine first, 50 Mining, then Smithing to 41 on gold bars at
   the Blast Furnace (forced, after the 50 Mining), where the bot gets the ice gloves itself. Mithril gloves (worn at 1 Defence, the pure's gloves)

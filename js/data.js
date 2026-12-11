@@ -659,8 +659,8 @@ const PRESETS = [
     targets:['QUEST:EAGLES_PEAK'], skills:[['HUNTER',63]], extra:'HUNTER_FARM:RED_CHINCHOMPA'},
   {name:'Black Chinchompa Hunter', sub:"Eagles' Peak (box traps), 73 Hunter, then a black chinchompa farm (Wilderness)", profile:true, icon:'Black_chinchompa',
     targets:['QUEST:EAGLES_PEAK'], skills:[['HUNTER',73]], extra:'HUNTER_FARM:BLACK_CHINCHOMPA'},
-  {name:'Zulrah', sub:'80 Ranged and 80 Magic', profile:true, icon:'Toxic_blowpipe',
-    skills:[['RANGED',80],['MAGIC',80]]},
+  {name:'Zulrah', sub:'80 Ranged and 80 Magic, ending with 45 Prayer', profile:true, icon:'Toxic_blowpipe',
+    skills:[['RANGED',80],['MAGIC',80]], end:[['PRAYER',45]]},
   {name:'Blast Furnace', sub:'Coal bag from Motherlode Mine, 50 Mining, Smithing to gold bars at the Blast Furnace (the bot gets the ice gloves itself)', profile:true, icon:'Ice_gloves',
     skills:[['MINING',50],['SMITHING',41]], methods:{SMITHING:'BF_GOLD'}, extra:'MINIGAME:MLM:COALBAG', actsFirst:true}
 ];

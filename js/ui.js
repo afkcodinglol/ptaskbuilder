@@ -1366,7 +1366,7 @@ function renderLibrary(){
       const p = it.preset;
       left = spriteTag(p.icon ? spriteUrl(p.icon) : p.all ? QP_ICON : spriteSrc((p.targets || []).slice(-1)[0] || (p.extra || '').split('|')[0].split(':').slice(0, 2).join(':')), 'lib-skill-icon');
       const targets = p.all ? allQuestKeys() : (p.targets || []);
-      const pskills = p.skills || [];
+      const pskills = (p.skills || []).concat(p.end || []);
       const done = p.rfdPick ? RFD_SUBS.filter(k => S.done.has(k)).length >= p.rfdPick
         : (targets.length || pskills.length) && targets.every(k => S.done.has(k)) && pskills.every(([s, l]) => lvl(S, s) >= l)
           /* a profile is done once its extra tasks (the chinchompa farm, the coal bag) are in the list too */
@@ -1725,7 +1725,7 @@ function dangerCard(keys, label, onAdd){
   openModal('#dangerModal');
   return true;
 }
-function planAndInsertNow({targets = [], skills = [], acts = [], label, at = null, together = false, actsFirst = false, actsLast = false, allowWild = false}){
+function planAndInsertNow({targets = [], skills = [], acts = [], label, at = null, together = false, actsFirst = false, actsLast = false, allowWild = false, lastSkills = []}){
   const atEnd = at === null || at >= tasks.length;
   let pos = atEnd ? tasks.length : at;
   const start = atEnd ? sim.end : sim.states[pos];
@@ -1775,6 +1775,19 @@ function planAndInsertNow({targets = [], skills = [], acts = [], label, at = nul
   /* every generated list is also shuffled a little (safe moves only), so the same build never comes out
      the same twice */
   if(settings.autofill && newTasks.length > 5) tasks = reorderRandomly(tasks, {from:pos, to:pos + newTasks.length, frac:0.3, ms:1500}).list;
+  /* a profile's closing levels (Zulrah's 45 Prayer) go after the rest of what was added: as much of that
+     training as can move without leaving something unmet (a quest that needs some Prayer keeps the levels
+     it needs ahead of it), so the list ends on it */
+  if(lastSkills.length){
+    const end = pos + newTasks.length, part = tasks.slice(pos, end);
+    const mine = part.filter(t => { const q = parseRaw(t.raw); return q.kind === 'SKILL' && lastSkills.includes(q.skill); });
+    const unmet = list => simulate(list, startState(), opts()).rows.filter(r => r.issues.length).length, base = unmet(tasks);
+    for(let k = 0; k < mine.length; k++){
+      const tail = new Set(mine.slice(k));
+      const moved = tasks.slice(0, pos).concat(part.filter(t => !tail.has(t)), mine.slice(k), tasks.slice(end));
+      if(unmet(moved) <= base){ tasks = moved; break; }
+    }
+  }
   /* a profile's closing tasks (the chinchompa farm, which runs on and on) stay at the end of what was added */
   if(actsLast){
     const keys = new Set(acts.map(a => a.key)), end = pos + newTasks.length, part = tasks.slice(pos, end);
@@ -1843,7 +1856,7 @@ function maxCapeTargets(start){
 function stealthSkills(p, start, want = GOLD_STEALTH.total){
   const o = opts(), lv = {}, goal = {};
   SKILLS.forEach(s => lv[s] = lvl(start, s));
-  (p.skills || []).forEach(([s, l]) => { goal[s] = l; lv[s] = Math.max(lv[s], l); });
+  (p.skills || []).concat(p.end || []).forEach(([s, l]) => { goal[s] = l; lv[s] = Math.max(lv[s], l); });
   const hp = () => {
     let xp = start.xp.HITPOINTS;
     COMBAT_TRAIN.forEach(s => { if(s !== 'HITPOINTS' && lv[s] > lvl(start, s)) xp += Math.max(0, xpFor(lv[s]) - start.xp[s]) / 3; });
@@ -1946,6 +1959,8 @@ function onLibClick(id, wildOk = false){
     if(!wildOk && !p.all && dangerCard(p.targets || [], p.name, () => onLibClick(id, true))) return;
     const targets = (p.all ? allQuestKeys() : (p.targets || [])).map(k => ({key:k, why:`Goal: ${p.name}`}));
     const skills = (p.skills || []).map(([s, l]) => ({skill:s, level:l, why:`Goal: ${p.name}`, forced:(p.methods || {})[s]}));
+    /* a profile's closing levels (end: Zulrah's 45 Prayer) are trained last, after the stealth levels */
+    const endSkills = (p.end || []).map(([s, l]) => ({skill:s, level:l, why:`Goal: ${p.name}`}));
     const acts = (p.all ? repeatingActs() : p.extra ? p.extra.split('|').map(raw => ({key:parseRaw(raw).key, raw, why:`Goal: ${p.name}`})) : []);
     /* goldfarm profiles: some levels in every skill and 500 total level, counted from where the profile's own plan ends (its quests, the ironman opener and any quest XP it
        adds). Quests the planner adds for their XP raise skills past the goals, so trial plans lower the
@@ -1955,17 +1970,18 @@ function onLibClick(id, wildOk = false){
       const endOf = sk => { const P = planBuild({start:sim.end, targets, skills:sk, acts, useOpener, actsFirst:!!p.actsFirst})(mulberry32(1));
         return simulate(P.out.map(t => ({raw:t.raw, why:t.why})), sim.end, opts()).end; };
       const totalOf = S => SKILLS.reduce((n, s) => n + lvl(S, s), 0);
-      const S1 = endOf(skills), goal = GOLD_STEALTH.total;
+      const S1 = endOf(skills.concat(endSkills)), goal = GOLD_STEALTH.total;
       let want = goal, best = null;
       for(let k = 0; k < 4; k++){
         const extra = stealthSkills(p, S1, want).map(x => ({skill:x.skill, level:x.level, why}));
-        const got = totalOf(endOf(skills.concat(extra)));
+        const got = totalOf(endOf(skills.concat(extra, endSkills)));
         if(got >= goal && (!best || got < best.got)) best = {extra, got};
         if(got >= goal && got <= goal + 15) break;
         want += goal - got;
       }
       skills.push(...(best ? best.extra : stealthSkills(p, S1).map(x => ({skill:x.skill, level:x.level, why}))));
     }
+    skills.push(...endSkills);
     /* Autofill off: every quest not already done goes in as single tasks, in the guide's order with each
        quest's prerequisites always ahead of it (requirements are still up to the user) */
     if(!settings.autofill && p.all){
@@ -2004,7 +2020,7 @@ function onLibClick(id, wildOk = false){
       planAndInsert({targets:targets.filter(ok), skills:skills.filter(s => s.skill !== 'DEFENCE'), acts:acts.filter(ok), label:p.name, actsFirst:!!p.actsFirst});
       return;
     }
-    planAndInsert({targets, skills, acts, label:p.name, actsFirst:!!p.actsFirst, actsLast:!!p.profile && !p.actsFirst});
+    planAndInsert({targets, skills, acts, label:p.name, actsFirst:!!p.actsFirst, actsLast:!!p.profile && !p.actsFirst, lastSkills:endSkills.map(x => x.skill)});
     return;
   }
   if(id.startsWith('skill:')){
