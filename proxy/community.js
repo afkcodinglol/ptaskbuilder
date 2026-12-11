@@ -28,7 +28,9 @@ export const MODES = ['iron', 'hcim', 'main', 'hcw', 'main+pure'];
 // What a list is for: an account build, or a goldfarm (its own section in the planner). Older lists: build.
 export const KINDS = ['build', 'goldfarm'];
 // A goldfarm's GP per hour (optional): whole thousands from 1k to 20M (the best methods make about 18M an hour)
-const GP_MIN = 1e3, GP_MAX = 20e6;
+// Goldfarms are Main or Hardcore Worlds accounts; Hardcore Worlds goldfarms can make up to 100M an hour
+const GOLD_MODES = ['main', 'hcw'];
+const GP_MIN = 1e3, gpMax = mode => mode === 'hcw' ? 100e6 : 20e6;
 
 const enc = new TextEncoder();
 async function sha256(s) {
@@ -63,12 +65,13 @@ function readFields(body) {
   const author = clean(body.author, LIMITS.author).replace(/\s+/g, ' ') || 'Anonymous';
   const kind = KINDS.includes(body.kind) ? body.kind : 'build';
   // goldfarms are Main accounts (the planner locks Account Type to Main for them)
-  const mode = kind === 'goldfarm' ? 'main' : MODES.includes(body.mode) ? body.mode : null;
+  const mode = kind === 'goldfarm' ? (GOLD_MODES.includes(body.mode) ? body.mode : 'main') : MODES.includes(body.mode) ? body.mode : null;
   let gp = null;
   if (kind === 'goldfarm' && body.gp != null && body.gp !== '') {
     const n = Number(body.gp);
-    if (Number.isInteger(n) && n > GP_MAX) return { error: "GP per hour: nice try, that's not even possible (20M an hour at most)" };
-    if (!Number.isInteger(n) || n < GP_MIN || n % 1000) return { error: 'GP per hour has to be from 1k to 20M' };
+    const max = gpMax(mode), cap = `${max / 1e6}M`;
+    if (Number.isInteger(n) && n > max) return { error: `GP per hour: nice try, that's not even possible (${cap} an hour at most${mode === 'hcw' ? ' on Hardcore Worlds' : ''})` };
+    if (!Number.isInteger(n) || n < GP_MIN || n % 1000) return { error: `GP per hour has to be from 1k to ${cap}` };
     gp = n;
   }
   if (!mode) return { error: 'Pick an account type' };

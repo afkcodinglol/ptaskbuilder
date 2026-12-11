@@ -15,16 +15,19 @@ const COMM_MODES = {
 };
 const COMM_COMBAT = ['ATTACK','STRENGTH','DEFENCE','HITPOINTS','RANGED','PRAYER','MAGIC'];
 const COMM_TIERS = ['EASY','MEDIUM','HARD','ELITE'];
-/* A goldfarm's GP per hour (optional): typed like 850k or 2M, whole thousands from 1k to 20M (the best
-   methods make about 18M an hour, so 20M leaves room). Blank: the card shows nothing. */
-const COMM_GP_MIN = 1e3, COMM_GP_MAX = 20e6;
-function commParseGp(v){
+/* Goldfarms are Main or Hardcore Worlds accounts. GP per hour (optional): typed like 850k or 2M, whole
+   thousands from 1k up to the cap: 20M on Main (the best methods make about 18M an hour), 100M on Hardcore
+   Worlds. Blank: the card shows nothing. */
+const COMM_GOLD_MODES = ['main', 'hcw'];
+const COMM_GP_MIN = 1e3, commGpMax = mode => mode === 'hcw' ? 100e6 : 20e6;
+function commParseGp(v, mode){
   v = String(v || '').trim();
+  const max = commGpMax(mode), cap = `${max / 1e6}M`;
   if(!v) return {gp:null};
   const m = v.replace(/,/g, '').match(/^(\d+)\s*([km])$/i);
-  if(!m) return {error:'Type it like 850k or 2M (from 1k to 20M)'};
+  if(!m) return {error:`Type it like 850k or 2M (from 1k to ${cap})`};
   const n = +m[1] * (m[2].toLowerCase() === 'k' ? 1e3 : 1e6);
-  if(n > COMM_GP_MAX) return {error:"Nice try, that's not even possible (20M an hour at most)"};
+  if(n > max) return {error:`Nice try, that's not even possible (${cap} an hour at most${mode === 'hcw' ? ' on Hardcore Worlds' : ''})`};
   if(n < COMM_GP_MIN) return {error:'It has to be at least 1k'};
   return {gp:n};
 }
@@ -86,7 +89,7 @@ function commSummary(mode, text){
 /* A card. o: {pending, update, admin, mine, preview} */
 function commCard(p, o){
   o = o || {};
-  const mode = p.kind === 'goldfarm' ? 'main' : p.mode;   /* goldfarms are Main accounts */
+  const mode = p.kind === 'goldfarm' && !COMM_GOLD_MODES.includes(p.mode) ? 'main' : p.mode;   /* goldfarms: Main or HC Worlds */
   const s = commSummary(mode, p.tasks), m = COMM_MODES[mode] || COMM_MODES.main;
   const lines = parseLines(p.tasks || '');
   const big = (icon, val, label) => `<div class="cp-stat"><img src="${COMM_IMG(icon)}" alt=""><b>${val}</b><span>${label}</span></div>`;
@@ -154,17 +157,22 @@ function commRenderBrowse(){
 
 /* ---- Submit ---- */
 function commFields(){
-  const kind = $('#commKind').value, g = kind === 'goldfarm' ? commParseGp($('#commGp').value) : {gp:null};
+  const kind = $('#commKind').value, g = kind === 'goldfarm' ? commParseGp($('#commGp').value, $('#commMode').value) : {gp:null};
   return {name:$('#commName').value.trim(), author:$('#commAuthor').value.trim(), mode:$('#commMode').value, kind,
     gp:g.error ? null : g.gp, desc:$('#commDesc').value.trim(), tasks:$('#commTasks').value};
 }
 /* GP Per Hour shows for goldfarm lists only, with its error under it as you type */
 /* Goldfarm: Account Type switches to Main and locks; Account Build unlocks it and puts back what it was */
 function commGpUi(){
-  const on = $('#commKind').value === 'goldfarm', g = on ? commParseGp($('#commGp').value) : {}, sel = $('#commMode');
-  if(on){ if(!sel.disabled) comm.modeBefore = sel.value; sel.value = 'main'; sel.disabled = true; }
-  else if(sel.disabled){ sel.disabled = false; if(comm.modeBefore && COMM_MODES[comm.modeBefore]) sel.value = comm.modeBefore; }
-  sel.title = on ? 'Goldfarm lists are Main accounts. Switch Profile Type to Account Build to change it.' : '';
+  /* Goldfarm: Account Type is Main or Hardcore Worlds only (the others lock); Account Build unlocks them and
+     puts back what it was */
+  const on = $('#commKind').value === 'goldfarm', sel = $('#commMode');
+  if(on && !comm.goldLock){ comm.goldLock = true; comm.modeBefore = sel.value; }
+  if(on && !COMM_GOLD_MODES.includes(sel.value)) sel.value = 'main';
+  if(!on && comm.goldLock){ comm.goldLock = false; if(comm.modeBefore && COMM_MODES[comm.modeBefore]) sel.value = comm.modeBefore; }
+  [...sel.options].forEach(o => o.disabled = on && !COMM_GOLD_MODES.includes(o.value));
+  sel.title = on ? 'Goldfarm lists are Main or Hardcore Worlds accounts. Switch Profile Type to Account Build for the others.' : '';
+  const g = on ? commParseGp($('#commGp').value, sel.value) : {};
   $('#commGpWrap').hidden = !on;
   $('#commGpErr').textContent = g.error || '';
   $('#commGp').classList.toggle('bad', !!g.error);
@@ -206,7 +214,7 @@ async function commSend(){
   const f = commFields();
   if(!f.name){ commMsg('Give the list a name', 'bad'); $('#commName').focus(); return; }
   if(!parseLines(f.tasks).length){ commMsg('The task list is empty', 'bad'); $('#commTasks').focus(); return; }
-  const g = f.kind === 'goldfarm' ? commParseGp($('#commGp').value) : {};
+  const g = f.kind === 'goldfarm' ? commParseGp($('#commGp').value, f.mode) : {};
   if(g.error){ commMsg(`GP Per Hour: ${g.error}`, 'bad'); $('#commGp').focus(); return; }
   comm.sending = true; commRenderForm(); commMsg('');
   try{
@@ -361,7 +369,7 @@ function commTab(t){
 }
 function openCommunity(){
   commRenderAdmin(); commHideConfirm(); commRenderKeyWarn();
-  if(!$('#commTasks').value && !comm.editing && !$('#commMode').disabled) $('#commMode').value = viewKey();
+  if(!$('#commTasks').value && !comm.editing && !comm.goldLock) $('#commMode').value = viewKey();
   openModal('#commModal');
   commTab(comm.tab === 'pending' && !commAdminKey() ? 'browse' : comm.tab);
   commLoad(true);
@@ -396,10 +404,10 @@ $('#commModal').addEventListener('keydown', e => {
   if(card && e.target === card && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); card.classList.toggle('flipped'); }
 });
 ['#commName','#commAuthor','#commMode','#commKind','#commGp','#commDesc','#commTasks'].forEach(s => $(s).addEventListener('input', commPreview));
-['#commKind','#commGp'].forEach(s => $(s).addEventListener('input', commGpUi));
+['#commKind','#commGp','#commMode'].forEach(s => $(s).addEventListener('input', commGpUi));
 $('#commUsePlan').addEventListener('click', () => {
   if(!tasks.length){ toast('Your plan is empty: add some tasks first', 'warn'); return; }
-  $('#commTasks').value = tasks.map(t => t.raw).join('\n'); if(!$('#commMode').disabled) $('#commMode').value = viewKey(); commPreview();
+  $('#commTasks').value = tasks.map(t => t.raw).join('\n'); if(!comm.goldLock) $('#commMode').value = viewKey(); commPreview();
 });
 $('#commSend').addEventListener('click', commSend);
 $('#commCancelEdit').addEventListener('click', () => { comm.editing = null; commFill({mode:viewKey()}); commMsg(''); commRenderForm(); });
