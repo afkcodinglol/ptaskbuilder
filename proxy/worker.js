@@ -6,7 +6,7 @@
 //   GET  /health                      -> {ok: true}
 //   GET  /wom/:name                   -> Wise Old Man player (cached 60s at the edge)
 //   POST /wom/:name/update            -> ask Wise Old Man to refresh the player from the hiscores
-//   GET  /hs/:mode/:name              -> Jagex hiscores index_lite.json (mode = Jagex's m= value, 0-9)
+//   GET  /hs/:table/:name             -> Jagex hiscores index_lite.json (table = Jagex's m= value, e.g. hiscore_oldschool_hardcore_mains)
 //
 // Every response is JSON-ish passthrough with CORS for the allowed origins.
 
@@ -22,7 +22,8 @@ const ALLOWED_ORIGINS = [
 
 // OSRS display names: 1 to 12 characters, letters, digits, spaces, hyphens, underscores.
 const NAME_RE = /^[A-Za-z0-9 _-]{1,12}$/;
-const MODE_RE = /^[0-9]$/;
+// Jagex hiscore tables, e.g. hiscore_oldschool, hiscore_oldschool_ironman, hiscore_oldschool_hardcore_mains
+const MODE_RE = /^hiscore_oldschool(_[a-z_]+)?$/;
 
 // Identify ourselves without any personal details.
 const UA = 'PureQuestsFilter';
@@ -104,7 +105,7 @@ export default {
       const [, mode, name] = parts;
       if (!MODE_RE.test(mode)) return json({ error: 'bad mode' }, 400, request, env);
       if (!NAME_RE.test(name)) return json({ error: 'bad name' }, 400, request, env);
-      const src = `${UPSTREAM.jagex}/m=${mode}/index_lite.json?player=${encodeURIComponent(name)}`;
+      const src = `${UPSTREAM.jagex}/m=${mode}/index_lite.json?player=${encodeURIComponent(name)}&_=${Date.now()}`;
       return forward(src, { method: 'GET' }, 60, request, env);
     }
 

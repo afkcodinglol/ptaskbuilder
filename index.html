@@ -7814,6 +7814,8 @@ function setStartLevel(s, v){
    a normal account with 0 Defence XP and combat trained (Wise Old Man's build def1 or hp10) is set to Pure.
    Pure is a main account here, so an ironman with 1 Defence stays an Ironman (with a note). HC Worlds
    (Hardcore Worlds, one life) reads Jagex's own table instead (jagexLookup) and sets the Hardcore Worlds type. */
+/* Lookups go through the ptaskbuilder proxy (proxy/worker.js), which forwards to Wise Old Man and Jagex's hiscores */
+const PROXY = 'https://ptaskbuilder-proxy.lethalshotz2.workers.dev';
 const HS_TYPES = [
   {key:'main', name:'Normal', view:'main', icon:'Infernal_cape'},
   {key:'iron', name:'Ironman', view:'iron', icon:'Ironman_chat_badge', ok:t => ['ironman', 'hardcore', 'ultimate'].includes(t)},
@@ -7838,10 +7840,10 @@ function renderHs(){
    reply that isn't the hiscores is tried once more. */
 const jagexPage = (T, name) => `https://secure.runescape.com/m=${T.jagex}/hiscorepersonal?user1=${encodeURIComponent(name)}`;
 async function jagexLookup(name, T, retry = 1){
-  const src = `https://secure.runescape.com/m=${T.jagex}/index_lite.json?player=${encodeURIComponent(name)}&_=${Date.now()}`;
+  const src = `${PROXY}/hs/${T.jagex}/${encodeURIComponent(name)}`;
   const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 25000);
   let r, txt;
-  try{ r = await fetch('https://r.jina.ai/' + src, {signal:ac.signal}); txt = await r.text(); }
+  try{ r = await fetch(src, {signal:ac.signal}); txt = await r.text(); }
   catch(e){ return {fail: e.name === 'AbortError' ? 'the hiscores took too long' : 'the hiscores could not be reached'}; }
   finally{ clearTimeout(tm); }
   if(/error404|returned error 404|^Title: Error - RuneScape|Page not found/m.test(txt)) return {notFound:true};
@@ -7861,7 +7863,8 @@ async function hsLookup(){
   const name = $('#hsName').value.trim().replace(/\s+/g, ' ');
   if(!name){ $('#hsName').focus(); return; }
   if(!/^[A-Za-z0-9 _-]{1,12}$/.test(name)){ hsMsg('An account name is 1 to 12 letters, numbers, spaces, - or _', 'err'); return; }
-  const T = hsType(), url = 'https://api.wiseoldman.net/v2/players/' + encodeURIComponent(name);
+  const T = hsType(), url = PROXY + '/wom/' + encodeURIComponent(name);
+  const updateUrl = url + '/update';
   hsBusy = true; $('#hsGo').disabled = true;
   hsMsg(`Looking up <b>${esc(name)}</b> on the ${T.full || T.name} hiscores`, 'busy');
   if(T.jagex){
@@ -7878,7 +7881,7 @@ async function hsLookup(){
   let d = null, fail = '', fresh = true, recent = false;
   try{
     const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 20000);
-    const r = await fetch(url, {method:'POST', signal:ac.signal});
+    const r = await fetch(updateUrl, {method:'POST', signal:ac.signal});
     clearTimeout(tm);
     if(r.ok) d = await r.json();
     else{
