@@ -846,7 +846,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-11 01:41">v1.179</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-11 01:46">v1.180</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -1064,7 +1064,6 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
     <div class="set-row"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/Quest_point_icon.png" alt="" title="Quests"><img src="https://oldschool.runescape.wiki/images/Stats_icon.png" alt="" title="Skills"></span><div class="set-main"><div class="t">Autofill Skilling/Questing</div><div class="d">Clicking a goal loads a full list with its prerequisites and training. Off: only that task is added.</div></div><label class="switch"><input type="checkbox" id="autofillToggle"><span class="track"></span></label></div>
     <div class="set-row"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/Attack_icon.png" alt="" title="Attack"><img src="https://oldschool.runescape.wiki/images/Mining_icon.png" alt="" title="Mining"><img src="https://oldschool.runescape.wiki/images/Cooking_icon.png" alt="" title="Cooking"></span><div class="set-main"><div class="t">Alternate training skills</div><div class="d">Mixes up the skills so the same one isn't trained twice in a row.</div></div><label class="switch"><input type="checkbox" id="set_spread"><span class="track"></span></label></div>
     <div class="set-row"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/Quest_point_icon.png" alt="" title="Quest"><b>&gt;</b><img src="https://oldschool.runescape.wiki/images/Strength_icon.png" alt="" title="Training"></span><div class="set-main"><div class="t">Quest XP before training</div><div class="d">Does quests that give a skill's XP before training it, and skips Canifis rooftop (40-50 Agility) with Agility quests.</div></div><label class="switch"><input type="checkbox" id="set_questXp"><span class="track"></span></label></div>
-    <div class="set-row"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/Burst_of_Strength.png" alt="" title="Combat route"></span><div class="set-main"><div class="t">Ironman combat quest route</div><div class="d">Fresh ironmen get early combat levels from quests (Waterfall Quest, Fight Arena...) instead of training.</div></div><label class="switch"><input type="checkbox" id="set_combatRoute"><span class="track"></span></label></div>
     <div class="set-row"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/Farming_icon.png" alt="" title="Farming"></span><div class="set-main"><div class="t">Farming quest route</div><div class="d">Farming up to 34 from quests instead of bagged plants.</div></div><label class="switch"><input type="checkbox" id="set_farmRoute"><span class="track"></span></label></div>
     <div class="set-row"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/Grimy_ranarr_weed.png" alt="" title="Grimy ranarr weed"></span><div class="set-main"><div class="t">Farm runs</div><div class="d">Starts herb and tree runs as soon as the account can (ironmen: Bone Voyage, 22 Farming, Wintertodt seeds).</div></div><label class="switch"><input type="checkbox" id="set_farmRuns"><span class="track"></span></label></div>
     <div class="set-row"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/White_berries.png" alt="" title="White berries"></span><div class="set-main"><div class="t">Gather quest items (ironman)</div><div class="d">Gathers each quest's items (ACQUIRE tasks) right before it, with any levels that needs.</div></div><label class="switch"><input type="checkbox" id="set_acquire"><span class="track"></span></label></div>
@@ -6802,7 +6801,7 @@ function mainCombatFix(cfg){
 }
 const DEFAULTS = {mode:'iron', autofill:true, variety:2, capMin:120, questXp:true, enforceRec:true, partner:true,
   defPure:false, wintertodt:true, startMode:'fresh', startLevels:{}, startDone:[], goals:{}, includeQuests:true,
-  genMode:'replace', skillTab:'projected', libTab:'quests', libSort:'optimal_iron', libSortV2:true, spread:true, questPref:'questfirst', acquire:true, hardcore:false, gatherFirst:false, combatRoute:true, farmRoute:true, farmRuns:true, sound:true,
+  genMode:'replace', skillTab:'projected', libTab:'quests', libSort:'optimal_iron', libSortV2:true, spread:true, questPref:'questfirst', acquire:true, hardcore:false, gatherFirst:false, farmRoute:true, farmRuns:true, sound:true,
   lampCfg:startLampCfg(), lampCfgOther:null, lampV2:true, lampV3:true, lampV4:true, lampV5:true, lampV6:true, bg:'', bgAnim:true,
   /* Slayer combat XP, matched to the plugin's Slayer skiller settings (skill limits: -1 never trains it;
      the plugin caps Defence at 1 unless changed) */
@@ -6981,7 +6980,7 @@ function opts(extra){
     /* Quest past Canifis rooftop is part of Quest XP before training (the user, 2026-12-10) */
     questXp:settings.questXp, skipCanifis:!!settings.questXp, enforceRec:recOn(), partner:settings.partner, defPure:settings.defPure, hardcore:oneLife(),
     questUnlock:true, questFactor:0.3,
-    gatherReqs:settings.mode === 'iron' && settings.acquire, gatherMaxMin:300, combatRoute:!!settings.combatRoute, farmRoute:!!settings.farmRoute, farmRuns:!!settings.farmRuns, lampCfg:settings.lampCfg,
+    gatherReqs:settings.mode === 'iron' && settings.acquire, gatherMaxMin:300, combatRoute:!!settings.questXp, farmRoute:!!settings.farmRoute, farmRuns:!!settings.farmRuns, lampCfg:settings.lampCfg,
     /* a new account has 25 coins in its bank (the user, 2026-12-09), which the bot sees once a quest has
        opened the bank (coinsBanked: the list opens with one). An account with entered or looked-up stats
        has an unknown bank (the hiscores have levels only), so it starts from 0 coins:
@@ -7025,7 +7024,7 @@ const modeName = () => isHardcore() ? 'hcim' : isHcw() ? 'hcw' : settings.mode;
 const viewKey = () => modeName() + (settings.defPure ? '+pure' : '');
 /* The ironman-only settings come on when switching to Ironman or Hardcore and go off when switching to
    Main or turning Pure on; in between they stay as set in Planner settings */
-const IRON_SETTINGS = ['combatRoute', 'farmRoute', 'farmRuns', 'acquire'];
+const IRON_SETTINGS = ['farmRoute', 'farmRuns', 'acquire'];
 function ironDefaults(key){
   if(key === viewKey()) return;
   /* a neon sweep across the settings button: its settings just changed */
@@ -9667,10 +9666,10 @@ function bind(){
   $('#optimizeBtn').addEventListener('click', openOptimize);
   $('#shuffleBtn').addEventListener('click', shuffleList);
   $('#settingsBtn').addEventListener('click', () => {
-    ['questXp','partner','spread','acquire','combatRoute','farmRoute','farmRuns'].forEach(k => $('#set_' + k).checked = !!settings[k]);
+    ['questXp','partner','spread','acquire','farmRoute','farmRuns'].forEach(k => $('#set_' + k).checked = !!settings[k]);
     openModal('#settingsModal');
   });
-  ['questXp','partner','spread','combatRoute','farmRoute','farmRuns'].forEach(k => $('#set_' + k).addEventListener('change', e => { settings[k] = e.target.checked; renderAll(); }));
+  ['questXp','partner','spread','farmRoute','farmRuns'].forEach(k => $('#set_' + k).addEventListener('change', e => { settings[k] = e.target.checked; renderAll(); }));
   /* Slayer combat XP: on/off, main style, and the plugin's skill limits */
   const slayUi = () => {
     const lim = Object.assign({}, DEFAULTS.slayerLim, settings.slayerLim);
@@ -10110,7 +10109,7 @@ function openerInto(){
   if(!tasks.length || tasks.some(t => t.hc)) return false;
   const start = startState();
   const P = createPlanner(start, opts({variety:0}));
-  emitOpener(P, hasStarterTask(), !!settings.combatRoute);
+  emitOpener(P, hasStarterTask(), !!settings.questXp);
   const keys = new Set(P.out.map(t => parseRaw(t.raw).key).filter(Boolean));
   const rest = tasks.filter(t => { const p = parseRaw(t.raw); return !(p.kind === 'QUEST' && keys.has(p.key)); });
   let list = P.out.concat(rest);   /* ACQUIRE tasks: normalizeView, after this */
