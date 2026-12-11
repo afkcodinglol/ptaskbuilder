@@ -163,14 +163,23 @@ function commFields(){
 }
 /* GP Per Hour shows for goldfarm lists only, with its error under it as you type */
 /* Goldfarm: Account Type switches to Main and locks; Account Build unlocks it and puts back what it was */
+/* Account Type's options: every type, or only Main and Hardcore Worlds for a goldfarm (the others leave the
+   list, not just greyed out) */
+function commModeOpts(gold){
+  const sel = $('#commMode');
+  comm.allModeOpts = comm.allModeOpts || [...sel.options];
+  const want = comm.allModeOpts.filter(o => !gold || COMM_GOLD_MODES.includes(o.value));
+  if(want.length !== sel.options.length) sel.replaceChildren(...want);
+}
 function commGpUi(){
-  /* Goldfarm: Account Type is Main or Hardcore Worlds only (the others lock); Account Build unlocks them and
-     puts back what it was */
+  /* Goldfarm: Account Type is Main or Hardcore Worlds only; Account Build brings the others back and puts
+     back what it was */
   const on = $('#commKind').value === 'goldfarm', sel = $('#commMode');
-  if(on && !comm.goldLock){ comm.goldLock = true; comm.modeBefore = sel.value; }
-  if(on && !COMM_GOLD_MODES.includes(sel.value)) sel.value = 'main';
-  if(!on && comm.goldLock){ comm.goldLock = false; if(comm.modeBefore && COMM_MODES[comm.modeBefore]) sel.value = comm.modeBefore; }
-  [...sel.options].forEach(o => o.disabled = on && !COMM_GOLD_MODES.includes(o.value));
+  let val = sel.value;
+  if(on && !comm.goldLock){ comm.goldLock = true; comm.modeBefore = val; }
+  if(on && !COMM_GOLD_MODES.includes(val)) val = 'main';
+  if(!on && comm.goldLock){ comm.goldLock = false; if(comm.modeBefore && COMM_MODES[comm.modeBefore]) val = comm.modeBefore; }
+  commModeOpts(on); sel.value = val;
   sel.title = on ? 'Goldfarm lists are Main or Hardcore Worlds accounts. Switch Profile Type to Account Build for the others.' : '';
   const g = on ? commParseGp($('#commGp').value, sel.value) : {};
   $('#commGpWrap').hidden = !on;
@@ -188,6 +197,7 @@ function commPreview(){
   }, 250);
 }
 function commFill(f){
+  comm.goldLock = false; commModeOpts(false);   /* every account type, so the list's own one can be set */
   $('#commName').value = f.name || ''; $('#commAuthor').value = f.author && f.author !== 'Anonymous' ? f.author : '';
   $('#commMode').value = COMM_MODES[f.mode] ? f.mode : viewKey(); $('#commDesc').value = f.desc || ''; $('#commTasks').value = f.tasks || '';
   $('#commKind').value = f.kind === 'goldfarm' ? 'goldfarm' : comm.tab === 'gold' && !f.name ? 'goldfarm' : 'build';
