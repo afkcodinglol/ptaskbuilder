@@ -753,6 +753,25 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 .tip-row > div{display:flex;flex-wrap:wrap;gap:3px;align-items:center}
 .tip .ok{color:var(--ok)}.tip .bad{color:#fca5a5}
 .tip-foot{margin-top:6px;color:var(--dim);font-size:.7rem}
+/* a skill's methods card (in the skill tooltips) */
+.tip:has(.mc){max-width:380px}
+.mc{margin-top:6px;border:1px solid var(--border);border-radius:7px;overflow:hidden;background:#14161b}
+.mc-head,.mc-row{display:grid;grid-template-columns:46px 1fr auto;gap:8px;padding:4px 8px;align-items:start}
+.mc-head{font-size:.64rem;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);background:#0d0e11;border-bottom:1px solid var(--border)}
+.mc-row + .mc-row{border-top:1px solid var(--border-soft)}
+.mc-lv{color:var(--muted);font-variant-numeric:tabular-nums}
+.mc-name{color:#d4d9e1}
+.mc-name small{display:block;color:#fca5a5;font-size:.68rem}
+.mc-name code{font-size:.68rem;color:var(--gold)}
+.mc-xp{color:#ffff00;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.mc-row.now{background:var(--gold-soft)}
+.mc-row.locked .mc-name,.mc-row.locked .mc-xp{opacity:.6}
+.mc-tag{font-style:normal;font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-left:5px;padding:0 4px;border-radius:3px;border:1px solid var(--border);color:var(--muted);vertical-align:1px}
+.mc-tag.now{color:#1a1205;background:var(--gold);border-color:var(--gold)}
+.mc-tag.gp{color:#e8c66a}
+.mc-sub{padding:4px 8px;font-size:.64rem;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);background:#0d0e11;border-top:1px solid var(--border)}
+.mc-none{margin-top:6px;color:var(--muted)}
+.mc-at{margin-left:auto;font-weight:400;color:var(--muted);font-size:.7rem}
 .toasts{position:fixed;bottom:18px;right:18px;display:flex;flex-direction:column;gap:8px;z-index:1400}
 .toast{background:#1d2026;border:1px solid var(--border);border-left:3px solid var(--gold);padding:10px 14px;border-radius:7px;font-size:.82rem;
   box-shadow:0 8px 22px rgba(0,0,0,.5);transition:opacity .3s,transform .3s;max-width:380px}
@@ -790,7 +809,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-10 20:40">v1.157</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-10 20:45">v1.158</span></h1></div></div>
   <div class="top-stats" id="topStats"></div>
 </header>
 
@@ -1571,7 +1590,8 @@ const SUBTASKS = {
     {suffix:'GWENITH', label:'Gwenith Glide', desc:'Only the Gwenith Glide trial', from:72, rate:55000, pre:'PANDEMONIUM'}],
   COOKING: [
     {suffix:'MESS', label:'Mess hall', desc:'Prioritises the Mess hall', from:25, rate:75000, native:1},
-    {suffix:'COOK', label:'Regular food', desc:'Prioritises regular food cooking', from:1, rate:40000}],
+    {suffix:'COOK', label:'Regular food', desc:'Prioritises regular food cooking', from:1, rate:40000},
+    {suffix:'BANK', label:'Cook banked food', desc:'Cooks raw food from the bank (meant for ironmen)', from:1, rate:60000, native:1}],
   PRAYER: [
     {suffix:'SHARDS', label:'Blessed bone shards', desc:'Blessed bone shards (the ironman default; shards come from stealing valuables)', from:30, rate:200000, native:1}],
   THIEVING: [
@@ -4143,7 +4163,10 @@ function tidyTraining(list, start, o){
     const t = out[i], r = s.rows[i], p = r.p;
     if(!levelTask(p) || p.kind !== 'SKILL' || t.hc || (r.minutes || 0) >= TINY_MIN || /BANK/i.test(p.mod || '')) continue;
     if(i > 0 && /^ACQUIRE:/i.test(out[i - 1].raw.trim())) continue;
-    if(!out.slice(i + 1).some((u, j) => { const q = s.rows[i + 1 + j].p; return levelTask(q) && q.skill === p.skill && q.level > p.level; })) continue;
+    const nq = out.slice(i + 1).map((u, j) => s.rows[i + 1 + j].p).find(q => levelTask(q) && q.skill === p.skill && q.level > p.level);
+    if(!nq) continue;
+    /* the training below a subtask's level (to 30 Prayer before :SHARDS) isn't folded into the subtask */
+    if((nq.mod || '') !== (p.mod || '')) continue;
     const next = out.slice(0, i).concat(out.slice(i + 1)), s2 = simulate(next, start, o);
     if(s2.issues > s.issues) continue;
     out = next; s = s2;
@@ -9151,6 +9174,41 @@ function openCtx(e, i){
 }
 function closeCtx(){ $('#ctxMenu').style.display = 'none'; }
 
+/* A skill's training methods for the account type: level range, method and XP per hour, one row per
+   method (its level brackets joined), the one the plan uses now marked; locked ones show what they need.
+   Then the skill's subtasks (the backend suffixes picked when the skill is added). */
+const kXp = n => n >= 1000 ? (n % 1000 ? (n / 1000).toFixed(1) : n / 1000) + 'k' : String(n);
+function methodCard(s){
+  const S = sim.end, o = opts(), l = lvl(S, s), cur = bestMethod(s, l, S, o);
+  if(s === 'HITPOINTS') return '<div class="mc-none">Trained with combat (a third of the combat XP)</div>';
+  const rows = [];
+  for(const m of METHODS[s] || []){
+    const r = methRate(m, o);
+    if(!r) continue;
+    const alt = isAlt(m, o), lbl = methLabel(m, o), last = rows[rows.length - 1];
+    if(last && last.lbl === lbl && last.alt === alt && last.to === m.from){ last.to = m.to; last.lo = Math.min(last.lo, r); last.hi = Math.max(last.hi, r); last.ms.push(m); continue; }
+    rows.push({lbl, alt, from:m.from, to:m.to, lo:r, hi:r, ms:[m]});
+  }
+  /* a subtask that is one of the methods above (Blackjacking :BJ) shows its suffix there instead */
+  const subs = (SUBTASKS[s] || []).filter(x => {
+    const r = rows.find(y => y.lbl === x.label);
+    if(r) r.code = x.suffix;
+    return !r;
+  });
+  if(!rows.length && !subs.length) return '<div class="mc-none">No supported training method</div>';
+  const row = (x, extra) => {
+    const now = cur && x.ms && x.ms.includes(cur);
+    const need = [...new Set(x.ms.flatMap(m => m.pre))].filter(k => !S.done.has(k)).map(k => (DB[k] || {}).name || k);
+    const gp = x.ms.some(m => m.gp);
+    const tags = [now ? '<i class="mc-tag now">Now</i>' : '', x.alt ? '<i class="mc-tag">Option</i>' : '', gp ? '<i class="mc-tag gp">gp</i>' : ''].join('');
+    return `<div class="mc-row${now ? ' now' : ''}${need.length ? ' locked' : ''}"><span class="mc-lv">${x.from}-${x.to}</span>
+      <span class="mc-name">${esc(x.lbl)}${x.code ? ` <code>:${x.code}</code>` : ''}${tags}${extra || ''}${need.length ? `<small>Needs ${esc(need.join(', '))}</small>` : ''}</span>
+      <span class="mc-xp">${x.lo === x.hi ? kXp(x.lo) : kXp(x.lo) + '-' + kXp(x.hi)}</span></div>`;
+  };
+  return `<div class="mc"><div class="mc-head"><span>Levels</span><span>Method</span><span>XP/h</span></div>${rows.map(x => row(x)).join('')}
+    ${subs.length ? `<div class="mc-sub">Subtasks</div>${subs.map(x => row({lbl:x.label, from:x.from, to:99, lo:x.rate, hi:x.rate, ms:[METHOD_BY_ID[x.id]]}, ` <code>:${x.suffix}</code>`)).join('')}` : ''}</div>`;
+}
+
 /* Tooltip */
 function showTip(html, x, y){
   const t = $('#tip');
@@ -9286,6 +9344,12 @@ function bind(){
   $('#libList').addEventListener('mousemove', e => {
     const it = e.target.closest('.lib-item');
     if(!it){ hideTip(); return; }
+    if(it.dataset.id.startsWith('skill:')){
+      const sk = it.dataset.id.split(':')[1], l = lvl(sim.end, sk);
+      showTip(`<div class="tip-title">${skillImg(sk)} ${SKILL_LABEL(sk)} <span class="mc-at">level ${l} at the end of the list</span></div>
+        ${methodCard(sk)}<div class="tip-foot">Click to add a training goal</div>`, e.clientX, e.clientY);
+      return;
+    }
     const e2 = DB[it.dataset.id];
     if(!e2 || e2.type === 'ACTIVITY'){ hideTip(); return; }
     const S = sim.end;
@@ -9397,11 +9461,10 @@ function bind(){
     const t = e.target.closest('.sk'); if(!t){ hideTip(); return; }
     const s = t.dataset.skill, S = sim.end, xp = Math.floor(S.xp[s]), l = lvl(S, s);
     const nxt = l < 99 ? `${(xpFor(l + 1) - xp).toLocaleString()} XP to level ${l + 1}` : 'Max level';
-    const m = bestMethod(s, l, S, opts());
     showTip(`<div class="tip-title">${skillImg(s)} ${SKILL_LABEL(s)}</div>
       <div class="tip-row"><span>XP</span><div>${xp.toLocaleString()}</div></div>
       <div class="tip-row"><span>Next</span><div>${nxt}</div></div>
-      <div class="tip-row"><span>Method</span><div>${m ? esc(methLabel(m, opts())) + ', ' + Math.round(methRate(m, opts()) / 1000) + 'k/h' : (s === 'HITPOINTS' ? 'Trained with combat' : 'Needs unlock')}</div></div>
+      ${methodCard(s)}
       <div class="tip-foot">At the end of the list. Type your level now in the box (adds no tasks)</div>`, e.clientX, e.clientY);
   });
   $('#skillGrid').addEventListener('mouseleave', hideTip);

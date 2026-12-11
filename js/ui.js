@@ -2508,6 +2508,41 @@ function openCtx(e, i){
 }
 function closeCtx(){ $('#ctxMenu').style.display = 'none'; }
 
+/* A skill's training methods for the account type: level range, method and XP per hour, one row per
+   method (its level brackets joined), the one the plan uses now marked; locked ones show what they need.
+   Then the skill's subtasks (the backend suffixes picked when the skill is added). */
+const kXp = n => n >= 1000 ? (n % 1000 ? (n / 1000).toFixed(1) : n / 1000) + 'k' : String(n);
+function methodCard(s){
+  const S = sim.end, o = opts(), l = lvl(S, s), cur = bestMethod(s, l, S, o);
+  if(s === 'HITPOINTS') return '<div class="mc-none">Trained with combat (a third of the combat XP)</div>';
+  const rows = [];
+  for(const m of METHODS[s] || []){
+    const r = methRate(m, o);
+    if(!r) continue;
+    const alt = isAlt(m, o), lbl = methLabel(m, o), last = rows[rows.length - 1];
+    if(last && last.lbl === lbl && last.alt === alt && last.to === m.from){ last.to = m.to; last.lo = Math.min(last.lo, r); last.hi = Math.max(last.hi, r); last.ms.push(m); continue; }
+    rows.push({lbl, alt, from:m.from, to:m.to, lo:r, hi:r, ms:[m]});
+  }
+  /* a subtask that is one of the methods above (Blackjacking :BJ) shows its suffix there instead */
+  const subs = (SUBTASKS[s] || []).filter(x => {
+    const r = rows.find(y => y.lbl === x.label);
+    if(r) r.code = x.suffix;
+    return !r;
+  });
+  if(!rows.length && !subs.length) return '<div class="mc-none">No supported training method</div>';
+  const row = (x, extra) => {
+    const now = cur && x.ms && x.ms.includes(cur);
+    const need = [...new Set(x.ms.flatMap(m => m.pre))].filter(k => !S.done.has(k)).map(k => (DB[k] || {}).name || k);
+    const gp = x.ms.some(m => m.gp);
+    const tags = [now ? '<i class="mc-tag now">Now</i>' : '', x.alt ? '<i class="mc-tag">Option</i>' : '', gp ? '<i class="mc-tag gp">gp</i>' : ''].join('');
+    return `<div class="mc-row${now ? ' now' : ''}${need.length ? ' locked' : ''}"><span class="mc-lv">${x.from}-${x.to}</span>
+      <span class="mc-name">${esc(x.lbl)}${x.code ? ` <code>:${x.code}</code>` : ''}${tags}${extra || ''}${need.length ? `<small>Needs ${esc(need.join(', '))}</small>` : ''}</span>
+      <span class="mc-xp">${x.lo === x.hi ? kXp(x.lo) : kXp(x.lo) + '-' + kXp(x.hi)}</span></div>`;
+  };
+  return `<div class="mc"><div class="mc-head"><span>Levels</span><span>Method</span><span>XP/h</span></div>${rows.map(x => row(x)).join('')}
+    ${subs.length ? `<div class="mc-sub">Subtasks</div>${subs.map(x => row({lbl:x.label, from:x.from, to:99, lo:x.rate, hi:x.rate, ms:[METHOD_BY_ID[x.id]]}, ` <code>:${x.suffix}</code>`)).join('')}` : ''}</div>`;
+}
+
 /* Tooltip */
 function showTip(html, x, y){
   const t = $('#tip');
@@ -2643,6 +2678,12 @@ function bind(){
   $('#libList').addEventListener('mousemove', e => {
     const it = e.target.closest('.lib-item');
     if(!it){ hideTip(); return; }
+    if(it.dataset.id.startsWith('skill:')){
+      const sk = it.dataset.id.split(':')[1], l = lvl(sim.end, sk);
+      showTip(`<div class="tip-title">${skillImg(sk)} ${SKILL_LABEL(sk)} <span class="mc-at">level ${l} at the end of the list</span></div>
+        ${methodCard(sk)}<div class="tip-foot">Click to add a training goal</div>`, e.clientX, e.clientY);
+      return;
+    }
     const e2 = DB[it.dataset.id];
     if(!e2 || e2.type === 'ACTIVITY'){ hideTip(); return; }
     const S = sim.end;
@@ -2754,11 +2795,10 @@ function bind(){
     const t = e.target.closest('.sk'); if(!t){ hideTip(); return; }
     const s = t.dataset.skill, S = sim.end, xp = Math.floor(S.xp[s]), l = lvl(S, s);
     const nxt = l < 99 ? `${(xpFor(l + 1) - xp).toLocaleString()} XP to level ${l + 1}` : 'Max level';
-    const m = bestMethod(s, l, S, opts());
     showTip(`<div class="tip-title">${skillImg(s)} ${SKILL_LABEL(s)}</div>
       <div class="tip-row"><span>XP</span><div>${xp.toLocaleString()}</div></div>
       <div class="tip-row"><span>Next</span><div>${nxt}</div></div>
-      <div class="tip-row"><span>Method</span><div>${m ? esc(methLabel(m, opts())) + ', ' + Math.round(methRate(m, opts()) / 1000) + 'k/h' : (s === 'HITPOINTS' ? 'Trained with combat' : 'Needs unlock')}</div></div>
+      ${methodCard(s)}
       <div class="tip-foot">At the end of the list. Type your level now in the box (adds no tasks)</div>`, e.clientX, e.clientY);
   });
   $('#skillGrid').addEventListener('mouseleave', hideTip);

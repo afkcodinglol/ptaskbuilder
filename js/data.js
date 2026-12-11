@@ -523,7 +523,8 @@ const SUBTASKS = {
     {suffix:'GWENITH', label:'Gwenith Glide', desc:'Only the Gwenith Glide trial', from:72, rate:55000, pre:'PANDEMONIUM'}],
   COOKING: [
     {suffix:'MESS', label:'Mess hall', desc:'Prioritises the Mess hall', from:25, rate:75000, native:1},
-    {suffix:'COOK', label:'Regular food', desc:'Prioritises regular food cooking', from:1, rate:40000}],
+    {suffix:'COOK', label:'Regular food', desc:'Prioritises regular food cooking', from:1, rate:40000},
+    {suffix:'BANK', label:'Cook banked food', desc:'Cooks raw food from the bank (meant for ironmen)', from:1, rate:60000, native:1}],
   PRAYER: [
     {suffix:'SHARDS', label:'Blessed bone shards', desc:'Blessed bone shards (the ironman default; shards come from stealing valuables)', from:30, rate:200000, native:1}],
   THIEVING: [

@@ -2370,7 +2370,10 @@ function tidyTraining(list, start, o){
     const t = out[i], r = s.rows[i], p = r.p;
     if(!levelTask(p) || p.kind !== 'SKILL' || t.hc || (r.minutes || 0) >= TINY_MIN || /BANK/i.test(p.mod || '')) continue;
     if(i > 0 && /^ACQUIRE:/i.test(out[i - 1].raw.trim())) continue;
-    if(!out.slice(i + 1).some((u, j) => { const q = s.rows[i + 1 + j].p; return levelTask(q) && q.skill === p.skill && q.level > p.level; })) continue;
+    const nq = out.slice(i + 1).map((u, j) => s.rows[i + 1 + j].p).find(q => levelTask(q) && q.skill === p.skill && q.level > p.level);
+    if(!nq) continue;
+    /* the training below a subtask's level (to 30 Prayer before :SHARDS) isn't folded into the subtask */
+    if((nq.mod || '') !== (p.mod || '')) continue;
     const next = out.slice(0, i).concat(out.slice(i + 1)), s2 = simulate(next, start, o);
     if(s2.issues > s.issues) continue;
     out = next; s = s2;
