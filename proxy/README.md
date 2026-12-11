@@ -42,13 +42,15 @@ before anything is sent upstream.
 | --- | --- |
 | `GET /community` | The approved lists |
 | `GET /community/quota` | How many new lists this address can still send in the 24-hour window |
-| `POST /community/submit` | A new list `{name, desc, author, mode, kind, gp, tasks}` (`kind`: `build` or `goldfarm`; `gp`: a goldfarm's optional GP per hour, 1,000 to 20,000,000), waiting for review. Returns its id and a private edit key |
+| `POST /community/submit` | A new list `{name, desc, author, mode, kind, gp, tasks}` (`kind`: `build` or `goldfarm`; `gp`: a goldfarm's optional GP per hour, 1,000 to 20,000,000), live right away for an address's first 3 lists, waiting for review after that. Returns its id and a private edit key |
 | `POST /community/status` | Your lists `{items:[{id, token}]}`: live, waiting, or not approved |
 | `POST /community/:id/update` | A new version of your list (needs its edit key), waiting for review |
 | `GET /community/pending` | Admin: the lists waiting for review |
 | `POST /community/:id/approve`, `/reject`, `/remove` | Admin |
 
 Admin routes need the `X-Admin-Key` header to match the `ADMIN_KEY` secret.
+
+Review: each address's first 3 new lists go live without review (counted forever, in `a:<ipHash>`); later new lists and every update wait for the admin.
 
 Spam limits: 3 new lists per address every 24 hours (addresses are stored only as salted hashes); updates are
 unlimited, but each list holds one waiting update at most (a newer one replaces it); Cloudflare's rate limiter

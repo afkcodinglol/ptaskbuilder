@@ -5,6 +5,10 @@
 //   p:<id>       -> {tokenHash, created, live: fields | null, rejected: bool}   (one per submitted list)
 //   q:<id>       -> {id, fields, isUpdate, submitted}                          (waiting for review: at most one per list)
 //   n:<ipHash>   -> [timestamps] of new lists from one address in the last 24 hours
+//   a:<ipHash>   -> how many of one address's new lists went live without review (kept, so it's "first 3 ever")
+//
+// Review: each address's first AUTO_APPROVE new lists go live right away; later new lists, and every update
+// to a list, wait for the admin.
 //
 // Spam limits:
 //   - NEW_PER_DAY new lists per address in any 24 hours (rolling window). Addresses are stored only as salted hashes.
@@ -16,6 +20,7 @@
 // Admin routes need the X-Admin-Key header to match the ADMIN_KEY secret (npx wrangler secret put ADMIN_KEY).
 
 const NEW_PER_DAY = 3;
+const AUTO_APPROVE = 3;
 const DAY = 24 * 60 * 60 * 1000;
 const MAX_QUEUE = 300;
 const LIMITS = { name: 60, desc: 500, author: 30, tasks: 60000, lines: 1500, body: 100000 };
@@ -132,8 +137,10 @@ export async function community(request, env, parts, json) {
   const recent = async () => (await getJson(kv, 'n:' + who, [])).filter(t => now - t < DAY);
   const quota = async () => {
     const r = await recent();
-    return { remaining: Math.max(0, NEW_PER_DAY - r.length), limit: NEW_PER_DAY, resetsAt: r.length >= NEW_PER_DAY ? Math.min(...r) + DAY : null };
+    return { remaining: Math.max(0, NEW_PER_DAY - r.length), limit: NEW_PER_DAY, resetsAt: r.length >= NEW_PER_DAY ? Math.min(...r) + DAY : null,
+      autoLeft: Math.max(0, AUTO_APPROVE - (await autoUsed())), autoLimit: AUTO_APPROVE };
   };
+  const autoUsed = async () => +(await kv.get('a:' + who)) || 0;
 
   // GET /community: the approved profiles
   if (parts.length === 1 && method === 'GET') {
@@ -145,7 +152,8 @@ export async function community(request, env, parts, json) {
     return json(await quota(), 200);
   }
 
-  // POST /community/submit {name, desc, author, mode, kind, gp, tasks}: a new list, waiting for review
+  // POST /community/submit {name, desc, author, mode, kind, gp, tasks}: a new list. Live right away for an
+  // address's first AUTO_APPROVE lists, waiting for review after that.
   if (parts.length === 2 && parts[1] === 'submit' && write) {
     const r = await recent();
     if (r.length >= NEW_PER_DAY) {
@@ -155,14 +163,21 @@ export async function community(request, env, parts, json) {
     if (tooBig) return json({ error: 'The submission is too big' }, 413);
     const { fields, error } = readFields(body);
     if (error) return json({ error }, 400);
-    if ((await queueSize(kv)) >= MAX_QUEUE) return json({ error: 'Too many lists are waiting for review right now. Try again later.' }, 503);
+    const used = await autoUsed(), live = used < AUTO_APPROVE;
+    if (!live && (await queueSize(kv)) >= MAX_QUEUE) return json({ error: 'Too many lists are waiting for review right now. Try again later.' }, 503);
     const id = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
     const token = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
     r.push(now);
     await kv.put('n:' + who, JSON.stringify(r), { expirationTtl: 86400 + 60 });
-    await kv.put('p:' + id, JSON.stringify({ tokenHash: await sha256(token), created: now, live: null, rejected: false }));
-    await kv.put('q:' + id, JSON.stringify({ id, fields, isUpdate: false, submitted: now }));
-    return json({ id, token, status: 'pending', remaining: NEW_PER_DAY - r.length }, 201);
+    await kv.put('p:' + id, JSON.stringify({ tokenHash: await sha256(token), created: now, live: live ? fields : null, rejected: false }));
+    if (live) {
+      await kv.put('a:' + who, String(used + 1));
+      await setApproved(kv, id, pub(id, fields, now));
+    } else {
+      await kv.put('q:' + id, JSON.stringify({ id, fields, isUpdate: false, submitted: now }));
+    }
+    return json({ id, token, status: live ? 'live' : 'pending', remaining: NEW_PER_DAY - r.length,
+      autoLeft: live ? AUTO_APPROVE - used - 1 : 0, autoLimit: AUTO_APPROVE }, 201);
   }
 
   // POST /community/status {items:[{id, token}]}: your own lists, with what's live and what's waiting

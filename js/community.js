@@ -189,13 +189,14 @@ function commFill(f){
 function commRenderForm(){
   const ed = comm.editing;
   $('#commFormTitle').textContent = ed ? `Updating "${ed.name}"` : 'Send A New List';
-  $('#commSend').textContent = comm.sending ? 'Sending...' : ed ? 'Send Update' : 'Send For Review';
+  const q = comm.quota, auto = !ed && q && q.autoLeft > 0;   /* each address's first 3 lists go live without review */
+  $('#commSend').textContent = comm.sending ? 'Sending...' : ed ? 'Send Update' : auto ? 'Publish List' : 'Send For Review';
   $('#commSend').disabled = comm.sending || (!ed && !!comm.quota && comm.quota.remaining === 0);
   $('#commCancelEdit').hidden = !ed;
-  const q = comm.quota;
-  $('#commQuota').innerHTML = ed ? 'Updates are unlimited. The approved version stays up until the update is approved.'
-    : !q ? 'Each list is checked before it shows in Community Profiles.'
-    : q.remaining ? `You can send <b>${q.remaining}</b> more new list${q.remaining === 1 ? '' : 's'} today (${q.limit} every 24 hours). Updates to your lists are unlimited.`
+  const autoTxt = auto ? `Your first ${q.autoLimit || 3} lists go live right away: <b>${q.autoLeft}</b> left. After that, new lists are checked first. ` : '';
+  $('#commQuota').innerHTML = ed ? 'Updates are unlimited, and are checked before they go live. The live version stays up until then.'
+    : !q ? 'Your first 3 lists go live right away. After that, new lists are checked before they show in Community Profiles.'
+    : q.remaining ? `${autoTxt}You can send <b>${q.remaining}</b> more new list${q.remaining === 1 ? '' : 's'} today (${q.limit} every 24 hours). Updates to your lists are unlimited.`
     : `You've sent ${q.limit} new lists in the last 24 hours${q.resetsAt ? `: you can send another ${commWhen(q.resetsAt)}` : ''}. You can still update your lists.`;
 }
 const commWhen = t => { const m = Math.max(1, Math.round((t - Date.now()) / 60000)); return m < 60 ? `in ${m}m` : `in ${Math.floor(m / 60)}h ${m % 60}m`; };
@@ -219,8 +220,9 @@ async function commSend(){
     } else {
       const d = await commFetch('/submit', {body:f});
       commSaveMine(commMine().concat({id:d.id, token:d.token, name:f.name, saved:false}));
-      if(comm.quota) comm.quota.remaining = d.remaining;
-      commMsg(`Sent! "${f.name}" will show in Community Profiles once it's approved. Save its edit key above.`, 'ok');
+      comm.quota = Object.assign({limit:3}, comm.quota, {remaining:d.remaining, autoLeft:d.autoLeft || 0, autoLimit:d.autoLimit});
+      if(d.status === 'live'){ commMsg(`"${f.name}" is live in Community Profiles! Save its edit key above.`, 'ok'); commLoad(true); }
+      else commMsg(`Sent! "${f.name}" will show in Community Profiles once it's approved. Save its edit key above.`, 'ok');
       commRenderKeyWarn();
       $('#commKeyWarn').scrollIntoView({block:'nearest', behavior:'smooth'});
     }
@@ -282,7 +284,7 @@ async function commLoadMine(){
   const mine = commMine();
   try{
     const d = await commFetch('/status', {body:{items:mine.map(({id, token}) => ({id, token}))}});
-    comm.quota = {remaining:d.remaining, limit:d.limit, resetsAt:d.resetsAt};
+    comm.quota = {remaining:d.remaining, limit:d.limit, resetsAt:d.resetsAt, autoLeft:d.autoLeft || 0, autoLimit:d.autoLimit};
     comm.mine = d.items || [];
   }catch(e){ comm.mine = mine.map(x => ({id:x.id, status:'unknown'})); }
   commRenderMine(); commRenderForm();
