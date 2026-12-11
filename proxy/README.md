@@ -28,6 +28,7 @@ npx wrangler deploy
 | `GET /wom/:name` | Wise Old Man `players/:name` |
 | `POST /wom/:name/update` | Wise Old Man refresh of `:name` |
 | `GET /hs/:table/:name` | `secure.runescape.com/m=:table/index_lite.json?player=:name` |
+| `GET /wikisync/:name[/:world]` | RuneLite Wiki sync profile at `sync.runescape.wiki/runelite/player/:name/:world` (default `STANDARD`) |
 
 `:table` is Jagex's `m=` table name, such as `hiscore_oldschool` or `hiscore_oldschool_hardcore_mains` (`T.jagex` in `index.html`). Names are checked against OSRS name rules
 before anything is sent upstream.

@@ -72,7 +72,7 @@ function mainCombatFix(cfg){
   return cfg;
 }
 const DEFAULTS = {mode:'iron', autofill:true, variety:2, capMin:120, questXp:true, enforceRec:true, partner:true,
-  defPure:false, wintertodt:true, startMode:'fresh', startLevels:{}, goals:{}, includeQuests:true,
+  defPure:false, wintertodt:true, startMode:'fresh', startLevels:{}, startDone:[], goals:{}, includeQuests:true,
   genMode:'replace', skillTab:'projected', libTab:'quests', libSort:'optimal_iron', libSortV2:true, spread:true, questPref:'questfirst', acquire:true, hardcore:false, gatherFirst:false, combatRoute:true, farmRoute:true, farmRuns:true, sound:true,
   lampCfg:startLampCfg(), lampCfgOther:null, lampV2:true, lampV3:true, lampV4:true, lampV5:true, lampV6:true, bg:'', bgAnim:true,
   /* Slayer combat XP, matched to the plugin's Slayer skiller settings (skill limits: -1 never trains it;
@@ -262,7 +262,7 @@ function opts(extra){
     startCoins:settings.startMode === 'custom' ? 0 : 25, coinsBanked:settings.startMode !== 'custom'}, extra || {});
 }
 function recOn(){ return oneLife(); }
-function startState(){ return newState(settings.startMode === 'custom' ? settings.startLevels : null); }
+function startState(){ return newState(settings.startMode === 'custom' ? settings.startLevels : null, settings.startDone); }
 
 /* Pure accounts: why a task can't go on the list ('' when it can). S: the account at that point. */
 function pureReason(raw, S){
@@ -1091,6 +1091,8 @@ function setStartLevel(s, v){
    a normal account with 0 Defence XP and combat trained (Wise Old Man's build def1 or hp10) is set to Pure.
    Pure is a main account here, so an ironman with 1 Defence stays an Ironman (with a note). HC Worlds
    (Hardcore Worlds, one life) reads Jagex's own table instead (jagexLookup) and sets the Hardcore Worlds type. */
+/* Lookups go through the ptaskbuilder proxy (proxy/worker.js), which forwards to Wise Old Man and Jagex's hiscores */
+const PROXY = 'https://ptaskbuilder-proxy.lethalshotz2.workers.dev';
 const HS_TYPES = [
   {key:'main', name:'Normal', view:'main', icon:'Infernal_cape'},
   {key:'iron', name:'Ironman', view:'iron', icon:'Ironman_chat_badge', ok:t => ['ironman', 'hardcore', 'ultimate'].includes(t)},
@@ -1110,15 +1112,14 @@ function renderHs(){
 }
 /* Hardcore Worlds characters are main accounts (they trade) on their own hiscores table, which Wise Old Man
    doesn't read (it gives the name's normal-world stats), and Jagex's index_lite.json has no CORS header. So
-   it's read through Jina Reader (r.jina.ai), which fetches a page and returns its text to any site; the time
-   in the URL keeps it from serving a cached copy. A name not on the table ends at Jagex's 404 page; any other
+   it's read through the proxy, which forwards it to Jagex's hiscores (the time in the URL keeps it from serving a cached copy, and the proxy adds the CORS header). A name not on the table ends at Jagex's 404 page; any other
    reply that isn't the hiscores is tried once more. */
 const jagexPage = (T, name) => `https://secure.runescape.com/m=${T.jagex}/hiscorepersonal?user1=${encodeURIComponent(name)}`;
 async function jagexLookup(name, T, retry = 1){
-  const src = `https://secure.runescape.com/m=${T.jagex}/index_lite.json?player=${encodeURIComponent(name)}&_=${Date.now()}`;
+  const src = `${PROXY}/hs/${T.jagex}/${encodeURIComponent(name)}`;
   const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 25000);
   let r, txt;
-  try{ r = await fetch('https://r.jina.ai/' + src, {signal:ac.signal}); txt = await r.text(); }
+  try{ r = await fetch(src, {signal:ac.signal}); txt = await r.text(); }
   catch(e){ return {fail: e.name === 'AbortError' ? 'the hiscores took too long' : 'the hiscores could not be reached'}; }
   finally{ clearTimeout(tm); }
   if(/error404|returned error 404|^Title: Error - RuneScape|Page not found/m.test(txt)) return {notFound:true};
@@ -1138,7 +1139,8 @@ async function hsLookup(){
   const name = $('#hsName').value.trim().replace(/\s+/g, ' ');
   if(!name){ $('#hsName').focus(); return; }
   if(!/^[A-Za-z0-9 _-]{1,12}$/.test(name)){ hsMsg('An account name is 1 to 12 letters, numbers, spaces, - or _', 'err'); return; }
-  const T = hsType(), url = 'https://api.wiseoldman.net/v2/players/' + encodeURIComponent(name);
+  const T = hsType(), url = PROXY + '/wom/' + encodeURIComponent(name);
+  const updateUrl = url + '/update';
   hsBusy = true; $('#hsGo').disabled = true;
   hsMsg(`Looking up <b>${esc(name)}</b> on the ${T.full || T.name} hiscores`, 'busy');
   if(T.jagex){
@@ -1155,7 +1157,7 @@ async function hsLookup(){
   let d = null, fail = '', fresh = true, recent = false;
   try{
     const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 20000);
-    const r = await fetch(url, {method:'POST', signal:ac.signal});
+    const r = await fetch(updateUrl, {method:'POST', signal:ac.signal});
     clearTimeout(tm);
     if(r.ok) d = await r.json();
     else{
@@ -1176,6 +1178,47 @@ async function hsLookup(){
     hsMsg(`<b>${esc(d.displayName || name)}</b> isn't on the ${T.name} hiscores (Wise Old Man has ${WOM_TYPE[d.type] || 'its type as unknown'}). Pick another type.`, 'err'); return; }
   hsApply(T, name, d, snap, fresh ? `Hiscores checked ${recent ? ago(d.latestSnapshot.createdAt || d.updatedAt) : 'just now'}.`
     : `Wise Old Man's copy from ${ago(d.latestSnapshot.createdAt || d.updatedAt)} (update failed: ${esc(fail)}).`);
+}
+/* WikiSync: RuneLite's Wiki sync plugin data, through the proxy (standard worlds). Sets the levels like a
+   hiscores lookup, and the quests the account has finished (state 2; 0 not started, 1 started), which the
+   list then skips as already completed. Quests are kept until Reset or the next WikiSync lookup. */
+const wikiNorm = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+async function wikiSyncLookup(){
+  if(hsBusy) return;
+  const name = $('#hsName').value.trim().replace(/\s+/g, ' ');
+  if(!name){ $('#hsName').focus(); return; }
+  if(!/^[A-Za-z0-9 _-]{1,12}$/.test(name)){ hsMsg('An account name is 1 to 12 letters, numbers, spaces, - or _', 'err'); return; }
+  const T = hsType();
+  hsBusy = true; $('#hsGo').disabled = true; $('#hsWikiGo').disabled = true;
+  hsMsg(`Looking up <b>${esc(name)}</b> on the wiki sync`, 'busy');
+  let j = null, fail = '', noData = false;
+  try{
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 25000);
+    const r = await fetch(`${PROXY}/wikisync/${encodeURIComponent(name)}`, {signal:ac.signal});
+    clearTimeout(tm);
+    j = await r.json().catch(() => null);
+    if(r.status === 400 && j && j.code === 'NO_USER_DATA') noData = true;
+    else if(!r.ok || !j || !j.quests || !j.levels){ j = null; fail = r.status === 429 ? 'too many lookups right now' : `error ${r.status}`; }
+  }catch(e){ j = null; fail = e.name === 'AbortError' ? 'the wiki sync took too long' : 'the wiki sync could not be reached'; }
+  hsBusy = false; $('#hsGo').disabled = false; $('#hsWikiGo').disabled = false;
+  if(noData){ hsMsg(`<b>${esc(name)}</b> has no wiki sync data. The RuneLite Wiki sync plugin has to have synced this account.`, 'err'); return; }
+  if(!j){ hsMsg(`Couldn't look up <b>${esc(name)}</b>: ${esc(fail)}`, 'err'); return; }
+  const byName = {};
+  Object.values(DB).forEach(e => { if(e.type === 'QUEST') byName[wikiNorm(e.name)] = e.id; });
+  const done = [];
+  let unknown = 0;
+  Object.entries(j.quests).forEach(([n, v]) => {
+    if(v !== 2 || n === '.') return;
+    const id = byName[wikiNorm(n)];
+    if(id) done.push(id); else unknown++;
+  });
+  /* WikiSync levels have no XP: null keeps them ranked, and leaves the 1 Defence pure check to the build */
+  const snap = {};
+  Object.entries(j.levels).forEach(([k, l]) => { snap[k.toLowerCase().replace(/^runecraft$/, 'runecrafting')] = {level:l, experience:null}; });
+  hsApply(T, name, {displayName:j.username || name}, snap, 'Wiki sync checked just now.');
+  settings.startDone = done;
+  renderAll(); save();
+  $('#hsMsg').innerHTML += ` ${done.length} finished quests are marked done${unknown ? ` (${unknown} aren't in the planner)` : ''}.`;
 }
 /* Sets the Stats (and the account type) from a lookup's skills, Wise Old Man's or Jagex's */
 function hsApply(T, name, d, snap, when){
@@ -2970,10 +3013,11 @@ function bind(){
   $('#hsName').value = '';
   renderHs();
   $('#hsForm').addEventListener('submit', e => { e.preventDefault(); hsLookup(); });
+  $('#hsWikiGo').addEventListener('click', wikiSyncLookup);
   $('#hsTypes').addEventListener('click', e => { const b = e.target.closest('button[data-hs]'); if(!b) return;
     settings.hsType = b.dataset.hs; renderHs(); save();
     if($('#hsName').value.trim()) hsLookup(); else $('#hsName').focus(); });
-  $('#startResetBtn').addEventListener('click', () => { settings.startMode = 'fresh'; settings.startLevels = {}; renderAll(); toast('Stats reset to a fresh account'); });
+  $('#startResetBtn').addEventListener('click', () => { settings.startMode = 'fresh'; settings.startLevels = {}; settings.startDone = []; renderAll(); toast('Stats reset to a fresh account'); });
 
   /* Modals */
   $$('[data-close]').forEach(b => b.addEventListener('click', () => closeModal('#' + b.dataset.close)));

@@ -140,12 +140,15 @@ function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t
 function shuffle(arr, rng){ for(let i = arr.length - 1; i > 0; i--){ const j = Math.floor(rng() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
 
 /* ---------------- State ---------------- */
-function newState(levels){
+function newState(levels, doneQuests){
   const xp = {};
   SKILLS.forEach(s => xp[s] = 0);
   xp.HITPOINTS = XP[10];
   if(levels) Object.entries(levels).forEach(([s, l]) => { if(s in xp && l) xp[s] = Math.max(xp[s], XP[Math.max(1, Math.min(99, l))]); });
-  return {xp, done:new Set(), qp:0, items:{}, bg:{}};
+  const S = {xp, done:new Set(), qp:0, items:{}, bg:{}};
+  /* quests the account has finished (WikiSync): marked done, with their quest points, so the list skips them */
+  (doneQuests || []).forEach(id => { const k = 'QUEST:' + id; if(DB[k] && !S.done.has(k)){ S.done.add(k); S.qp += DB[k].qp; } });
+  return S;
 }
 /* items: bank stock of gathered items (lowercase backend name -> amount), for ACQUIRE min-max */
 /* gp: a main account (farm runs with bought saplings earn more: BG_RATES grates) */
