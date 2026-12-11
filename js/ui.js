@@ -80,7 +80,7 @@ const DEFAULTS = {mode:'iron', autofill:true, variety:2, capMin:120, questXp:tru
   slayerCombat:true, slayerStyle:'MELEE', slayerLim:{ATTACK:99, STRENGTH:99, DEFENCE:1, RANGED:99, MAGIC:99}};
 
 let settings = Object.assign({}, DEFAULTS);
-/* Max task is minutes, 15 to 320 (whole minutes) */
+/* Max Task Time is minutes, 15 to 320 (whole minutes) */
 const CAP_MIN = 15, CAP_MAX = 320;
 const capClamp = v => { v = Math.round(+v); return Number.isFinite(v) && v > 0 ? Math.min(CAP_MAX, Math.max(CAP_MIN, v)) : DEFAULTS.capMin; };
 let tasks = [];
@@ -1697,7 +1697,7 @@ function applyCap(){
   tasks = list;
   highlightIdx = -1;
   renderAll();
-  toast(`Max task ${fmtTime(settings.capMin)}: ${n ? `${n} long training task${n === 1 ? '' : 's'} split, and ` : ''}other tasks woven between runs of one skill. Undo (Ctrl+Z) puts the old list back.`, '', 5000);
+  toast(`Max Task Time ${fmtTime(settings.capMin)}: ${n ? `${n} long training task${n === 1 ? '' : 's'} split, and ` : ''}other tasks woven between runs of one skill. Undo (Ctrl+Z) puts the old list back.`, '', 5000);
 }
 /* Add or remove the ironman ACQUIRE tasks on the current list */
 function refreshAcquires(on){

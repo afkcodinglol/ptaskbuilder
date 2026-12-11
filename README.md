@@ -99,7 +99,7 @@ Buttons sink slightly when pressed. The page makes no sounds.
   type uses is tagged Main or Ironman, and the subtask picker lists them all either way.
 - **Difficulty order**: the library's Order dropdown has Difficulty, easiest first, with a heading for each
   (Novice, Intermediate, Experienced, Master, Grandmaster, then Miniquests).
-- **Task plan controls**: the list's own controls sit in two rows under the Task plan title: Max task,
+- **Task plan controls**: the list's own controls sit in two rows under the Task plan title: Max Task Time,
   Settings, Background and Lamp priority, with Shuffle and Optimize at the end; then Undo, Redo and Clear,
   with Import, Export and Shopping list at the end. The toolbar above keeps the account type; Autofill Skilling/Questing is the first
   row of Planner settings.
@@ -197,19 +197,19 @@ Buttons sink slightly when pressed. The page makes no sounds.
   ironman get their seeds gathered first. With it off, mains do bagged plants to 36 Farming, then herb and tree runs up to
   the level the plan needs (bought saplings: fruit trees and hardwood trees too, so they earn faster); any wait
   left over is filled with useful gathering training, never Wintertodt.
-- **Training in chunks**: skill training is split at tool, gear and method milestones and sized to the Max task
-  time (set in minutes, 15 to 320). Max task is a preference, not a hard limit: a chunk ends at the level closest to it (at most a fifth
+- **Training in chunks**: skill training is split at tool, gear and method milestones and sized to the Max Task Time
+  time (set in minutes, 15 to 320). Max Task Time is a preference, not a hard limit: a chunk ends at the level closest to it (at most a fifth
   over) instead of leaving a short piece, and same-skill chunks left back to back become one (also at most a
   fifth over). That join runs once more at the very end of every plan, Autofill fill and Optimize, after the
   ironman gathers are made (an ironman's Cooking from 35 only becomes Mess hall tasks then: Cooking 57 to 70
   came out one level a task). A training task of under 5 minutes is left out at the end when a later task
   of its skill covers it and nothing becomes unmet (one a quest needs right there stays, like Cooking 41 for
-  RFD: Skrach Uglogwee). A single level that takes longer than Max task (high Thieving, Wintertodt) stays one task. Max task holds for a run
+  RFD: Skrach Uglogwee). A single level that takes longer than Max Task Time (high Thieving, Wintertodt) stays one task. Max Task Time holds for a run
   of one skill too: training tasks of the same skill back to back (coin Thieving included) count as one
-  stretch, and where it would pass the Max task the nearest later task that can safely go there (another
+  stretch, and where it would pass the Max Task Time the nearest later task that can safely go there (another
   skill's training first, then quests) moves in between, as long as nothing becomes unmet and the list
-  stays about as fast. Changing Max task updates the list at once: every training task longer than the
-  new Max task is split into pieces that fit, the other skills are woven between them (with Alternate
+  stays about as fast. Changing Max Task Time updates the list at once: every training task longer than the
+  new Max Task Time is split into pieces that fit, the other skills are woven between them (with Alternate
   training skills on), runs are broken up, and gathers are made again; Undo puts the old list back. The same skill is never trained twice in a row when something else can go between. Training rotates
   through at least three skills in a mixed order (never A B A B while a third skill can come forward).
 - **Balanced lists**: quests are spread over the whole list instead of all done as soon as they can be. The

@@ -913,11 +913,12 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .plan-tools .btn.dim{opacity:.5}
 .plan-tools .sel{font:700 .72rem Verdana,sans-serif;color:#ffff00;text-shadow:1px 1px 0 #000;background:#1c1710;border:1px solid #0f0c08;border-radius:2px;box-shadow:inset 0 1px 3px rgba(0,0,0,.8),0 1px 0 #57493a}
 .plan-tools .sel option{color:#ff981f;background:#2b241b}
-/* Max task: minutes, typed or stepped by 5 */
-.cap-wrap{display:inline-flex;align-items:center;gap:4px}
-.plan-tools .cap-in{width:58px;padding:4px 4px 4px 7px;text-align:left}
-.plan-tools .cap-in:focus{border-color:#ff981f;outline:none}
-.cap-unit{font:700 .64rem Verdana,sans-serif;color:#ff981f;text-shadow:1px 1px 0 #000}
+/* Max Task Time: minutes, in a tile like the Stats panel's level boxes (same stone, same yellow numbers, no arrows) */
+.cap-tile{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 6px 0 4px;background:linear-gradient(#433829,#382f22);border:1px solid #1a150e;border-radius:3px;
+  box-shadow:inset 1px 1px 0 #5c4d3a,inset -1px -1px 0 #2a2318;cursor:text}
+.cap-tile:hover{background:linear-gradient(#4d4130,#40362a)}
+.cap-tile .cap-in{width:32px;font-size:12px;padding:1px 0 1px 2px;text-align:left}
+.cap-unit{font:700 11px/1 "Trebuchet MS",Verdana,sans-serif;color:#c8b48a;text-shadow:1px 1px 0 #000}
 .plan-tools .tb-label,.toolbar .tb-label{color:#ff981f;text-shadow:1px 1px 0 #000}
 /* Every other button: carved stone too. Main actions (.btn) are green like Community Profiles' Send and Copy,
    the rest (.btn-ghost) orange on stone, and the danger one red */
@@ -1148,7 +1149,7 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-11 03:25">v1.194</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-11 03:30">v1.195</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -1188,8 +1189,8 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
       <div class="top-stats plan-stats" id="topStats"></div>
       <div class="plan-tools">
         <div class="pt-row">
-          <div class="tb-group"><span class="tb-label">Max task</span>
-            <span class="cap-wrap"><input class="sel cap-in" id="capSel" type="number" min="15" max="320" step="5" inputmode="numeric" aria-label="Max task in minutes" title="How long a training task should run, in minutes (15 to 320). A preference: a task can run a little over rather than leave a short piece, and same-skill tasks back to back merge. Changing it updates the list: longer training tasks are split and other skills woven between them."><span class="cap-unit">min</span></span>
+          <div class="tb-group"><span class="tb-label">Max Task Time</span>
+            <span class="cap-tile"><input class="sk-input cap-in" id="capSel" type="number" min="15" max="320" step="5" inputmode="numeric" aria-label="Max Task Time in minutes" title="How long a training task should run, in minutes (15 to 320). A preference: a task can run a little over rather than leave a short piece, and same-skill tasks back to back merge. Changing it updates the list: longer training tasks are split and other skills woven between them."><span class="cap-unit">min</span></span>
           </div>
           <button class="btn btn-ghost btn-sm" id="settingsBtn" title="Planner settings"></button>
           <button class="btn btn-ghost btn-sm" id="bgBtn" title="Background: an OSRS login screen behind the page"></button>
@@ -7160,7 +7161,7 @@ const DEFAULTS = {mode:'iron', autofill:true, variety:2, capMin:120, questXp:tru
   slayerCombat:true, slayerStyle:'MELEE', slayerLim:{ATTACK:99, STRENGTH:99, DEFENCE:1, RANGED:99, MAGIC:99}};
 
 let settings = Object.assign({}, DEFAULTS);
-/* Max task is minutes, 15 to 320 (whole minutes) */
+/* Max Task Time is minutes, 15 to 320 (whole minutes) */
 const CAP_MIN = 15, CAP_MAX = 320;
 const capClamp = v => { v = Math.round(+v); return Number.isFinite(v) && v > 0 ? Math.min(CAP_MAX, Math.max(CAP_MIN, v)) : DEFAULTS.capMin; };
 let tasks = [];
@@ -8777,7 +8778,7 @@ function applyCap(){
   tasks = list;
   highlightIdx = -1;
   renderAll();
-  toast(`Max task ${fmtTime(settings.capMin)}: ${n ? `${n} long training task${n === 1 ? '' : 's'} split, and ` : ''}other tasks woven between runs of one skill. Undo (Ctrl+Z) puts the old list back.`, '', 5000);
+  toast(`Max Task Time ${fmtTime(settings.capMin)}: ${n ? `${n} long training task${n === 1 ? '' : 's'} split, and ` : ''}other tasks woven between runs of one skill. Undo (Ctrl+Z) puts the old list back.`, '', 5000);
 }
 /* Add or remove the ironman ACQUIRE tasks on the current list */
 function refreshAcquires(on){
