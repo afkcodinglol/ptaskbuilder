@@ -63,10 +63,18 @@ const HIST_KEY = 'osrs_account_builder_history';
    can be added (the Lamp priority button glows green until then). The combat lamp order and the per-quest
    choices keep their defaults. */
 function startLampCfg(){ return Object.assign(JSON.parse(JSON.stringify(DEFAULT_LAMP_CFG)), {order:[]}); }
+const pureLampCfg = () => JSON.parse(JSON.stringify(PURE_LAMP_CFG));
+/* the Lamp priority's defaults for the account type showing (Reset): a pure's, or everyone else's */
+const lampDefault = () => settings.defPure ? pureLampCfg() : startLampCfg();
+/* everyone but pures: Prayer lamps to 43, Defence lamps with no limit */
+function mainCombatFix(cfg){
+  (cfg.combat || []).forEach(x => { if(x.s === 'PRAYER') x.until = 43; if(x.s === 'DEFENCE') delete x.until; });
+  return cfg;
+}
 const DEFAULTS = {mode:'iron', autofill:true, variety:2, capMin:120, questXp:true, enforceRec:true, partner:true,
   defPure:false, wintertodt:true, startMode:'fresh', startLevels:{}, goals:{}, includeQuests:true,
   genMode:'replace', skillTab:'projected', libTab:'quests', libSort:'optimal_iron', libSortV2:true, spread:true, questPref:'questfirst', acquire:true, hardcore:false, gatherFirst:false, combatRoute:true, farmRoute:true, farmRuns:true, sound:true,
-  lampCfg:startLampCfg(), lampV2:true, lampV3:true, lampV4:true, lampV5:true, bg:'', bgAnim:true,
+  lampCfg:startLampCfg(), lampCfgOther:null, lampV2:true, lampV3:true, lampV4:true, lampV5:true, lampV6:true, bg:'', bgAnim:true,
   /* Slayer combat XP, matched to the plugin's Slayer skiller settings (skill limits: -1 never trains it;
      the plugin caps Defence at 1 unless changed) */
   slayerCombat:true, slayerStyle:'MELEE', slayerLim:{ATTACK:99, STRENGTH:99, DEFENCE:1, RANGED:99, MAGIC:99}};
@@ -113,6 +121,14 @@ function load(){
         if(q) for(const [k, [sk]] of Object.entries(LAMP_STRATEGY)) if(!q[k]) q[k] = sk;
         settings.lampV5 = true;
       }
+      /* one time: pures get their own Lamp priority (the pure defaults); everyone else's keeps its Lamp XP list
+         with Prayer lamps to 43 and Defence lamps with no limit */
+      if(!(d.settings || {}).lampV6){
+        const mine = mainCombatFix(JSON.parse(JSON.stringify(settings.lampCfg || startLampCfg())));
+        if(settings.defPure){ settings.lampCfg = pureLampCfg(); settings.lampCfgOther = mine; }
+        else { settings.lampCfg = mine; settings.lampCfgOther = pureLampCfg(); }
+        settings.lampV6 = true;
+      }
       tasks = Array.isArray(d.tasks) ? d.tasks.filter(t => t && t.raw) : [];
       tasks.forEach(t => { t.raw = fixAcquireRaw(t.raw); });
       if(d.views && Array.isArray(d.views.list)) views = d.views;
@@ -156,7 +172,7 @@ function snapshot(){
   const iron = {};
   IRON_SETTINGS.forEach(k => iron[k] = settings[k]);
   return {t:tasks.map(t => intern(JSON.stringify(t))), v:intern(JSON.stringify(views)),
-    s:intern(JSON.stringify({view:viewKey(), iron, lamp:settings.lampCfg}))};
+    s:intern(JSON.stringify({view:viewKey(), iron, lamp:settings.lampCfg, lampO:settings.lampCfgOther}))};
 }
 function restoreSnap(sn){
   tasks = sn.t.map(i => JSON.parse(undoPool[i]));
@@ -165,6 +181,7 @@ function restoreSnap(sn){
   setView(st.view);
   Object.assign(settings, st.iron);
   if(st.lamp) settings.lampCfg = st.lamp;
+  if(st.lampO !== undefined) settings.lampCfgOther = st.lampO;
 }
 /* only the stored strings the steps still use, numbered again */
 function packUndo(){
@@ -287,6 +304,13 @@ function ironDefaults(key){
   b.classList.remove('shine'); void b.offsetWidth; b.classList.add('shine');
   const on = !key.endsWith('+pure') && key !== 'main' && key !== 'hcw';
   IRON_SETTINGS.forEach(k => settings[k] = on);
+  /* pures keep their own Lamp priority: switching to or from Pure swaps the two */
+  const toPure = key.endsWith('+pure');
+  if(toPure !== !!settings.defPure){
+    const other = settings.lampCfgOther;
+    settings.lampCfgOther = settings.lampCfg;
+    settings.lampCfg = other || (toPure ? pureLampCfg() : startLampCfg());
+  }
 }
 function setView(k){ const [m, p] = k.split('+'); settings.mode = m === 'hcim' ? 'iron' : m === 'hcw' ? 'main' : m;
   settings.hardcore = m === 'hcim'; settings.hcw = m === 'hcw'; settings.defPure = p === 'pure'; }
@@ -950,7 +974,7 @@ function bindLampPrio(){
   }, {passive:false});
   $('#lpPick').addEventListener('click', e => { if(e.target.id === 'lpPick') closeLampPick(); });
   $('#lpQuestFilter').addEventListener('input', renderLampPrio);
-  $('#lpReset').addEventListener('click', () => { lpDraft = startLampCfg(); renderLampPrio(); });
+  $('#lpReset').addEventListener('click', () => { lpDraft = lampDefault(); renderLampPrio(); });
   $('#lpSave').addEventListener('click', () => {
     if(lpBusy) return;
     lpBusy = true;
@@ -3207,9 +3231,12 @@ function bigShopBuys(t){
   return t.raw.slice(8).split('&').map(x => { const m = x.match(/^(.*),(\d+)-(\d+)$/); return m ? {name:m[1].trim(), n:+m[3]} : null; })
     .filter(x => x && x.n >= SHOP_BIG && isShopItem(x.name)).map(x => x.name);
 }
-function reorderRandomly(list, {from = 0, to = list.length, frac = 0.1, ms = 2500} = {}){
+/* fixAcquire (the Shuffle button): ACQUIRE tasks stay exactly where they are, nothing moves across them,
+   and they aren't made again afterwards */
+function reorderRandomly(list, {from = 0, to = list.length, frac = 0.1, ms = 2500, fixAcquire = false} = {}){
   const start = startState(), o = opts();
-  const isGather = t => { const w = t.why || ''; return w.startsWith(ACQUIRE_WHY) || isCoinWhy(w) || w.startsWith(GP_WHY); };
+  const isAcq = t => /^ACQUIRE:/i.test(t.raw.trim());
+  const isGather = t => { if(fixAcquire && isAcq(t)) return false; const w = t.why || ''; return w.startsWith(ACQUIRE_WHY) || isCoinWhy(w) || w.startsWith(GP_WHY); };
   const b2b = s => s.rows.filter((r, i) => i && r.p.skill && r.p.level && s.rows[i - 1].p.skill === r.p.skill && s.rows[i - 1].p.level).length;
   /* quests giving Agility XP placed after Canifis rooftop training (40-49 Agility): they go before it */
   const canLate = s => {
@@ -3231,7 +3258,9 @@ function reorderRandomly(list, {from = 0, to = list.length, frac = 0.1, ms = 250
   let cur = [];
   mid.forEach(t => { cur.push(t); if(!isGather(t)){ blocks.push(cur); cur = []; } });
   if(cur.length) blocks.push(cur);
-  const locked = b => b.some(t => parseRaw(t.raw).kind === 'STARTER');
+  const locked = b => b.some(t => parseRaw(t.raw).kind === 'STARTER' || fixAcquire && isAcq(t));
+  /* a move from i to j shifts every block between them: with fixed ACQUIRE tasks it may not pass one */
+  const crosses = (ord, i, j) => fixAcquire && ord.slice(Math.min(i, j), Math.max(i, j) + 1).some(locked);
   /* the opener keeps its order (memoirs, then Hitpoints, then The Forsaken Tower) */
   const hEnd = openerEnd(list);
   let seen = from;
@@ -3255,7 +3284,7 @@ function reorderRandomly(list, {from = 0, to = list.length, frac = 0.1, ms = 250
     for(const d of ds.concat([2, -2, 1, -1])){
       if(tries >= 14) break;
       const i = order.indexOf(b), j = i + d;
-      if(j < 0 || j >= order.length || locked(order[j]) || order[i].inOpener || order[j].inOpener) continue;
+      if(j < 0 || j >= order.length || locked(order[j]) || order[i].inOpener || order[j].inOpener || crosses(order, i, j)) continue;
       tries++;
       const cand = order.slice();
       cand.splice(i, 1);
@@ -3272,7 +3301,7 @@ function reorderRandomly(list, {from = 0, to = list.length, frac = 0.1, ms = 250
     if(locked(order[i])) continue;
     const d = (Math.random() < 0.5 ? -1 : 1) * (1 + Math.floor(Math.random() * 4));
     const j = i + d;
-    if(j < 0 || j >= order.length || locked(order[j]) || order[i].inOpener || order[j].inOpener) continue;
+    if(j < 0 || j >= order.length || locked(order[j]) || order[i].inOpener || order[j].inOpener || crosses(order, i, j)) continue;
     const cand = order.slice();
     const [b] = cand.splice(i, 1);
     cand.splice(j, 0, b);
@@ -3281,7 +3310,7 @@ function reorderRandomly(list, {from = 0, to = list.length, frac = 0.1, ms = 250
     moved++;
   }
   let next = head.concat(order.flat(), tail);
-  if(moved && settings.acquire && settings.mode === 'iron'){
+  if(moved && !fixAcquire && settings.acquire && settings.mode === 'iron'){
     /* the gathers made again for the new order: kept only if that leaves the list as valid and quick */
     next = dropRedundant(addAcquires(next, start, o), start, o);
     const m1 = measure(next);
@@ -3291,7 +3320,7 @@ function reorderRandomly(list, {from = 0, to = list.length, frac = 0.1, ms = 250
 }
 function shuffleList(){
   if(tasks.length < 3){ toast('Add some tasks first'); return; }
-  const {list:next, moved, m0, measure, shops} = reorderRandomly(tasks);
+  const {list:next, moved, m0, measure, shops} = reorderRandomly(tasks, {fixAcquire:true});
   if(!moved){ toast('No safe reorder found: this list is already tightly ordered'); return; }
   const changed = next.filter((t, i) => t !== tasks[i]).length;
   pushUndo();

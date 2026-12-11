@@ -61,6 +61,11 @@ const DEFAULT_LAMP_CFG = {order:[{s:'PRAYER', until:43}, {s:'HERBLORE'}, {s:'SAI
   combat:[{s:'PRAYER', until:43}, {s:'RANGED'}, {s:'MAGIC'}, {s:'STRENGTH'}, {s:'ATTACK'}, {s:'DEFENCE'}, {s:'HITPOINTS'}],
   quests:{THE_TOURIST_TRAP:'AGILITY', CLIENT_OF_KOUREND:'MAGIC', SHADOW_OF_THE_STORM:'RANGED',
     X_MARKS_THE_SPOT:'HUNTER', ERNEST_THE_CHICKEN:'HUNTER'}};
+/* a pure's own Lamp priority (switching to Pure swaps it in): Agility to 70 for the Lamp XP, and the combat
+   lamps with Prayer to 40 and Defence held at 1 */
+const PURE_LAMP_CFG = {order:[{s:'AGILITY', until:70}],
+  combat:[{s:'PRAYER', until:40}, {s:'RANGED'}, {s:'MAGIC'}, {s:'STRENGTH'}, {s:'ATTACK'}, {s:'DEFENCE', until:1}, {s:'HITPOINTS'}],
+  quests:DEFAULT_LAMP_CFG.quests};
 /* early quest lamps set on purpose: the Lamp priority window warns before one is changed */
 const LAMP_STRATEGY = {
   THE_TOURIST_TRAP:['AGILITY', "Good players pick Agility: the two lamps are 9,300 Agility XP (1 to 26 on a fresh account), the slowest skill to train early and one many quests and courses need. Fletching, Smithing and Thieving are all quicker to train.", 'Good players pick Agility'],
@@ -663,7 +668,9 @@ function createPlanner(start, o){
     tickBg(S, isFinite(m) ? m : 0);
     out.push({raw, why: why || ''});
     if(o.onEmit) o.onEmit(p, P);
-    if(o.mode === 'iron' && o.farmRuns && !settingUp && !runsOn() && lvl(S, 'FARMING') >= 22 && S.done.has('QUEST:BONE_VOYAGE'))
+    /* Farm runs on: they start as soon as the account can do them (ironmen: Bone Voyage and 22 Farming;
+       mains buy their seeds and saplings, so 15 Farming for both herb and tree runs) */
+    if(o.farmRuns && !settingUp && !runsOn() && (o.mode === 'iron' ? lvl(S, 'FARMING') >= 22 && S.done.has('QUEST:BONE_VOYAGE') : lvl(S, 'FARMING') >= 15))
       startRuns('Farm runs start as soon as the account can do them');
   }
   /* ---- Repeating farm runs ----
@@ -1056,10 +1063,10 @@ function createPlanner(start, o){
     else { const nm = nextMilestone(s, b); goal = nm && nm.lvl <= T && !ironTool(nm.label) ? `Toward ${nm.label} at ${nm.lvl}` : `Toward ${why.replace(/^(Goal|Your goal): /, '')}`; }
     return `${goal} | ${ml2}`;
   }
-  /* Ironman farming route: before any Farming training below 34, the next route quest not done yet
-     (its prerequisite quests come with it), instead of gp-heavy bagged plants */
+  /* Farming quest route (any account with it on): before any Farming training below 34, the next route
+     quest not done yet (its prerequisite quests come with it), instead of bagged plants */
   function farmRouteStep(s, cur, T){
-    if(s !== 'FARMING' || o.mode !== 'iron' || !o.farmRoute || cur >= FARM_ROUTE_TOP) return null;
+    if(s !== 'FARMING' || !o.farmRoute || cur >= FARM_ROUTE_TOP) return null;
     for(const [id, why] of IRON_FARM_ROUTE){
       const k = 'QUEST:' + id;
       if(S.done.has(k) || unlockTried.has(k) || excluded(k, true)) continue;
@@ -1754,8 +1761,8 @@ const QUEST_ROUTES = {
     ['THE_QUEEN_OF_THIEVES', 'Thieving XP from quests before training it: The Queen of Thieves (2,000)'],
     ['TRIBAL_TOTEM', 'Thieving XP from quests before training it: Tribal Totem (1,775)']]}
 };
-/* Ironman farming route: bagged plants cost a fortune on an ironman, so early Farming comes from
-   quests: Fairytale I (17), RFD Another Cook's Quest and Freeing the Goblin Generals (20),
+/* Farming quest route: early Farming from quests instead of bagged plants (a fortune on an ironman; any
+   account can pick it): Fairytale I (17), RFD Another Cook's Quest and Freeing the Goblin Generals (20),
    The Garden of Death (30) and Garden of Tranquillity (34), then farm runs. */
 const IRON_FARM_ROUTE = [
   ['FAIRYTALE_I', 'Farming XP (Fairytale I)'],
@@ -1764,7 +1771,7 @@ const IRON_FARM_ROUTE = [
   ['THE_GARDEN_OF_DEATH', 'Farming to 30'],
   ['GARDEN_OF_TRANQUILLITY', 'Farming to 34']];
 const FARM_ROUTE_TOP = 34;
-const ROUTE_FARM_WHY = 'Ironman farming route: ';
+const ROUTE_FARM_WHY = 'Farming quest route: ';
 /* Builds the plan without and with the combat route (make(route) returns a planner) and keeps the
    route when it is no slower: it replaces crab training, or moves quests the plan needs anyway
    to the front so everything after them starts with 40 Attack. */

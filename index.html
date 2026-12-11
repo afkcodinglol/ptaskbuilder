@@ -313,8 +313,9 @@ button,select{text-shadow:inherit}
 #bgLayer{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;display:none;background:#000}
 body.has-bg #bgLayer{display:block}
 #bgLayer .bg-img{position:absolute;inset:0;background:center/cover no-repeat var(--bg-url);transform-origin:50% 45%}
-body.bg-anim #bgLayer .bg-img{will-change:transform;backface-visibility:hidden;animation:bgPan 90s ease-in-out infinite alternate}
-@keyframes bgPan{from{transform:translate3d(-4%,0,0) scale(1.12)}to{transform:translate3d(4%,0,0) scale(1.12)}}
+/* about a pixel a frame across a wide screen (25 seconds each way): slower creeps in visible steps */
+body.bg-anim #bgLayer .bg-img{will-change:transform;backface-visibility:hidden;animation:bgPan 25s ease-in-out infinite alternate}
+@keyframes bgPan{from{transform:translate3d(-7%,0,0) scale(1.2)}to{transform:translate3d(7%,0,0) scale(1.2)}}
 body.has-bg{--panel:rgba(20,22,27,.58);--card:rgba(36,40,48,.55);--card-hover:rgba(50,55,66,.68);--border-soft:rgba(255,255,255,.08);--border:rgba(255,255,255,.13)}
 body.has-bg .topbar{background:rgba(14,16,20,.62);backdrop-filter:blur(6px) saturate(1.15)}
 body.has-bg .toolbar{background:rgba(14,16,20,.42);backdrop-filter:blur(6px) saturate(1.15)}
@@ -833,7 +834,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-10 22:32">v1.166</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-10 22:40">v1.167</span></h1></div></div>
   <div class="top-stats" id="topStats"></div>
 </header>
 
@@ -1049,8 +1050,8 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
     <div class="set-row"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/Attack_icon.png" alt="" title="Attack"><img src="https://oldschool.runescape.wiki/images/Mining_icon.png" alt="" title="Mining"><img src="https://oldschool.runescape.wiki/images/Cooking_icon.png" alt="" title="Cooking"></span><div class="set-main"><div class="t">Alternate training skills</div><div class="d">Mixes up the skills so the same one isn't trained twice in a row.</div></div><label class="switch"><input type="checkbox" id="set_spread"><span class="track"></span></label></div>
     <div class="set-row"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/Quest_point_icon.png" alt="" title="Quest"><b>&gt;</b><img src="https://oldschool.runescape.wiki/images/Strength_icon.png" alt="" title="Training"></span><div class="set-main"><div class="t">Quest XP before training</div><div class="d">Does quests that give a skill's XP before training it, and skips Canifis rooftop (40-50 Agility) with Agility quests.</div></div><label class="switch"><input type="checkbox" id="set_questXp"><span class="track"></span></label></div>
     <div class="set-row"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/Burst_of_Strength.png" alt="" title="Combat route"></span><div class="set-main"><div class="t">Ironman combat quest route</div><div class="d">Fresh ironmen get early combat levels from quests (Waterfall Quest, Fight Arena...) instead of training.</div></div><label class="switch"><input type="checkbox" id="set_combatRoute"><span class="track"></span></label></div>
-    <div class="set-row"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/Farming_icon.png" alt="" title="Farming"></span><div class="set-main"><div class="t">Ironman farming quest route</div><div class="d">Ironmen get Farming up to 34 from quests instead of bagged plants.</div></div><label class="switch"><input type="checkbox" id="set_farmRoute"><span class="track"></span></label></div>
-    <div class="set-row"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/Grimy_ranarr_weed.png" alt="" title="Grimy ranarr weed"></span><div class="set-main"><div class="t">Ironman farm runs</div><div class="d">Ironmen start Wintertodt, then herb and tree runs, once they have Bone Voyage and 22 Farming.</div></div><label class="switch"><input type="checkbox" id="set_farmRuns"><span class="track"></span></label></div>
+    <div class="set-row"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/Farming_icon.png" alt="" title="Farming"></span><div class="set-main"><div class="t">Farming quest route</div><div class="d">Farming up to 34 from quests instead of bagged plants.</div></div><label class="switch"><input type="checkbox" id="set_farmRoute"><span class="track"></span></label></div>
+    <div class="set-row"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/Grimy_ranarr_weed.png" alt="" title="Grimy ranarr weed"></span><div class="set-main"><div class="t">Farm runs</div><div class="d">Starts herb and tree runs as soon as the account can (ironmen: Bone Voyage, 22 Farming, Wintertodt seeds).</div></div><label class="switch"><input type="checkbox" id="set_farmRuns"><span class="track"></span></label></div>
     <div class="set-row"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/White_berries.png" alt="" title="White berries"></span><div class="set-main"><div class="t">Gather quest items (ironman)</div><div class="d">Gathers each quest's items (ACQUIRE tasks) right before it, with any levels that needs.</div></div><label class="switch"><input type="checkbox" id="set_acquire"><span class="track"></span></label></div>
     <div class="set-row"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/Slayer_icon.png" alt="" title="Slayer"></span><div class="set-main"><div class="t">Slayer trains combat</div><div class="d">Match your plugin's Slayer settings: your main style, and the highest level Slayer trains each skill to (-1: never trains it).</div>
       <div class="slay-cfg"><label>Main style <select id="set_slayerStyle"><option value="MELEE">Melee</option><option value="RANGED">Ranged</option><option value="MAGIC">Magic</option></select></label>
@@ -1885,6 +1886,11 @@ const DEFAULT_LAMP_CFG = {order:[{s:'PRAYER', until:43}, {s:'HERBLORE'}, {s:'SAI
   combat:[{s:'PRAYER', until:43}, {s:'RANGED'}, {s:'MAGIC'}, {s:'STRENGTH'}, {s:'ATTACK'}, {s:'DEFENCE'}, {s:'HITPOINTS'}],
   quests:{THE_TOURIST_TRAP:'AGILITY', CLIENT_OF_KOUREND:'MAGIC', SHADOW_OF_THE_STORM:'RANGED',
     X_MARKS_THE_SPOT:'HUNTER', ERNEST_THE_CHICKEN:'HUNTER'}};
+/* a pure's own Lamp priority (switching to Pure swaps it in): Agility to 70 for the Lamp XP, and the combat
+   lamps with Prayer to 40 and Defence held at 1 */
+const PURE_LAMP_CFG = {order:[{s:'AGILITY', until:70}],
+  combat:[{s:'PRAYER', until:40}, {s:'RANGED'}, {s:'MAGIC'}, {s:'STRENGTH'}, {s:'ATTACK'}, {s:'DEFENCE', until:1}, {s:'HITPOINTS'}],
+  quests:DEFAULT_LAMP_CFG.quests};
 /* early quest lamps set on purpose: the Lamp priority window warns before one is changed */
 const LAMP_STRATEGY = {
   THE_TOURIST_TRAP:['AGILITY', "Good players pick Agility: the two lamps are 9,300 Agility XP (1 to 26 on a fresh account), the slowest skill to train early and one many quests and courses need. Fletching, Smithing and Thieving are all quicker to train.", 'Good players pick Agility'],
@@ -2487,7 +2493,9 @@ function createPlanner(start, o){
     tickBg(S, isFinite(m) ? m : 0);
     out.push({raw, why: why || ''});
     if(o.onEmit) o.onEmit(p, P);
-    if(o.mode === 'iron' && o.farmRuns && !settingUp && !runsOn() && lvl(S, 'FARMING') >= 22 && S.done.has('QUEST:BONE_VOYAGE'))
+    /* Farm runs on: they start as soon as the account can do them (ironmen: Bone Voyage and 22 Farming;
+       mains buy their seeds and saplings, so 15 Farming for both herb and tree runs) */
+    if(o.farmRuns && !settingUp && !runsOn() && (o.mode === 'iron' ? lvl(S, 'FARMING') >= 22 && S.done.has('QUEST:BONE_VOYAGE') : lvl(S, 'FARMING') >= 15))
       startRuns('Farm runs start as soon as the account can do them');
   }
   /* ---- Repeating farm runs ----
@@ -2880,10 +2888,10 @@ function createPlanner(start, o){
     else { const nm = nextMilestone(s, b); goal = nm && nm.lvl <= T && !ironTool(nm.label) ? `Toward ${nm.label} at ${nm.lvl}` : `Toward ${why.replace(/^(Goal|Your goal): /, '')}`; }
     return `${goal} | ${ml2}`;
   }
-  /* Ironman farming route: before any Farming training below 34, the next route quest not done yet
-     (its prerequisite quests come with it), instead of gp-heavy bagged plants */
+  /* Farming quest route (any account with it on): before any Farming training below 34, the next route
+     quest not done yet (its prerequisite quests come with it), instead of bagged plants */
   function farmRouteStep(s, cur, T){
-    if(s !== 'FARMING' || o.mode !== 'iron' || !o.farmRoute || cur >= FARM_ROUTE_TOP) return null;
+    if(s !== 'FARMING' || !o.farmRoute || cur >= FARM_ROUTE_TOP) return null;
     for(const [id, why] of IRON_FARM_ROUTE){
       const k = 'QUEST:' + id;
       if(S.done.has(k) || unlockTried.has(k) || excluded(k, true)) continue;
@@ -3578,8 +3586,8 @@ const QUEST_ROUTES = {
     ['THE_QUEEN_OF_THIEVES', 'Thieving XP from quests before training it: The Queen of Thieves (2,000)'],
     ['TRIBAL_TOTEM', 'Thieving XP from quests before training it: Tribal Totem (1,775)']]}
 };
-/* Ironman farming route: bagged plants cost a fortune on an ironman, so early Farming comes from
-   quests: Fairytale I (17), RFD Another Cook's Quest and Freeing the Goblin Generals (20),
+/* Farming quest route: early Farming from quests instead of bagged plants (a fortune on an ironman; any
+   account can pick it): Fairytale I (17), RFD Another Cook's Quest and Freeing the Goblin Generals (20),
    The Garden of Death (30) and Garden of Tranquillity (34), then farm runs. */
 const IRON_FARM_ROUTE = [
   ['FAIRYTALE_I', 'Farming XP (Fairytale I)'],
@@ -3588,7 +3596,7 @@ const IRON_FARM_ROUTE = [
   ['THE_GARDEN_OF_DEATH', 'Farming to 30'],
   ['GARDEN_OF_TRANQUILLITY', 'Farming to 34']];
 const FARM_ROUTE_TOP = 34;
-const ROUTE_FARM_WHY = 'Ironman farming route: ';
+const ROUTE_FARM_WHY = 'Farming quest route: ';
 /* Builds the plan without and with the combat route (make(route) returns a planner) and keeps the
    route when it is no slower: it replaces crab training, or moves quests the plan needs anyway
    to the front so everything after them starts with 40 Attack. */
@@ -6766,10 +6774,18 @@ const HIST_KEY = 'osrs_account_builder_history';
    can be added (the Lamp priority button glows green until then). The combat lamp order and the per-quest
    choices keep their defaults. */
 function startLampCfg(){ return Object.assign(JSON.parse(JSON.stringify(DEFAULT_LAMP_CFG)), {order:[]}); }
+const pureLampCfg = () => JSON.parse(JSON.stringify(PURE_LAMP_CFG));
+/* the Lamp priority's defaults for the account type showing (Reset): a pure's, or everyone else's */
+const lampDefault = () => settings.defPure ? pureLampCfg() : startLampCfg();
+/* everyone but pures: Prayer lamps to 43, Defence lamps with no limit */
+function mainCombatFix(cfg){
+  (cfg.combat || []).forEach(x => { if(x.s === 'PRAYER') x.until = 43; if(x.s === 'DEFENCE') delete x.until; });
+  return cfg;
+}
 const DEFAULTS = {mode:'iron', autofill:true, variety:2, capMin:120, questXp:true, enforceRec:true, partner:true,
   defPure:false, wintertodt:true, startMode:'fresh', startLevels:{}, goals:{}, includeQuests:true,
   genMode:'replace', skillTab:'projected', libTab:'quests', libSort:'optimal_iron', libSortV2:true, spread:true, questPref:'questfirst', acquire:true, hardcore:false, gatherFirst:false, combatRoute:true, farmRoute:true, farmRuns:true, sound:true,
-  lampCfg:startLampCfg(), lampV2:true, lampV3:true, lampV4:true, lampV5:true, bg:'', bgAnim:true,
+  lampCfg:startLampCfg(), lampCfgOther:null, lampV2:true, lampV3:true, lampV4:true, lampV5:true, lampV6:true, bg:'', bgAnim:true,
   /* Slayer combat XP, matched to the plugin's Slayer skiller settings (skill limits: -1 never trains it;
      the plugin caps Defence at 1 unless changed) */
   slayerCombat:true, slayerStyle:'MELEE', slayerLim:{ATTACK:99, STRENGTH:99, DEFENCE:1, RANGED:99, MAGIC:99}};
@@ -6816,6 +6832,14 @@ function load(){
         if(q) for(const [k, [sk]] of Object.entries(LAMP_STRATEGY)) if(!q[k]) q[k] = sk;
         settings.lampV5 = true;
       }
+      /* one time: pures get their own Lamp priority (the pure defaults); everyone else's keeps its Lamp XP list
+         with Prayer lamps to 43 and Defence lamps with no limit */
+      if(!(d.settings || {}).lampV6){
+        const mine = mainCombatFix(JSON.parse(JSON.stringify(settings.lampCfg || startLampCfg())));
+        if(settings.defPure){ settings.lampCfg = pureLampCfg(); settings.lampCfgOther = mine; }
+        else { settings.lampCfg = mine; settings.lampCfgOther = pureLampCfg(); }
+        settings.lampV6 = true;
+      }
       tasks = Array.isArray(d.tasks) ? d.tasks.filter(t => t && t.raw) : [];
       tasks.forEach(t => { t.raw = fixAcquireRaw(t.raw); });
       if(d.views && Array.isArray(d.views.list)) views = d.views;
@@ -6859,7 +6883,7 @@ function snapshot(){
   const iron = {};
   IRON_SETTINGS.forEach(k => iron[k] = settings[k]);
   return {t:tasks.map(t => intern(JSON.stringify(t))), v:intern(JSON.stringify(views)),
-    s:intern(JSON.stringify({view:viewKey(), iron, lamp:settings.lampCfg}))};
+    s:intern(JSON.stringify({view:viewKey(), iron, lamp:settings.lampCfg, lampO:settings.lampCfgOther}))};
 }
 function restoreSnap(sn){
   tasks = sn.t.map(i => JSON.parse(undoPool[i]));
@@ -6868,6 +6892,7 @@ function restoreSnap(sn){
   setView(st.view);
   Object.assign(settings, st.iron);
   if(st.lamp) settings.lampCfg = st.lamp;
+  if(st.lampO !== undefined) settings.lampCfgOther = st.lampO;
 }
 /* only the stored strings the steps still use, numbered again */
 function packUndo(){
@@ -6990,6 +7015,13 @@ function ironDefaults(key){
   b.classList.remove('shine'); void b.offsetWidth; b.classList.add('shine');
   const on = !key.endsWith('+pure') && key !== 'main' && key !== 'hcw';
   IRON_SETTINGS.forEach(k => settings[k] = on);
+  /* pures keep their own Lamp priority: switching to or from Pure swaps the two */
+  const toPure = key.endsWith('+pure');
+  if(toPure !== !!settings.defPure){
+    const other = settings.lampCfgOther;
+    settings.lampCfgOther = settings.lampCfg;
+    settings.lampCfg = other || (toPure ? pureLampCfg() : startLampCfg());
+  }
 }
 function setView(k){ const [m, p] = k.split('+'); settings.mode = m === 'hcim' ? 'iron' : m === 'hcw' ? 'main' : m;
   settings.hardcore = m === 'hcim'; settings.hcw = m === 'hcw'; settings.defPure = p === 'pure'; }
@@ -7653,7 +7685,7 @@ function bindLampPrio(){
   }, {passive:false});
   $('#lpPick').addEventListener('click', e => { if(e.target.id === 'lpPick') closeLampPick(); });
   $('#lpQuestFilter').addEventListener('input', renderLampPrio);
-  $('#lpReset').addEventListener('click', () => { lpDraft = startLampCfg(); renderLampPrio(); });
+  $('#lpReset').addEventListener('click', () => { lpDraft = lampDefault(); renderLampPrio(); });
   $('#lpSave').addEventListener('click', () => {
     if(lpBusy) return;
     lpBusy = true;
@@ -9910,9 +9942,12 @@ function bigShopBuys(t){
   return t.raw.slice(8).split('&').map(x => { const m = x.match(/^(.*),(\d+)-(\d+)$/); return m ? {name:m[1].trim(), n:+m[3]} : null; })
     .filter(x => x && x.n >= SHOP_BIG && isShopItem(x.name)).map(x => x.name);
 }
-function reorderRandomly(list, {from = 0, to = list.length, frac = 0.1, ms = 2500} = {}){
+/* fixAcquire (the Shuffle button): ACQUIRE tasks stay exactly where they are, nothing moves across them,
+   and they aren't made again afterwards */
+function reorderRandomly(list, {from = 0, to = list.length, frac = 0.1, ms = 2500, fixAcquire = false} = {}){
   const start = startState(), o = opts();
-  const isGather = t => { const w = t.why || ''; return w.startsWith(ACQUIRE_WHY) || isCoinWhy(w) || w.startsWith(GP_WHY); };
+  const isAcq = t => /^ACQUIRE:/i.test(t.raw.trim());
+  const isGather = t => { if(fixAcquire && isAcq(t)) return false; const w = t.why || ''; return w.startsWith(ACQUIRE_WHY) || isCoinWhy(w) || w.startsWith(GP_WHY); };
   const b2b = s => s.rows.filter((r, i) => i && r.p.skill && r.p.level && s.rows[i - 1].p.skill === r.p.skill && s.rows[i - 1].p.level).length;
   /* quests giving Agility XP placed after Canifis rooftop training (40-49 Agility): they go before it */
   const canLate = s => {
@@ -9934,7 +9969,9 @@ function reorderRandomly(list, {from = 0, to = list.length, frac = 0.1, ms = 250
   let cur = [];
   mid.forEach(t => { cur.push(t); if(!isGather(t)){ blocks.push(cur); cur = []; } });
   if(cur.length) blocks.push(cur);
-  const locked = b => b.some(t => parseRaw(t.raw).kind === 'STARTER');
+  const locked = b => b.some(t => parseRaw(t.raw).kind === 'STARTER' || fixAcquire && isAcq(t));
+  /* a move from i to j shifts every block between them: with fixed ACQUIRE tasks it may not pass one */
+  const crosses = (ord, i, j) => fixAcquire && ord.slice(Math.min(i, j), Math.max(i, j) + 1).some(locked);
   /* the opener keeps its order (memoirs, then Hitpoints, then The Forsaken Tower) */
   const hEnd = openerEnd(list);
   let seen = from;
@@ -9958,7 +9995,7 @@ function reorderRandomly(list, {from = 0, to = list.length, frac = 0.1, ms = 250
     for(const d of ds.concat([2, -2, 1, -1])){
       if(tries >= 14) break;
       const i = order.indexOf(b), j = i + d;
-      if(j < 0 || j >= order.length || locked(order[j]) || order[i].inOpener || order[j].inOpener) continue;
+      if(j < 0 || j >= order.length || locked(order[j]) || order[i].inOpener || order[j].inOpener || crosses(order, i, j)) continue;
       tries++;
       const cand = order.slice();
       cand.splice(i, 1);
@@ -9975,7 +10012,7 @@ function reorderRandomly(list, {from = 0, to = list.length, frac = 0.1, ms = 250
     if(locked(order[i])) continue;
     const d = (Math.random() < 0.5 ? -1 : 1) * (1 + Math.floor(Math.random() * 4));
     const j = i + d;
-    if(j < 0 || j >= order.length || locked(order[j]) || order[i].inOpener || order[j].inOpener) continue;
+    if(j < 0 || j >= order.length || locked(order[j]) || order[i].inOpener || order[j].inOpener || crosses(order, i, j)) continue;
     const cand = order.slice();
     const [b] = cand.splice(i, 1);
     cand.splice(j, 0, b);
@@ -9984,7 +10021,7 @@ function reorderRandomly(list, {from = 0, to = list.length, frac = 0.1, ms = 250
     moved++;
   }
   let next = head.concat(order.flat(), tail);
-  if(moved && settings.acquire && settings.mode === 'iron'){
+  if(moved && !fixAcquire && settings.acquire && settings.mode === 'iron'){
     /* the gathers made again for the new order: kept only if that leaves the list as valid and quick */
     next = dropRedundant(addAcquires(next, start, o), start, o);
     const m1 = measure(next);
@@ -9994,7 +10031,7 @@ function reorderRandomly(list, {from = 0, to = list.length, frac = 0.1, ms = 250
 }
 function shuffleList(){
   if(tasks.length < 3){ toast('Add some tasks first'); return; }
-  const {list:next, moved, m0, measure, shops} = reorderRandomly(tasks);
+  const {list:next, moved, m0, measure, shops} = reorderRandomly(tasks, {fixAcquire:true});
   if(!moved){ toast('No safe reorder found: this list is already tightly ordered'); return; }
   const changed = next.filter((t, i) => t !== tasks[i]).length;
   pushUndo();

@@ -102,7 +102,7 @@ Buttons sink slightly when pressed. The page makes no sounds.
 - **Background**: the Background button (beside the XP filter in the library) opens a window of OSRS login
   screen backgrounds as cards (from the OSRS Wiki's login screen gallery, None first). The chosen one sits behind
   the page, and the panels turn to light frosted glass so the art still shows. Animated (on by default, a
-  switch in the window) slowly pans the picture side to side and back (90 seconds each way). The choice is saved.
+  switch in the window) pans the picture side to side and back (25 seconds each way, about a pixel a frame so it glides). The choice is saved.
 - **Planner settings icons**: each switch has an OSRS sprite (skill icons for Alternate training, a quest
   point > Strength for Quest XP before training, Burst of Strength for the combat route, the Farming icon,
   a grimy ranarr for farm runs, white berries for gathering, the Slayer icon, a phoenix crossbow for partner
@@ -168,14 +168,17 @@ Buttons sink slightly when pressed. The page makes no sounds.
   at all yet always takes its route quest (Recruitment Drive's Herblore for The Dig Site's 10 before an ironman
   has herbs). On ironmen, once Prayer is 43, Herblore is brought to 30 before the first
   30+ lamp so those lamps go on Herblore.
-- **Ironman farming route**: bagged plants are too expensive on an ironman, so Farming below 34 comes from
+- **Farming quest route** (a setting, on by default for ironmen, any account can turn it on): Farming below
+  34 comes from quests instead of bagged plants:
   Fairytale I, RFD: Another Cook's Quest and Freeing the Goblin Generals, The Garden of Death and Garden of
   Tranquillity (Farming 33 from level 1), with their prerequisite quests.
 - **Farm runs**: repeating tasks (herb, tree and birdhouse runs) earn XP in the background between the other
-  tasks, and the plan counts it. Ironmen switch on compost, herb and tree runs as soon as they have Bone Voyage
-  and 22 Farming, after Wintertodt for seeds; bagged plants are never used on ironmen. When a quest needs more
+  tasks, and the plan counts it. With the Farm runs setting on (default for ironmen, any account can turn it on),
+  the runs start as soon as the account can do them: ironmen switch on compost, herb and tree runs once they
+  have Bone Voyage and 22 Farming, after Wintertodt for seeds (bagged plants are never used on ironmen);
+  mains start herb and tree runs at 15 Farming. When a quest needs more
   Farming than the runs have earned, the list does more Wintertodt while they catch up. Birdhouse runs on an
-  ironman get their seeds gathered first. Mains do bagged plants to 36 Farming, then herb and tree runs up to
+  ironman get their seeds gathered first. With it off, mains do bagged plants to 36 Farming, then herb and tree runs up to
   the level the plan needs (bought saplings: fruit trees and hardwood trees too, so they earn faster); any wait
   left over is filled with useful gathering training, never Wintertodt.
 - **Training in chunks**: skill training is split at tool, gear and method milestones and sized to the Max task
@@ -462,11 +465,11 @@ Buttons sink slightly when pressed. The page makes no sounds.
   requirements for your account type, so ironman-only levels on ironmen and recommended levels on hardcore
   accounts. Nothing is removed or moved, quests aren't added for XP, and on an ironman with Acquire on the
   gathers are made again. Turning Autofill on does the same to a list built with it off (Undo puts it back). Its summary shows tasks, quests, training XP and unmet requirements before and after; shuffle
-  reorders slightly without breaking requirements or adding training. Shuffle moves big shop buys first (an
-  ironman's ACQUIRE of 50 or more of an item an NPC shop sells: feathers, raw fish, molten glass),
-  each to a random place 3 to 20 tasks away that keeps the list valid, so accounts running shuffled copies of
-  one list reach the shop at different times and don't empty its stock for each other (new autofills do the
-  same); the toast names the buys it moved. Variety is always on: every autofill picks
+  reorders slightly without breaking requirements or adding training. Shuffle leaves ACQUIRE tasks alone:
+  each stays exactly where it is (nothing moves across it) and they aren't made again. New autofills still
+  move big shop buys (an ironman's ACQUIRE of 50 or more of an item an NPC shop sells: feathers, raw fish,
+  molten glass) to a random place 3 to 20 tasks away that keeps the list valid, so accounts running copies
+  of one list reach the shop at different times. Variety is always on: every autofill picks
   between near-equal plans (within 4% of the fastest) at random, so two people building the same account get
   different lists.
 - **Fixed planner rules**: Wintertodt always trains Firemaking from 50, and quests are done for their XP when
