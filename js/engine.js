@@ -259,7 +259,11 @@ function parseRaw(raw){
   if(parts[0] === 'SKILL'){
     const s = SKILL_ALIASES[parts[1]] || null;
     const l = parseInt(parts[2], 10);
-    return {kind:'SKILL', skill:s, level: isNaN(l) ? null : Math.max(1, Math.min(99, l)), raw:r, mod:parts[3] || ''};
+    const p = {kind:'SKILL', skill:s, level: isNaN(l) ? null : Math.max(1, Math.min(99, l)), raw:r, mod:parts[3] || ''};
+    /* a subtask suffix (SKILL:SAILING:50:CARGO): timed and checked with that method */
+    const sub = s && p.mod && typeof subtaskOf === 'function' ? subtaskOf(s, p.mod) : null;
+    if(sub && !sub.native) p.methodId = sub.id;
+    return p;
   }
   for(let n = parts.length; n >= 1; n--){
     const k = parts.slice(0, n).join(':');
@@ -509,7 +513,7 @@ function simulate(tasks, start, o){
           row.warns.push({t:'text', text:`Faster with ${any.pre.filter(k => !S.done.has(k)).map(k => DB[k].name).join(', ')} (${any.label})`});
         }
         /* a minigame task string would train this faster */
-        if(plain){
+        if(plain && !p.methodId && !p.mod){
           const mg = bestMethod(p.skill, cur, S, o);
           const gpFree = o.mode === 'iron' && best && best.gp && mg && !mg.gp;
           if(mg && mg.raw && (!best || gpFree || methRate(mg, o) > methRate(best, o) * 1.25))
@@ -520,6 +524,7 @@ function simulate(tasks, start, o){
         if(p.methodId){
           const mm = METHOD_BY_ID[p.methodId];
           if(mm && mm.pre.some(k => !S.done.has(k))) row.issues.push(...mm.pre.filter(k => !S.done.has(k)).map(k => ({t:'pre', key:k})));
+          if(mm && mm.sub && cur < mm.from) row.issues.push({t:'text', text:`${mm.label} needs ${mm.from} ${SKILL_LABEL(p.skill)}`});
         }
       }
     }

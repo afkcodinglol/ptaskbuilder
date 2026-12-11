@@ -509,6 +509,37 @@ function methodById(id, l){
   return METHOD_BY_ID[id] || null;
 }
 
+/* Skill subtasks: the backend's optional suffix after a SKILL task's level that picks the method
+   (the bot's docs). Picked when a skill is added from the library; each is a forced method (not in METHODS,
+   so the planner never picks one by itself). native: a suffix the planner already writes for ironmen
+   (:MESS, :SHARDS), timed by the normal methods. Levels and rates are estimates. */
+const SUBTASKS = {
+  SAILING: [
+    {suffix:'CHARTING', label:'Sea charting', desc:'Sea charting first, cargo tasks when there is nothing left to chart', from:1, rate:18000, pre:'PANDEMONIUM'},
+    {suffix:'CARGO', label:'Cargo tasks', desc:'Only cargo tasks (port coin bags)', from:1, rate:25000, pre:'PANDEMONIUM'},
+    {suffix:'TRIALS', label:'Barracuda Trials', desc:'Only Barracuda Trials, the best one available', from:30, rate:40000, pre:'PANDEMONIUM'},
+    {suffix:'TEMPOR', label:'Tempor Tantrum', desc:'Only the Tempor Tantrum trial', from:30, rate:35000, pre:'PANDEMONIUM'},
+    {suffix:'JUBBLY', label:'Jubbly Jive', desc:'Only the Jubbly Jive trial', from:55, rate:45000, pre:'PANDEMONIUM'},
+    {suffix:'GWENITH', label:'Gwenith Glide', desc:'Only the Gwenith Glide trial', from:72, rate:55000, pre:'PANDEMONIUM'}],
+  COOKING: [
+    {suffix:'MESS', label:'Mess hall', desc:'Prioritises the Mess hall', from:25, rate:75000, native:1},
+    {suffix:'COOK', label:'Regular food', desc:'Prioritises regular food cooking', from:1, rate:40000}],
+  PRAYER: [
+    {suffix:'SHARDS', label:'Blessed bone shards', desc:'Blessed bone shards (the ironman default; shards come from stealing valuables)', from:30, rate:200000, native:1}],
+  THIEVING: [
+    {suffix:'BJ', label:'Blackjacking', desc:'Blackjacking (needs The Feud)', from:45, rate:150000, pre:'THE_FEUD'},
+    {suffix:'VARLAMORE', label:'Stealing valuables', desc:'Stealing valuables in Varlamore (needs Children of the Sun)', from:50, rate:72000, pre:'CHILDREN_OF_THE_SUN'}],
+  SLAYER: [
+    {suffix:'BOOST', label:'Point boosting only', desc:'Only boosts Slayer points', from:1, rate:10000}],
+  STRENGTH: [
+    {suffix:'NO_HP', label:'No Hitpoints XP', desc:'Trains Strength without Hitpoints XP', from:1, rate:30000}]};
+Object.entries(SUBTASKS).forEach(([sk, list]) => list.forEach(x => {
+  x.skill = sk; x.id = `SUB_${sk}_${x.suffix}`;
+  const m = M(x.from, 99, x.rate, x.label, {pre:x.pre || '', raw:`SKILL:${sk}:{L}:${x.suffix}`, id:x.id});
+  m.skill = sk; m.sub = true; METHOD_BY_ID[x.id] = m;
+}));
+const subtaskOf = (sk, suffix) => (SUBTASKS[sk] || []).find(x => x.suffix === suffix) || null;
+
 /* Repeating tasks run between the other tasks until their target level: XP per hour of list time,
    by level (estimates: tree runs every few hours with the best tree the level allows, herb runs every
    80 minutes with Wintertodt herb seeds, four birdhouses about once an hour) */

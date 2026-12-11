@@ -1203,9 +1203,10 @@ function libItems(){
   }
   if(tab === 'quests' && settings.libCombat){
     const S = sim.end, sk = settings.libCombat;
-    return sortQuests(Object.values(DB).filter(e => e.type === 'QUEST' && !S.done.has(e.key) && combatXpOf(e, sk).any && !(settings.defPure && pureBlocked(e.key, S)) && !(e.noIron && settings.mode === 'iron'))
+    const items = sortQuests(Object.values(DB).filter(e => e.type === 'QUEST' && !S.done.has(e.key) && combatXpOf(e, sk).any && !(settings.defPure && pureBlocked(e.key, S)) && !(e.noIron && settings.mode === 'iron'))
       .map(e => ({e, miss:missingCount(e, S), tot:totalReqCount(e), xp:combatXpOf(e, sk).total})))
       .map(x => ({id:x.e.key, name:x.e.name, entry:x.e, combat:true, miss:x.miss}));
+    return diffHeads(items);
   }
   if(tab === 'quests'){
     const list = sortQuests(Object.values(DB).filter(e => e.type === 'QUEST').map(e => ({e}))).map(x => x.e);
@@ -1215,7 +1216,7 @@ function libItems(){
     const starters = mode === 'iron' ? [
       {id:'starter:custom', name:'Ironman starter (part 1)', starter:'custom'},
       {id:'IRON_STARTER_PART1', name:'Ironman starter (part 1)', starter:'ban'}] : [];
-    return starters.concat([all, rfd], list.map(e => ({id:e.key, name:e.name, entry:e})));
+    return starters.concat([all, rfd], diffHeads(list.map(e => ({id:e.key, name:e.name, entry:e}))));
   }
   /* the diaries, then the Wilderness Diary presets (its levels and quests: the diary itself isn't supported) */
   if(tab === 'diaries') return Object.values(DB).filter(e => e.type === 'DIARY').map(e => ({id:e.key, name:e.name, entry:e}))
@@ -1225,6 +1226,15 @@ function libItems(){
 /* The library's quest order (the Order dropdown). Items are {e, miss, tot, xp}; the last two sorts only
    apply with the Combat XP filter on (fewest missing requirements, most XP). */
 const QUEST_SORTS_COMBAT = ['missing', 'cxp'];
+/* quest difficulty (the DB's len letter), easiest first; miniquests last */
+const QUEST_DIFF = {n:[0, 'Novice'], i:[1, 'Intermediate'], e:[2, 'Experienced'], m:[3, 'Master'], g:[4, 'Grandmaster'], s:[5, 'Miniquests']};
+const diffOf = e => QUEST_DIFF[e.len] || [6, 'Other'];
+/* the Difficulty order: a heading above each difficulty */
+const diffHeads = items => settings.libSort !== 'difficulty' ? items : items.reduce((out, it) => {
+  const d = it.entry && diffOf(it.entry)[1];
+  if(d && d !== out.last){ out.list.push({header:d}); out.last = d; }
+  out.list.push(it); return out;
+}, {list:[], last:null}).list;
 function sortQuests(items){
   const by = settings.libSort, name = (a, b) => a.e.name.localeCompare(b.e.name);
   const rel = x => QUEST_RELEASE[x.e.key.split(':')[1]] || '9999';
@@ -1233,6 +1243,7 @@ function sortQuests(items){
     optimal: (a, b) => guideIdx(a.e.key, 'main') - guideIdx(b.e.key, 'main') || name(a, b),
     optimal_iron: (a, b) => guideIdx(a.e.key, 'iron') - guideIdx(b.e.key, 'iron') || name(a, b),
     release: (a, b) => rel(a).localeCompare(rel(b)) || name(a, b),
+    difficulty: (a, b) => diffOf(a.e)[0] - diffOf(b.e)[0] || name(a, b),
     qp_asc: (a, b) => (a.e.qp || 0) - (b.e.qp || 0) || name(a, b),
     qp_desc: (a, b) => (b.e.qp || 0) - (a.e.qp || 0) || name(a, b),
     missing: (a, b) => a.miss - b.miss || a.tot - b.tot || b.xp - a.xp || name(a, b),
@@ -1924,10 +1935,21 @@ function onLibClick(id, wildOk = false){
     if(s === 'DEFENCE' && settings.defPure){ toast('Defence stays at 1 on a pure: not added', 'warn'); return; }
     openParam({title:`Train ${SKILL_LABEL(s)}`, desc: settings.autofill
       ? 'Training is split at gear and method milestones and capped at the max task length. Quest unlocks are added when they save time.'
-      : 'Adds a single SKILL task.', kind:'level', value:Math.min(99, lvl(sim.end, s) + 10),
-      onOk: v => {
+      : 'Adds a single SKILL task.', kind:'level', value:Math.min(99, lvl(sim.end, s) + 10), subs:SUBTASKS[s],
+      onOk: (v, subId) => {
         if(s === 'HITPOINTS' && !settings.autofill){ toast('Hitpoints has no backend task; turn Autofill on to train it through combat'); return; }
-        planAndInsert({skills:[{skill:s, level:+v, why:`Goal: ${v} ${SKILL_LABEL(s)}`}], label:`${SKILL_LABEL(s)} ${v}`});
+        const sub = subId ? (SUBTASKS[s] || []).find(x => x.id === subId) : null;
+        if(!sub){ planAndInsert({skills:[{skill:s, level:+v, why:`Goal: ${v} ${SKILL_LABEL(s)}`}], label:`${SKILL_LABEL(s)} ${v}`}); return; }
+        if(+v <= sub.from){ toast(`${sub.label} needs ${sub.from} ${SKILL_LABEL(s)}: pick a target above ${sub.from}`, 'warn'); return; }
+        const why = `Goal: ${v} ${SKILL_LABEL(s)} (${sub.label})`;
+        /* the subtask's quests first (The Feud for blackjacking), then the training with that method alone
+           (below its level the bot's default method gets there first) */
+        const targets = (sub.pre ? sub.pre.split(',') : []).map(k => 'QUEST:' + k).filter(k => DB[k] && !sim.end.done.has(k)).map(key => ({key, why:`${sub.label} needs ${DB[key].name}`}));
+        if(!settings.autofill){
+          pushUndo(); tasks.push({raw:`SKILL:${RAW_SKILL(s)}:${v}:${sub.suffix}`, why}); highlightIdx = tasks.length - 1; renderAll();
+          toast(`Added ${SKILL_LABEL(s)} ${v} (${sub.label})`); return;
+        }
+        planAndInsert({targets, skills:[{skill:s, level:+v, why, forced:sub.id}], label:`${SKILL_LABEL(s)} ${v} (${sub.label})`});
       }});
     return;
   }
@@ -2333,13 +2355,27 @@ function applyOptimize(){
 function openModal(sel){ $(sel).classList.remove('modal-hidden'); }
 function closeModal(sel){ $(sel).classList.add('modal-hidden'); }
 let paramCb = null;
-function openParam({title, desc, kind, value, options, onOk}){
+function openParam({title, desc, kind, value, options, subs, onOk}){
   $('#paramTitle').textContent = title;
   $('#paramDesc').textContent = desc || '';
   const wrap = $('#paramField');
   if(kind === 'level' || kind === 'number'){
     const extra = options ? `<select id="paramOpt" class="modal-input"><option value="">Use level</option>${options.map(x => `<option>${x}</option>`).join('')}</select>` : '';
     wrap.innerHTML = `<label class="modal-label">${kind === 'level' ? 'Target level' : 'Target'}</label><input id="paramInput" class="modal-input" type="number" min="1" max="${kind === 'level' ? 99 : 99999}" value="${esc(value)}">${extra}`;
+    /* a skill's subtasks (the backend's suffix after the level): the default lets the bot pick by level */
+    if(subs && subs.length){
+      const S = sim.end;
+      wrap.innerHTML += `<label class="modal-label sub-label">Subtask</label><div class="sub-opts" id="paramSubs">
+        <button type="button" class="sub-opt on" data-sub=""><b>Default</b><span>The bot picks the method by level</span></button>
+        ${subs.map(x => {
+          const need = [x.from > 1 ? `${x.from}+` : '', ...(x.pre ? x.pre.split(',').filter(k => !S.done.has('QUEST:' + k)).map(k => (DB['QUEST:' + k] || {}).name || k) : [])].filter(Boolean);
+          return `<button type="button" class="sub-opt" data-sub="${x.id}"><b>${esc(x.label)} <code>:${x.suffix}</code></b><span>${esc(x.desc)}${need.length ? ` <em>(${esc(need.join(', '))})</em>` : ''}</span></button>`;
+        }).join('')}</div>`;
+      $('#paramSubs').addEventListener('click', e => {
+        const b = e.target.closest('.sub-opt'); if(!b) return;
+        $$('#paramSubs .sub-opt').forEach(x => x.classList.toggle('on', x === b));
+      });
+    }
   } else if(kind === 'option'){
     wrap.innerHTML = `<label class="modal-label">Option</label><select id="paramInput" class="modal-input">${options.map(x => `<option ${x === value ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
   } else {
@@ -2350,8 +2386,9 @@ function openParam({title, desc, kind, value, options, onOk}){
     let v = opt || $('#paramInput').value.trim();
     if(!v) return;
     if(kind === 'level' && !opt){ v = Math.max(1, Math.min(99, parseInt(v, 10) || 1)); }
+    const subBtn = $('#paramSubs .sub-opt.on');
     closeModal('#paramModal');
-    onOk(v);
+    onOk(v, subBtn ? subBtn.dataset.sub : '');
   };
   openModal('#paramModal');
   setTimeout(() => { const i = $('#paramInput'); i.focus(); if(i.select) i.select(); }, 20);

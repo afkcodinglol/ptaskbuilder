@@ -11,7 +11,7 @@
 <style>
 :root{
   --bg:#111215; --panel:#191b20; --card:#21242b; --card-hover:#272b33; --border:#30353f; --border-soft:#272b33;
-  --text:#eef1f5; --muted:#8b94a3; --dim:#5f6774;
+  --text:#eef1f5; --muted:#8b94a3; --dim:#7a8392;
   --gold:#cfa853; --gold-hi:#e2bd66; --gold-soft:rgba(207,168,83,.14);
   --quest:#5b9cf6; --diary:#22c39a; --skill:#b07cf7; --mile:#f0a531; --mini:#2fb8c9; --rep:#8fb84a;
   --bad:#f06363; --ok:#4ade80; --warn:#f0b43c; --radius:8px;
@@ -299,11 +299,11 @@ section.panel{position:relative}
 @keyframes lpGlow{0%,100%{box-shadow:0 0 0 1px #3fbf5f,0 0 6px 1px rgba(63,191,95,.35)}50%{box-shadow:0 0 0 1px #6fe68c,0 0 16px 5px rgba(63,191,95,.8)}}
 .tb-lamp{width:18px;height:15px;object-fit:contain;image-rendering:pixelated;margin-right:2px;vertical-align:-3px}
 #lampPrioModal.lamp-fade{opacity:0;transition:opacity 1.2s ease-out}
-/* a thin black outline on the task text, library categories and entries, and status tags, so they pop
-   (over a background too) */
+/* a thin black outline on the main page text (tasks, library, panels, toolbar), so it pops over a background */
 :root{--txt-outline:-1px 0 0 #000,1px 0 0 #000,0 -1px 0 #000,0 1px 0 #000}
-.card,.tabs button,.lib-item,.status,.badge{text-shadow:var(--txt-outline)}
-.card .order-box,.card .xp-pill .xp-ic{text-shadow:none}
+body{text-shadow:var(--txt-outline)}
+/* not in pop-up windows, menus, tooltips, toasts or text boxes (the OSRS windows set their own) */
+.modal-backdrop,.ctx,.tip,.toasts,input,textarea,.card .xp-pill .xp-ic{text-shadow:none}
 /* Background: an OSRS login screen behind the page; panels turn to frosted glass over it */
 .lib-sort .bg-btn img{width:18px;height:18px;object-fit:contain;image-rendering:pixelated}
 #bgLayer{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;display:none;background:#000}
@@ -622,6 +622,15 @@ body.has-bg select option{background:#21242b}
 .modal-label{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:5px}
 .modal-input{width:100%;background:#0d0e11;border:1px solid var(--border);border-radius:7px;padding:9px 10px;font-size:.88rem;outline:none;font-family:Consolas,monospace}
 .modal-input:focus{border-color:var(--gold)}
+.sub-label{margin-top:14px}
+.sub-opts{display:flex;flex-direction:column;gap:5px;max-height:300px;overflow-y:auto}
+.sub-opt{display:flex;flex-direction:column;gap:2px;padding:7px 10px;text-align:left;cursor:pointer;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:7px}
+.sub-opt:hover{background:var(--card-hover)}
+.sub-opt.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:var(--gold-soft)}
+.sub-opt b{font-size:.84rem}
+.sub-opt code{font-size:.72rem;color:var(--gold);font-weight:400}
+.sub-opt span{font-size:.74rem;color:var(--muted)}
+.sub-opt em{color:var(--warn);font-style:normal}
 select.modal-input{font-family:inherit;margin-top:6px}
 textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8rem}
 .req-box.danger-box{border-left-color:#d9534f;flex-direction:column;gap:6px}
@@ -779,7 +788,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-10 15:30">v1.155</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-10 20:35">v1.156</span></h1></div></div>
   <div class="top-stats" id="topStats"></div>
 </header>
 
@@ -826,6 +835,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
           <option value="az">A to Z</option><option value="za">Z to A</option>
           <option value="optimal">Optimal</option><option value="optimal_iron">Optimal Ironman</option>
           <option value="release">Release date</option>
+          <option value="difficulty">Difficulty</option>
           <option value="qp_asc">Quest points (low to high)</option><option value="qp_desc">Quest points (high to low)</option>
           <option value="missing" data-combat="1">Fewest missing requirements</option><option value="cxp" data-combat="1">Most XP</option>
         </select>
@@ -1545,6 +1555,37 @@ function methodById(id, l){
   return METHOD_BY_ID[id] || null;
 }
 
+/* Skill subtasks: the backend's optional suffix after a SKILL task's level that picks the method
+   (the bot's docs). Picked when a skill is added from the library; each is a forced method (not in METHODS,
+   so the planner never picks one by itself). native: a suffix the planner already writes for ironmen
+   (:MESS, :SHARDS), timed by the normal methods. Levels and rates are estimates. */
+const SUBTASKS = {
+  SAILING: [
+    {suffix:'CHARTING', label:'Sea charting', desc:'Sea charting first, cargo tasks when there is nothing left to chart', from:1, rate:18000, pre:'PANDEMONIUM'},
+    {suffix:'CARGO', label:'Cargo tasks', desc:'Only cargo tasks (port coin bags)', from:1, rate:25000, pre:'PANDEMONIUM'},
+    {suffix:'TRIALS', label:'Barracuda Trials', desc:'Only Barracuda Trials, the best one available', from:30, rate:40000, pre:'PANDEMONIUM'},
+    {suffix:'TEMPOR', label:'Tempor Tantrum', desc:'Only the Tempor Tantrum trial', from:30, rate:35000, pre:'PANDEMONIUM'},
+    {suffix:'JUBBLY', label:'Jubbly Jive', desc:'Only the Jubbly Jive trial', from:55, rate:45000, pre:'PANDEMONIUM'},
+    {suffix:'GWENITH', label:'Gwenith Glide', desc:'Only the Gwenith Glide trial', from:72, rate:55000, pre:'PANDEMONIUM'}],
+  COOKING: [
+    {suffix:'MESS', label:'Mess hall', desc:'Prioritises the Mess hall', from:25, rate:75000, native:1},
+    {suffix:'COOK', label:'Regular food', desc:'Prioritises regular food cooking', from:1, rate:40000}],
+  PRAYER: [
+    {suffix:'SHARDS', label:'Blessed bone shards', desc:'Blessed bone shards (the ironman default; shards come from stealing valuables)', from:30, rate:200000, native:1}],
+  THIEVING: [
+    {suffix:'BJ', label:'Blackjacking', desc:'Blackjacking (needs The Feud)', from:45, rate:150000, pre:'THE_FEUD'},
+    {suffix:'VARLAMORE', label:'Stealing valuables', desc:'Stealing valuables in Varlamore (needs Children of the Sun)', from:50, rate:72000, pre:'CHILDREN_OF_THE_SUN'}],
+  SLAYER: [
+    {suffix:'BOOST', label:'Point boosting only', desc:'Only boosts Slayer points', from:1, rate:10000}],
+  STRENGTH: [
+    {suffix:'NO_HP', label:'No Hitpoints XP', desc:'Trains Strength without Hitpoints XP', from:1, rate:30000}]};
+Object.entries(SUBTASKS).forEach(([sk, list]) => list.forEach(x => {
+  x.skill = sk; x.id = `SUB_${sk}_${x.suffix}`;
+  const m = M(x.from, 99, x.rate, x.label, {pre:x.pre || '', raw:`SKILL:${sk}:{L}:${x.suffix}`, id:x.id});
+  m.skill = sk; m.sub = true; METHOD_BY_ID[x.id] = m;
+}));
+const subtaskOf = (sk, suffix) => (SUBTASKS[sk] || []).find(x => x.suffix === suffix) || null;
+
 /* Repeating tasks run between the other tasks until their target level: XP per hour of list time,
    by level (estimates: tree runs every few hours with the best tree the level allows, herb runs every
    80 minutes with Wintertodt herb seeds, four birdhouses about once an hour) */
@@ -1989,7 +2030,11 @@ function parseRaw(raw){
   if(parts[0] === 'SKILL'){
     const s = SKILL_ALIASES[parts[1]] || null;
     const l = parseInt(parts[2], 10);
-    return {kind:'SKILL', skill:s, level: isNaN(l) ? null : Math.max(1, Math.min(99, l)), raw:r, mod:parts[3] || ''};
+    const p = {kind:'SKILL', skill:s, level: isNaN(l) ? null : Math.max(1, Math.min(99, l)), raw:r, mod:parts[3] || ''};
+    /* a subtask suffix (SKILL:SAILING:50:CARGO): timed and checked with that method */
+    const sub = s && p.mod && typeof subtaskOf === 'function' ? subtaskOf(s, p.mod) : null;
+    if(sub && !sub.native) p.methodId = sub.id;
+    return p;
   }
   for(let n = parts.length; n >= 1; n--){
     const k = parts.slice(0, n).join(':');
@@ -2239,7 +2284,7 @@ function simulate(tasks, start, o){
           row.warns.push({t:'text', text:`Faster with ${any.pre.filter(k => !S.done.has(k)).map(k => DB[k].name).join(', ')} (${any.label})`});
         }
         /* a minigame task string would train this faster */
-        if(plain){
+        if(plain && !p.methodId && !p.mod){
           const mg = bestMethod(p.skill, cur, S, o);
           const gpFree = o.mode === 'iron' && best && best.gp && mg && !mg.gp;
           if(mg && mg.raw && (!best || gpFree || methRate(mg, o) > methRate(best, o) * 1.25))
@@ -2250,6 +2295,7 @@ function simulate(tasks, start, o){
         if(p.methodId){
           const mm = METHOD_BY_ID[p.methodId];
           if(mm && mm.pre.some(k => !S.done.has(k))) row.issues.push(...mm.pre.filter(k => !S.done.has(k)).map(k => ({t:'pre', key:k})));
+          if(mm && mm.sub && cur < mm.from) row.issues.push({t:'text', text:`${mm.label} needs ${mm.from} ${SKILL_LABEL(p.skill)}`});
         }
       }
     }
@@ -7798,9 +7844,10 @@ function libItems(){
   }
   if(tab === 'quests' && settings.libCombat){
     const S = sim.end, sk = settings.libCombat;
-    return sortQuests(Object.values(DB).filter(e => e.type === 'QUEST' && !S.done.has(e.key) && combatXpOf(e, sk).any && !(settings.defPure && pureBlocked(e.key, S)) && !(e.noIron && settings.mode === 'iron'))
+    const items = sortQuests(Object.values(DB).filter(e => e.type === 'QUEST' && !S.done.has(e.key) && combatXpOf(e, sk).any && !(settings.defPure && pureBlocked(e.key, S)) && !(e.noIron && settings.mode === 'iron'))
       .map(e => ({e, miss:missingCount(e, S), tot:totalReqCount(e), xp:combatXpOf(e, sk).total})))
       .map(x => ({id:x.e.key, name:x.e.name, entry:x.e, combat:true, miss:x.miss}));
+    return diffHeads(items);
   }
   if(tab === 'quests'){
     const list = sortQuests(Object.values(DB).filter(e => e.type === 'QUEST').map(e => ({e}))).map(x => x.e);
@@ -7810,7 +7857,7 @@ function libItems(){
     const starters = mode === 'iron' ? [
       {id:'starter:custom', name:'Ironman starter (part 1)', starter:'custom'},
       {id:'IRON_STARTER_PART1', name:'Ironman starter (part 1)', starter:'ban'}] : [];
-    return starters.concat([all, rfd], list.map(e => ({id:e.key, name:e.name, entry:e})));
+    return starters.concat([all, rfd], diffHeads(list.map(e => ({id:e.key, name:e.name, entry:e}))));
   }
   /* the diaries, then the Wilderness Diary presets (its levels and quests: the diary itself isn't supported) */
   if(tab === 'diaries') return Object.values(DB).filter(e => e.type === 'DIARY').map(e => ({id:e.key, name:e.name, entry:e}))
@@ -7820,6 +7867,15 @@ function libItems(){
 /* The library's quest order (the Order dropdown). Items are {e, miss, tot, xp}; the last two sorts only
    apply with the Combat XP filter on (fewest missing requirements, most XP). */
 const QUEST_SORTS_COMBAT = ['missing', 'cxp'];
+/* quest difficulty (the DB's len letter), easiest first; miniquests last */
+const QUEST_DIFF = {n:[0, 'Novice'], i:[1, 'Intermediate'], e:[2, 'Experienced'], m:[3, 'Master'], g:[4, 'Grandmaster'], s:[5, 'Miniquests']};
+const diffOf = e => QUEST_DIFF[e.len] || [6, 'Other'];
+/* the Difficulty order: a heading above each difficulty */
+const diffHeads = items => settings.libSort !== 'difficulty' ? items : items.reduce((out, it) => {
+  const d = it.entry && diffOf(it.entry)[1];
+  if(d && d !== out.last){ out.list.push({header:d}); out.last = d; }
+  out.list.push(it); return out;
+}, {list:[], last:null}).list;
 function sortQuests(items){
   const by = settings.libSort, name = (a, b) => a.e.name.localeCompare(b.e.name);
   const rel = x => QUEST_RELEASE[x.e.key.split(':')[1]] || '9999';
@@ -7828,6 +7884,7 @@ function sortQuests(items){
     optimal: (a, b) => guideIdx(a.e.key, 'main') - guideIdx(b.e.key, 'main') || name(a, b),
     optimal_iron: (a, b) => guideIdx(a.e.key, 'iron') - guideIdx(b.e.key, 'iron') || name(a, b),
     release: (a, b) => rel(a).localeCompare(rel(b)) || name(a, b),
+    difficulty: (a, b) => diffOf(a.e)[0] - diffOf(b.e)[0] || name(a, b),
     qp_asc: (a, b) => (a.e.qp || 0) - (b.e.qp || 0) || name(a, b),
     qp_desc: (a, b) => (b.e.qp || 0) - (a.e.qp || 0) || name(a, b),
     missing: (a, b) => a.miss - b.miss || a.tot - b.tot || b.xp - a.xp || name(a, b),
@@ -8519,10 +8576,21 @@ function onLibClick(id, wildOk = false){
     if(s === 'DEFENCE' && settings.defPure){ toast('Defence stays at 1 on a pure: not added', 'warn'); return; }
     openParam({title:`Train ${SKILL_LABEL(s)}`, desc: settings.autofill
       ? 'Training is split at gear and method milestones and capped at the max task length. Quest unlocks are added when they save time.'
-      : 'Adds a single SKILL task.', kind:'level', value:Math.min(99, lvl(sim.end, s) + 10),
-      onOk: v => {
+      : 'Adds a single SKILL task.', kind:'level', value:Math.min(99, lvl(sim.end, s) + 10), subs:SUBTASKS[s],
+      onOk: (v, subId) => {
         if(s === 'HITPOINTS' && !settings.autofill){ toast('Hitpoints has no backend task; turn Autofill on to train it through combat'); return; }
-        planAndInsert({skills:[{skill:s, level:+v, why:`Goal: ${v} ${SKILL_LABEL(s)}`}], label:`${SKILL_LABEL(s)} ${v}`});
+        const sub = subId ? (SUBTASKS[s] || []).find(x => x.id === subId) : null;
+        if(!sub){ planAndInsert({skills:[{skill:s, level:+v, why:`Goal: ${v} ${SKILL_LABEL(s)}`}], label:`${SKILL_LABEL(s)} ${v}`}); return; }
+        if(+v <= sub.from){ toast(`${sub.label} needs ${sub.from} ${SKILL_LABEL(s)}: pick a target above ${sub.from}`, 'warn'); return; }
+        const why = `Goal: ${v} ${SKILL_LABEL(s)} (${sub.label})`;
+        /* the subtask's quests first (The Feud for blackjacking), then the training with that method alone
+           (below its level the bot's default method gets there first) */
+        const targets = (sub.pre ? sub.pre.split(',') : []).map(k => 'QUEST:' + k).filter(k => DB[k] && !sim.end.done.has(k)).map(key => ({key, why:`${sub.label} needs ${DB[key].name}`}));
+        if(!settings.autofill){
+          pushUndo(); tasks.push({raw:`SKILL:${RAW_SKILL(s)}:${v}:${sub.suffix}`, why}); highlightIdx = tasks.length - 1; renderAll();
+          toast(`Added ${SKILL_LABEL(s)} ${v} (${sub.label})`); return;
+        }
+        planAndInsert({targets, skills:[{skill:s, level:+v, why, forced:sub.id}], label:`${SKILL_LABEL(s)} ${v} (${sub.label})`});
       }});
     return;
   }
@@ -8928,13 +8996,27 @@ function applyOptimize(){
 function openModal(sel){ $(sel).classList.remove('modal-hidden'); }
 function closeModal(sel){ $(sel).classList.add('modal-hidden'); }
 let paramCb = null;
-function openParam({title, desc, kind, value, options, onOk}){
+function openParam({title, desc, kind, value, options, subs, onOk}){
   $('#paramTitle').textContent = title;
   $('#paramDesc').textContent = desc || '';
   const wrap = $('#paramField');
   if(kind === 'level' || kind === 'number'){
     const extra = options ? `<select id="paramOpt" class="modal-input"><option value="">Use level</option>${options.map(x => `<option>${x}</option>`).join('')}</select>` : '';
     wrap.innerHTML = `<label class="modal-label">${kind === 'level' ? 'Target level' : 'Target'}</label><input id="paramInput" class="modal-input" type="number" min="1" max="${kind === 'level' ? 99 : 99999}" value="${esc(value)}">${extra}`;
+    /* a skill's subtasks (the backend's suffix after the level): the default lets the bot pick by level */
+    if(subs && subs.length){
+      const S = sim.end;
+      wrap.innerHTML += `<label class="modal-label sub-label">Subtask</label><div class="sub-opts" id="paramSubs">
+        <button type="button" class="sub-opt on" data-sub=""><b>Default</b><span>The bot picks the method by level</span></button>
+        ${subs.map(x => {
+          const need = [x.from > 1 ? `${x.from}+` : '', ...(x.pre ? x.pre.split(',').filter(k => !S.done.has('QUEST:' + k)).map(k => (DB['QUEST:' + k] || {}).name || k) : [])].filter(Boolean);
+          return `<button type="button" class="sub-opt" data-sub="${x.id}"><b>${esc(x.label)} <code>:${x.suffix}</code></b><span>${esc(x.desc)}${need.length ? ` <em>(${esc(need.join(', '))})</em>` : ''}</span></button>`;
+        }).join('')}</div>`;
+      $('#paramSubs').addEventListener('click', e => {
+        const b = e.target.closest('.sub-opt'); if(!b) return;
+        $$('#paramSubs .sub-opt').forEach(x => x.classList.toggle('on', x === b));
+      });
+    }
   } else if(kind === 'option'){
     wrap.innerHTML = `<label class="modal-label">Option</label><select id="paramInput" class="modal-input">${options.map(x => `<option ${x === value ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
   } else {
@@ -8945,8 +9027,9 @@ function openParam({title, desc, kind, value, options, onOk}){
     let v = opt || $('#paramInput').value.trim();
     if(!v) return;
     if(kind === 'level' && !opt){ v = Math.max(1, Math.min(99, parseInt(v, 10) || 1)); }
+    const subBtn = $('#paramSubs .sub-opt.on');
     closeModal('#paramModal');
-    onOk(v);
+    onOk(v, subBtn ? subBtn.dataset.sub : '');
   };
   openModal('#paramModal');
   setTimeout(() => { const i = $('#paramInput'); i.focus(); if(i.select) i.select(); }, 20);

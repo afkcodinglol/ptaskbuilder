@@ -72,6 +72,14 @@ Buttons sink slightly when pressed. The page makes no sounds.
   Melee) waits until a hardcore account has it (other accounts follow the quest's own requirements); Prayer lamps and quest Prayer XP get there first (on ironmen, quests in the plan that give
   Prayer XP or lamps, such as One Small Favour after Holy Grail, are pulled forward before any Prayer training),
   so very little Prayer is trained.
+- **Skill subtasks**: adding a skill from the library's Skills tab offers its subtasks (the backend's suffix
+  after the level), or Default (the bot picks the method by level): Sailing `:CHARTING`, `:CARGO`, `:TRIALS`,
+  `:TEMPOR`, `:JUBBLY`, `:GWENITH`; Cooking `:MESS`, `:COOK`; Prayer `:SHARDS`; Thieving `:BJ`, `:VARLAMORE`;
+  Slayer `:BOOST`; Strength `:NO_HP`. The training then uses that method only (below its level, the default
+  gets there first), with its quests planned first (The Feud for blackjacking). A subtask task without its
+  quest or level shows as unmet.
+- **Difficulty order**: the library's Order dropdown has Difficulty, easiest first, with a heading for each
+  (Novice, Intermediate, Experienced, Master, Grandmaster, then Miniquests).
 - **Background**: the Background button (beside the XP filter in the library) opens a window of OSRS login
   screen backgrounds as cards (from the OSRS Wiki's login screen gallery, None first). The chosen one sits behind
   the page, and the panels turn to light frosted glass so the art still shows. Animated (on by default, a
