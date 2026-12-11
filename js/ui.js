@@ -619,7 +619,6 @@ function renderBoard(){
     board.innerHTML = `<div class="empty-state"><div class="es-title">No tasks yet</div>
       <div>Pick a goal, quest or diary from the library. With <b>Autofill</b> on, prerequisites, quest points and goal-based training are planned for you.</div>
       <div class="es-sub">Or set skill goals in the panel on the right and press Generate.</div></div>`;
-    $('#boardCount').textContent = '0 tasks';
     return;
   }
   const n = tasks.length;
@@ -667,7 +666,6 @@ function renderBoard(){
     </div>`;
   });
   board.innerHTML = html;
-  $('#boardCount').textContent = q ? `Showing ${shown} of ${n} tasks` : `${n} task${n === 1 ? '' : 's'}`;
   if(highlightIdx >= 0){
     const el = board.querySelector(`.card[data-i="${highlightIdx}"]`);
     if(el && !isVisible(el, board)) el.scrollIntoView({block:'center'});
@@ -1107,6 +1105,10 @@ const ago = iso => { const m = Math.max(0, Math.round((Date.now() - Date.parse(i
 function hsMsg(html, cls){ const el = $('#hsMsg'); el.className = 'hs-msg' + (cls ? ' ' + cls : ''); el.innerHTML = html; }
 function renderHs(){
   const cur = hsType().key;
+  /* WikiSync only has Standard worlds, so it's off for Hardcore Worlds (hiscores lookups still work there) */
+  const wiki = $('#hsWikiGo'), hcw = cur === 'hcw';
+  wiki.disabled = hcw;
+  wiki.title = hcw ? 'WikiSync only covers Standard worlds, so it has no Hardcore Worlds data' : 'Sets the levels and the quests the account has finished from its RuneLite Wiki sync, so the list skips the finished quests';
   $('#hsTypes').innerHTML = HS_TYPES.map(t => `<button type="button" data-hs="${t.key}" class="${t.key === cur ? 'active' : ''}" aria-pressed="${t.key === cur}"
     title="${t.full || t.name} hiscores"><img src="${spriteUrl(t.icon)}" alt="" onerror="this.style.visibility='hidden'">${t.name}</button>`).join('');
 }
@@ -1206,7 +1208,7 @@ async function wikiSyncLookup(){
     if(r.status === 400 && j && j.code === 'NO_USER_DATA') noData = true;
     else if(!r.ok || !j || !j.quests || !j.levels){ j = null; fail = r.status === 429 ? 'too many lookups right now' : `error ${r.status}`; }
   }catch(e){ j = null; fail = e.name === 'AbortError' ? 'the wiki sync took too long' : 'the wiki sync could not be reached'; }
-  hsBusy = false; $('#hsGo').disabled = false; $('#hsWikiGo').disabled = false;
+  hsBusy = false; $('#hsGo').disabled = false; $('#hsWikiGo').disabled = hsType().key === 'hcw';
   if(noData){ hsMsg(`<b>${esc(name)}</b> has no wiki sync data.`, 'err'); return; }
   if(!j){ hsMsg(`Couldn't look up <b>${esc(name)}</b>: ${esc(fail)}`, 'err'); return; }
   const byName = {};
