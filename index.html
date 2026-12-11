@@ -829,7 +829,9 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .cp-gphl{display:flex;flex-direction:column;line-height:1.2;margin-left:auto;text-align:right}
 .cp-gphl b{font-size:.74rem;color:#e8dcc0}
 .cp-gphl span{font-size:.6rem;color:#c8b48a;text-transform:uppercase;letter-spacing:.4px}
-.comm-row3{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
+.comm-row3{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;align-items:start}
+.comm-row3 .comm-l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.osw-comm select.comm-in:disabled{opacity:.55;cursor:not-allowed}
 .comm-f[hidden]{display:none}
 .osw-comm .comm-in.bad{border-color:#ff5a4a}
 .comm-gperr{min-height:0;font-size:.64rem;color:#ff6a5a}
@@ -1082,7 +1084,7 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-11 02:46">v1.187</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-11 02:50">v1.188</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -1346,7 +1348,7 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
             <label class="comm-f"><span class="comm-l">Your Name <span class="comm-opt">optional, or Anonymous</span></span><input id="commAuthor" class="comm-in" maxlength="30" placeholder="Anonymous" autocomplete="off"></label>
           </div>
           <div class="comm-row3"><label class="comm-f"><span class="comm-l">Account Type</span><select id="commMode" class="comm-in"><option value="iron">Ironman</option><option value="hcim">Hardcore ironman</option><option value="main">Main</option><option value="hcw">Hardcore Worlds</option><option value="main+pure">Pure</option></select></label>
-          <label class="comm-f"><span class="comm-l">Profile Type <span class="comm-opt">which section it shows in</span></span><select id="commKind" class="comm-in"><option value="build">Account Build</option><option value="goldfarm">Goldfarm</option></select></label>
+          <label class="comm-f" title="Which section the list shows in: Account Profiles or Goldfarm Profiles"><span class="comm-l">Profile Type</span><select id="commKind" class="comm-in"><option value="build">Account Build</option><option value="goldfarm">Goldfarm</option></select></label>
           <label class="comm-f" id="commGpWrap" hidden><span class="comm-l">GP Per Hour <span class="comm-opt">optional</span></span><input id="commGp" class="comm-in" maxlength="9" placeholder="e.g. 850k or 2M" autocomplete="off" spellcheck="false" title="What the method makes an hour: 1k to 20M. Leave it blank to show nothing on the card."><span class="comm-gperr" id="commGpErr"></span></label></div>
           <label class="comm-f"><span class="comm-l">Description <span class="comm-opt">optional</span><span class="comm-n" id="commDescN">0/500</span></span><textarea id="commDesc" class="comm-in" maxlength="500" rows="3" placeholder="What is this list for? Who is it good for?"></textarea></label>
           <div class="comm-f comm-tf"><span class="comm-l">Task List <em>*</em><button type="button" class="osw-btn comm-use" id="commUsePlan">Use My Current Plan</button></span><textarea id="commTasks" class="comm-in comm-tasks" spellcheck="false" placeholder="One task per line, as exported from the planner"></textarea></div>
@@ -10498,7 +10500,8 @@ function commSummary(mode, text){
 /* A card. o: {pending, update, admin, mine, preview} */
 function commCard(p, o){
   o = o || {};
-  const s = commSummary(p.mode, p.tasks), m = COMM_MODES[p.mode] || COMM_MODES.main;
+  const mode = p.kind === 'goldfarm' ? 'main' : p.mode;   /* goldfarms are Main accounts */
+  const s = commSummary(mode, p.tasks), m = COMM_MODES[mode] || COMM_MODES.main;
   const lines = parseLines(p.tasks || '');
   const big = (icon, val, label) => `<div class="cp-stat"><img src="${COMM_IMG(icon)}" alt=""><b>${val}</b><span>${label}</span></div>`;
   const front = s.ok ? `
@@ -10549,7 +10552,8 @@ function commRenderBrowse(){
   /* two sections: Account Profiles (builds) and Goldfarm Profiles */
   const goldTab = comm.tab === 'gold', kindOf = p => p.kind === 'goldfarm' ? 'goldfarm' : 'build';
   const every = comm.list || [], all = every.filter(p => kindOf(p) === (goldTab ? 'goldfarm' : 'build'));
-  const list = all.filter(p => (comm.mode === 'all' || p.mode === comm.mode) &&
+  $('#commModes').style.display = goldTab ? 'none' : '';   /* goldfarms are all Main: no account filter */
+  const list = all.filter(p => (goldTab || comm.mode === 'all' || p.mode === comm.mode) &&
     (!q || [p.name, p.author, p.desc].some(v => (v || '').toLowerCase().includes(q))));
   const nGold = every.filter(p => kindOf(p) === 'goldfarm').length, nBuild = every.length - nGold;
   $('#commCount').textContent = nBuild ? `(${nBuild})` : '';
@@ -10569,8 +10573,12 @@ function commFields(){
     gp:g.error ? null : g.gp, desc:$('#commDesc').value.trim(), tasks:$('#commTasks').value};
 }
 /* GP Per Hour shows for goldfarm lists only, with its error under it as you type */
+/* Goldfarm: Account Type switches to Main and locks; Account Build unlocks it and puts back what it was */
 function commGpUi(){
-  const on = $('#commKind').value === 'goldfarm', g = on ? commParseGp($('#commGp').value) : {};
+  const on = $('#commKind').value === 'goldfarm', g = on ? commParseGp($('#commGp').value) : {}, sel = $('#commMode');
+  if(on){ if(!sel.disabled) comm.modeBefore = sel.value; sel.value = 'main'; sel.disabled = true; }
+  else if(sel.disabled){ sel.disabled = false; if(comm.modeBefore && COMM_MODES[comm.modeBefore]) sel.value = comm.modeBefore; }
+  sel.title = on ? 'Goldfarm lists are Main accounts. Switch Profile Type to Account Build to change it.' : '';
   $('#commGpWrap').hidden = !on;
   $('#commGpErr').textContent = g.error || '';
   $('#commGp').classList.toggle('bad', !!g.error);
@@ -10765,7 +10773,7 @@ function commTab(t){
 }
 function openCommunity(){
   commRenderAdmin(); commHideConfirm(); commRenderKeyWarn();
-  if(!$('#commTasks').value && !comm.editing) $('#commMode').value = viewKey();
+  if(!$('#commTasks').value && !comm.editing && !$('#commMode').disabled) $('#commMode').value = viewKey();
   openModal('#commModal');
   commTab(comm.tab === 'pending' && !commAdminKey() ? 'browse' : comm.tab);
   commLoad(true);
@@ -10803,7 +10811,7 @@ $('#commModal').addEventListener('keydown', e => {
 ['#commKind','#commGp'].forEach(s => $(s).addEventListener('input', commGpUi));
 $('#commUsePlan').addEventListener('click', () => {
   if(!tasks.length){ toast('Your plan is empty: add some tasks first', 'warn'); return; }
-  $('#commTasks').value = tasks.map(t => t.raw).join('\n'); $('#commMode').value = viewKey(); commPreview();
+  $('#commTasks').value = tasks.map(t => t.raw).join('\n'); if(!$('#commMode').disabled) $('#commMode').value = viewKey(); commPreview();
 });
 $('#commSend').addEventListener('click', commSend);
 $('#commCancelEdit').addEventListener('click', () => { comm.editing = null; commFill({mode:viewKey()}); commMsg(''); commRenderForm(); });

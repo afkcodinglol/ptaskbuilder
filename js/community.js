@@ -86,7 +86,8 @@ function commSummary(mode, text){
 /* A card. o: {pending, update, admin, mine, preview} */
 function commCard(p, o){
   o = o || {};
-  const s = commSummary(p.mode, p.tasks), m = COMM_MODES[p.mode] || COMM_MODES.main;
+  const mode = p.kind === 'goldfarm' ? 'main' : p.mode;   /* goldfarms are Main accounts */
+  const s = commSummary(mode, p.tasks), m = COMM_MODES[mode] || COMM_MODES.main;
   const lines = parseLines(p.tasks || '');
   const big = (icon, val, label) => `<div class="cp-stat"><img src="${COMM_IMG(icon)}" alt=""><b>${val}</b><span>${label}</span></div>`;
   const front = s.ok ? `
@@ -137,7 +138,8 @@ function commRenderBrowse(){
   /* two sections: Account Profiles (builds) and Goldfarm Profiles */
   const goldTab = comm.tab === 'gold', kindOf = p => p.kind === 'goldfarm' ? 'goldfarm' : 'build';
   const every = comm.list || [], all = every.filter(p => kindOf(p) === (goldTab ? 'goldfarm' : 'build'));
-  const list = all.filter(p => (comm.mode === 'all' || p.mode === comm.mode) &&
+  $('#commModes').style.display = goldTab ? 'none' : '';   /* goldfarms are all Main: no account filter */
+  const list = all.filter(p => (goldTab || comm.mode === 'all' || p.mode === comm.mode) &&
     (!q || [p.name, p.author, p.desc].some(v => (v || '').toLowerCase().includes(q))));
   const nGold = every.filter(p => kindOf(p) === 'goldfarm').length, nBuild = every.length - nGold;
   $('#commCount').textContent = nBuild ? `(${nBuild})` : '';
@@ -157,8 +159,12 @@ function commFields(){
     gp:g.error ? null : g.gp, desc:$('#commDesc').value.trim(), tasks:$('#commTasks').value};
 }
 /* GP Per Hour shows for goldfarm lists only, with its error under it as you type */
+/* Goldfarm: Account Type switches to Main and locks; Account Build unlocks it and puts back what it was */
 function commGpUi(){
-  const on = $('#commKind').value === 'goldfarm', g = on ? commParseGp($('#commGp').value) : {};
+  const on = $('#commKind').value === 'goldfarm', g = on ? commParseGp($('#commGp').value) : {}, sel = $('#commMode');
+  if(on){ if(!sel.disabled) comm.modeBefore = sel.value; sel.value = 'main'; sel.disabled = true; }
+  else if(sel.disabled){ sel.disabled = false; if(comm.modeBefore && COMM_MODES[comm.modeBefore]) sel.value = comm.modeBefore; }
+  sel.title = on ? 'Goldfarm lists are Main accounts. Switch Profile Type to Account Build to change it.' : '';
   $('#commGpWrap').hidden = !on;
   $('#commGpErr').textContent = g.error || '';
   $('#commGp').classList.toggle('bad', !!g.error);
@@ -353,7 +359,7 @@ function commTab(t){
 }
 function openCommunity(){
   commRenderAdmin(); commHideConfirm(); commRenderKeyWarn();
-  if(!$('#commTasks').value && !comm.editing) $('#commMode').value = viewKey();
+  if(!$('#commTasks').value && !comm.editing && !$('#commMode').disabled) $('#commMode').value = viewKey();
   openModal('#commModal');
   commTab(comm.tab === 'pending' && !commAdminKey() ? 'browse' : comm.tab);
   commLoad(true);
@@ -391,7 +397,7 @@ $('#commModal').addEventListener('keydown', e => {
 ['#commKind','#commGp'].forEach(s => $(s).addEventListener('input', commGpUi));
 $('#commUsePlan').addEventListener('click', () => {
   if(!tasks.length){ toast('Your plan is empty: add some tasks first', 'warn'); return; }
-  $('#commTasks').value = tasks.map(t => t.raw).join('\n'); $('#commMode').value = viewKey(); commPreview();
+  $('#commTasks').value = tasks.map(t => t.raw).join('\n'); if(!$('#commMode').disabled) $('#commMode').value = viewKey(); commPreview();
 });
 $('#commSend').addEventListener('click', commSend);
 $('#commCancelEdit').addEventListener('click', () => { comm.editing = null; commFill({mode:viewKey()}); commMsg(''); commRenderForm(); });

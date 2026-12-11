@@ -56,8 +56,9 @@ function readFields(body) {
   if (!name) return { error: 'Give the list a name' };
   const desc = clean(body.desc, LIMITS.desc, true);
   const author = clean(body.author, LIMITS.author).replace(/\s+/g, ' ') || 'Anonymous';
-  const mode = MODES.includes(body.mode) ? body.mode : null;
   const kind = KINDS.includes(body.kind) ? body.kind : 'build';
+  // goldfarms are Main accounts (the planner locks Account Type to Main for them)
+  const mode = kind === 'goldfarm' ? 'main' : MODES.includes(body.mode) ? body.mode : null;
   let gp = null;
   if (kind === 'goldfarm' && body.gp != null && body.gp !== '') {
     const n = Number(body.gp);

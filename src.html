@@ -829,7 +829,9 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .cp-gphl{display:flex;flex-direction:column;line-height:1.2;margin-left:auto;text-align:right}
 .cp-gphl b{font-size:.74rem;color:#e8dcc0}
 .cp-gphl span{font-size:.6rem;color:#c8b48a;text-transform:uppercase;letter-spacing:.4px}
-.comm-row3{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
+.comm-row3{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;align-items:start}
+.comm-row3 .comm-l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.osw-comm select.comm-in:disabled{opacity:.55;cursor:not-allowed}
 .comm-f[hidden]{display:none}
 .osw-comm .comm-in.bad{border-color:#ff5a4a}
 .comm-gperr{min-height:0;font-size:.64rem;color:#ff6a5a}
@@ -1346,7 +1348,7 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
             <label class="comm-f"><span class="comm-l">Your Name <span class="comm-opt">optional, or Anonymous</span></span><input id="commAuthor" class="comm-in" maxlength="30" placeholder="Anonymous" autocomplete="off"></label>
           </div>
           <div class="comm-row3"><label class="comm-f"><span class="comm-l">Account Type</span><select id="commMode" class="comm-in"><option value="iron">Ironman</option><option value="hcim">Hardcore ironman</option><option value="main">Main</option><option value="hcw">Hardcore Worlds</option><option value="main+pure">Pure</option></select></label>
-          <label class="comm-f"><span class="comm-l">Profile Type <span class="comm-opt">which section it shows in</span></span><select id="commKind" class="comm-in"><option value="build">Account Build</option><option value="goldfarm">Goldfarm</option></select></label>
+          <label class="comm-f" title="Which section the list shows in: Account Profiles or Goldfarm Profiles"><span class="comm-l">Profile Type</span><select id="commKind" class="comm-in"><option value="build">Account Build</option><option value="goldfarm">Goldfarm</option></select></label>
           <label class="comm-f" id="commGpWrap" hidden><span class="comm-l">GP Per Hour <span class="comm-opt">optional</span></span><input id="commGp" class="comm-in" maxlength="9" placeholder="e.g. 850k or 2M" autocomplete="off" spellcheck="false" title="What the method makes an hour: 1k to 20M. Leave it blank to show nothing on the card."><span class="comm-gperr" id="commGpErr"></span></label></div>
           <label class="comm-f"><span class="comm-l">Description <span class="comm-opt">optional</span><span class="comm-n" id="commDescN">0/500</span></span><textarea id="commDesc" class="comm-in" maxlength="500" rows="3" placeholder="What is this list for? Who is it good for?"></textarea></label>
           <div class="comm-f comm-tf"><span class="comm-l">Task List <em>*</em><button type="button" class="osw-btn comm-use" id="commUsePlan">Use My Current Plan</button></span><textarea id="commTasks" class="comm-in comm-tasks" spellcheck="false" placeholder="One task per line, as exported from the planner"></textarea></div>
