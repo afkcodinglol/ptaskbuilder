@@ -913,6 +913,11 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .plan-tools .btn.dim{opacity:.5}
 .plan-tools .sel{font:700 .72rem Verdana,sans-serif;color:#ffff00;text-shadow:1px 1px 0 #000;background:#1c1710;border:1px solid #0f0c08;border-radius:2px;box-shadow:inset 0 1px 3px rgba(0,0,0,.8),0 1px 0 #57493a}
 .plan-tools .sel option{color:#ff981f;background:#2b241b}
+/* Max task: minutes, typed or stepped by 5 */
+.cap-wrap{display:inline-flex;align-items:center;gap:4px}
+.plan-tools .cap-in{width:58px;padding:4px 4px 4px 7px;text-align:left}
+.plan-tools .cap-in:focus{border-color:#ff981f;outline:none}
+.cap-unit{font:700 .64rem Verdana,sans-serif;color:#ff981f;text-shadow:1px 1px 0 #000}
 .plan-tools .tb-label,.toolbar .tb-label{color:#ff981f;text-shadow:1px 1px 0 #000}
 /* Every other button: carved stone too. Main actions (.btn) are green like Community Profiles' Send and Copy,
    the rest (.btn-ghost) orange on stone, and the danger one red */
@@ -1184,9 +1189,7 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
       <div class="plan-tools">
         <div class="pt-row">
           <div class="tb-group"><span class="tb-label">Max task</span>
-            <select class="sel" id="capSel" title="How long a training task should run (a preference: a task can run a little over rather than leave a short piece, and same-skill tasks back to back merge). Changing it updates the list: longer training tasks are split and other skills woven between them.">
-              <option value="45">45m</option><option value="60">1h</option><option value="90">1h 30m</option><option value="120">2h</option><option value="180">3h</option>
-            </select>
+            <span class="cap-wrap"><input class="sel cap-in" id="capSel" type="number" min="15" max="320" step="5" inputmode="numeric" aria-label="Max task in minutes" title="How long a training task should run, in minutes (15 to 320). A preference: a task can run a little over rather than leave a short piece, and same-skill tasks back to back merge. Changing it updates the list: longer training tasks are split and other skills woven between them."><span class="cap-unit">min</span></span>
           </div>
           <button class="btn btn-ghost btn-sm" id="settingsBtn" title="Planner settings"></button>
           <button class="btn btn-ghost btn-sm" id="bgBtn" title="Background: an OSRS login screen behind the page"></button>

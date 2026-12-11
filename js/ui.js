@@ -80,6 +80,9 @@ const DEFAULTS = {mode:'iron', autofill:true, variety:2, capMin:120, questXp:tru
   slayerCombat:true, slayerStyle:'MELEE', slayerLim:{ATTACK:99, STRENGTH:99, DEFENCE:1, RANGED:99, MAGIC:99}};
 
 let settings = Object.assign({}, DEFAULTS);
+/* Max task is minutes, 15 to 320 (whole minutes) */
+const CAP_MIN = 15, CAP_MAX = 320;
+const capClamp = v => { v = Math.round(+v); return Number.isFinite(v) && v > 0 ? Math.min(CAP_MAX, Math.max(CAP_MIN, v)) : DEFAULTS.capMin; };
 let tasks = [];
 let views = {list:[]};   /* see Views below */
 let sim = null;
@@ -91,6 +94,7 @@ function load(){
     if(raw){
       const d = JSON.parse(raw);
       settings = Object.assign({}, DEFAULTS, d.settings || {});
+      settings.capMin = capClamp(settings.capMin);
       /* one time: the library's Optimal button followed the account type; now Optimal and Optimal Ironman
          are separate sorts, and the Combat XP filter can be one skill ('ALL' = every combat skill) */
       if(!(d.settings || {}).libSortV2){ if(settings.libSort === 'optimal' && settings.mode !== 'main') settings.libSort = 'optimal_iron'; settings.libSortV2 = true; }
@@ -2959,7 +2963,14 @@ function bind(){
     if(what) toast(`${name} view: ${what}. ${res.restored ? 'Restored as you left it.' : 'Switching back restores the list.'}`);
     else if(modeName() === 'hcim' && !tasks.length) toast('Hardcore: new plans start with 9 Magic and Witch\'s House');
     else if(modeName() === 'hcw' && !tasks.length) toast('Hardcore Worlds: a Main with one life. Recommended levels are trained, no deep Wilderness'); });
-  $('#capSel').addEventListener('change', e => { settings.capMin = +e.target.value; save(); applyCap(); });
+  /* on Enter, leaving the field or the arrows (not every keystroke): each change splits the training again */
+  $('#capSel').addEventListener('change', e => {
+    /* a blank or non-number goes back to what it was; past the ends, 15 or 320 */
+    const raw = e.target.value.trim(), v = raw === '' || !Number.isFinite(+raw) ? settings.capMin : capClamp(raw); e.target.value = v;
+    if(v === settings.capMin) return;
+    settings.capMin = v; save(); applyCap();
+  });
+  $('#capSel').addEventListener('keydown', e => { if(e.key === 'Enter') e.target.blur(); });
   $('#undoBtn').addEventListener('click', undo);
   $('#redoBtn').addEventListener('click', redo);
   /* an empty list just imports (no Append, and the button says Import); with tasks it is Append or Replace list */

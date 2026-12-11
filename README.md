@@ -198,7 +198,7 @@ Buttons sink slightly when pressed. The page makes no sounds.
   the level the plan needs (bought saplings: fruit trees and hardwood trees too, so they earn faster); any wait
   left over is filled with useful gathering training, never Wintertodt.
 - **Training in chunks**: skill training is split at tool, gear and method milestones and sized to the Max task
-  time. Max task is a preference, not a hard limit: a chunk ends at the level closest to it (at most a fifth
+  time (set in minutes, 15 to 320). Max task is a preference, not a hard limit: a chunk ends at the level closest to it (at most a fifth
   over) instead of leaving a short piece, and same-skill chunks left back to back become one (also at most a
   fifth over). That join runs once more at the very end of every plan, Autofill fill and Optimize, after the
   ironman gathers are made (an ironman's Cooking from 35 only becomes Mess hall tasks then: Cooking 57 to 70
