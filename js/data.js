@@ -636,12 +636,12 @@ const PRESETS = [
   /* Profiles (their own library tab): whole task lists for one kind of account. methods forces a skill's
      training method (Guardians of the Rift, not the Arceuus Library ironmen get by default); actsFirst plans
      the extra tasks before the levels (the coal bag before Blast Furnace smithing). The black chinchompa farm
-     (Wilderness) is planned on hardcore ironmen too. Guardians of the Rift rewards (the Raiments of the
-     Eye, the abyssal needle, the pouches) are spent by hand: the backend only trains Runecraft there. The
+     (Wilderness) is planned on hardcore ironmen too. The bot buys the Raiments of the Eye with the
+     Guardians of the Rift points. The
      colossal pouch is stitched from the four others with the needle (25 Runecraft, 56 Crafting). 79 Runecraft
      is a reliable goal for the full Raiments of the Eye from the Guardians of the Rift points. Every goldfarm
      profile also gets GOLD_STEALTH (below): some levels in every skill and 500 total level */
-  {name:'Fairy Ring Runecrafter', sub:'Fairytale I, then the fairy ring unlock task (MILESTONE:FAIRY_RINGS), Temple of the Eye, Guardians of the Rift to 79 Runecraft (the full Raiments of the Eye), 56 Crafting for the colossal pouch. Fairy ring CKR to the nature altar from 44. Spend the points on the robes, needle and pouches yourself', profile:true, icon:'Fairy_ring_icon',
+  {name:'Fairy Ring Runecrafter', sub:"Fairy rings, then Guardians of the Rift to 79 Runecraft", profile:true, icon:'Fairy_ring_icon',
     targets:['MILESTONE:FAIRY_RINGS', 'QUEST:TEMPLE_OF_THE_EYE'], skills:[['RUNECRAFT',79],['CRAFTING',56]], methods:{RUNECRAFT:'GOTR'}},
   /* Abyss runecrafting: rune armour (40 Defence) and Hitpoints against the Wilderness and the Abyss's monsters,
      nature runes from 44 Runecraft, and the Raiments of the Eye (up to 60% more runes): 1,350 abyssal pearls,
@@ -649,19 +649,19 @@ const PRESETS = [
      essence 38 Mining and 38 Crafting (chiselling the blocks), and the OSRS Wiki's blood rune money makers
      highly recommend 73 Agility (the shortcut on the run); Kourend favour is gone, so nothing else. Both
      train Runecraft at Guardians of the Rift, like the Fairy Ring Runecrafter */
-  {name:'Abyss Runecrafter', sub:'Enter the Abyss, 40 Defence (rune armour), 60 Hitpoints, Guardians of the Rift to 79 Runecraft (the full Raiments of the Eye; buy them yourself). Natures at the Abyss from 44', profile:true, icon:'Nature_rune',
+  {name:'Abyss Runecrafter', sub:"Enter the Abyss, then Guardians of the Rift to 79 Runecraft", profile:true, icon:'Nature_rune',
     targets:['QUEST:ENTER_THE_ABYSS', 'QUEST:TEMPLE_OF_THE_EYE'], skills:[['DEFENCE',40],['HITPOINTS',60],['RUNECRAFT',79]], methods:{RUNECRAFT:'GOTR'}},
-  {name:'Zeah Blood Runecrafter', sub:'38 Mining and 38 Crafting (dense essence), 73 Agility (the shortcut), Guardians of the Rift to 79 Runecraft (the Arceuus blood altar at 77, the full Raiments of the Eye at 79)', profile:true, icon:'Blood_rune',
+  {name:'Zeah Blood Runecrafter', sub:"Dense essence levels, then Guardians of the Rift to 79 Runecraft", profile:true, icon:'Blood_rune',
     targets:['QUEST:TEMPLE_OF_THE_EYE'], skills:[['MINING',38],['CRAFTING',38],['AGILITY',73],['RUNECRAFT',79]], methods:{RUNECRAFT:'GOTR'}},
-  {name:'Grey Chinchompa Hunter', sub:"Eagles' Peak (box traps), 53 Hunter, then a grey chinchompa farm", profile:true, icon:'Chinchompa',
+  {name:'Grey Chinchompa Hunter', sub:"Eagles' Peak, then a grey chinchompa farm", profile:true, icon:'Chinchompa',
     targets:['QUEST:EAGLES_PEAK'], skills:[['HUNTER',53]], extra:'HUNTER_FARM:GREY_CHINCHOMPA'},
-  {name:'Red Chinchompa Hunter', sub:"Eagles' Peak (box traps), 63 Hunter, then a red chinchompa farm", profile:true, icon:'Red_chinchompa',
+  {name:'Red Chinchompa Hunter', sub:"Eagles' Peak, then a red chinchompa farm", profile:true, icon:'Red_chinchompa',
     targets:['QUEST:EAGLES_PEAK'], skills:[['HUNTER',63]], extra:'HUNTER_FARM:RED_CHINCHOMPA'},
-  {name:'Black Chinchompa Hunter', sub:"Eagles' Peak (box traps), 73 Hunter, then a black chinchompa farm (Wilderness)", profile:true, icon:'Black_chinchompa',
+  {name:'Black Chinchompa Hunter', sub:"Eagles' Peak, then a black chinchompa farm (Wilderness)", profile:true, icon:'Black_chinchompa',
     targets:['QUEST:EAGLES_PEAK'], skills:[['HUNTER',73]], extra:'HUNTER_FARM:BLACK_CHINCHOMPA'},
-  {name:'Zulrah', sub:'80 Ranged and 80 Magic, ending with 45 Prayer', profile:true, icon:'Toxic_blowpipe',
+  {name:'Zulrah', sub:"80 Ranged and 80 Magic, ending with 45 Prayer", profile:true, icon:'Toxic_blowpipe',
     skills:[['RANGED',80],['MAGIC',80]], end:[['PRAYER',45]]},
-  {name:'Blast Furnace', sub:'Coal bag from Motherlode Mine, 50 Mining, Smithing to gold bars at the Blast Furnace (the bot gets the ice gloves itself)', profile:true, icon:'Ice_gloves',
+  {name:'Blast Furnace', sub:"Coal bag and 50 Mining, then gold bars at the Blast Furnace", profile:true, icon:'Ice_gloves',
     skills:[['MINING',50],['SMITHING',41]], methods:{SMITHING:'BF_GOLD'}, extra:'MINIGAME:MLM:COALBAG', actsFirst:true}
 ];
 /* Goldfarm stealth: every goldfarm profile brings each skill to at least floor (a few levels everywhere, so

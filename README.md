@@ -510,11 +510,11 @@ Buttons sink slightly when pressed. The page makes no sounds.
   500, like the Zeah Blood Runecrafter, gets only the 10s).
   **Fairy Ring Runecrafter**: Fairytale I, then the fairy ring unlock task (`MILESTONE:FAIRY_RINGS`), Temple of the Eye, then Runecraft to 79 at
   Guardians of the Rift (a reliable goal for the full Raiments of the Eye; forced, also on ironmen, who
-  otherwise train at the Arceuus Library) and 56 Crafting, which the colossal pouch needs (stitched from the four other pouches with the abyssal needle). The backend only trains
-  there: spend the points on the Raiments of the Eye, the needle and the pouches yourself. **Abyss
+  otherwise train at the Arceuus Library) and 56 Crafting, which the colossal pouch needs (stitched from the four other pouches with the abyssal needle). The bot buys
+  the Raiments of the Eye with the points. **Abyss
   Runecrafter**: Enter the Abyss, 40 Defence (rune armour), 60 Hitpoints, and Guardians of the Rift to 79
   Runecraft: nature runes at the Abyss open at 44, and 79 is a reliable goal for the full Raiments of the
-  Eye (up to 60% more runes). Buy the robes yourself. **Zeah Blood Runecrafter**: 38 Mining and 38 Crafting for dense essence, 73 Agility for the
+  Eye (up to 60% more runes). **Zeah Blood Runecrafter**: 38 Mining and 38 Crafting for dense essence, 73 Agility for the
   shortcut (the OSRS Wiki's blood rune money makers highly recommend it), and
   Guardians of the Rift to 79 Runecraft (the Arceuus blood altar at 77, the full Raiments of the Eye at 79) (Kourend favour is gone, so nothing
   else). **Grey, Red and
