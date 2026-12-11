@@ -302,6 +302,8 @@ section.panel{position:relative}
 /* a thin black outline on the main page text (tasks, library, panels, toolbar), so it pops over a background */
 :root{--txt-outline:-1px 0 0 #000,1px 0 0 #000,0 -1px 0 #000,0 1px 0 #000}
 body{text-shadow:var(--txt-outline)}
+/* buttons and dropdowns: the browser gives them none of their own */
+button,select{text-shadow:inherit}
 /* not in pop-up windows, menus, tooltips, toasts or text boxes (the OSRS windows set their own) */
 .modal-backdrop,.ctx,.tip,.toasts,input,textarea,.card .xp-pill .xp-ic{text-shadow:none}
 /* Background: an OSRS login screen behind the page; panels turn to frosted glass over it */
