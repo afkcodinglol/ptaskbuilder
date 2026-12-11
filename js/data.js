@@ -238,7 +238,7 @@ q('MA1','Mage Arena I',0,'i','MAG:60,PRA:43','','',{mini:1,wild:'deep',note:'Als
 q('MA2','Mage Arena II',0,'e','MAG:75,PRA:43','MA1','',{mini:1,wild:'deep',note:'Level 53-56 Wilderness and multi-combat areas: player-killers'});
 /* The Fragment of Seren setup is required (recReq): the bot fights the boss with Magic (80, Ancient Magicks
    from Desert Treasure I) and Ranged, behind Protect from Missiles, with 60 Defence. The OSRS Wiki's combat 95
-   is left out: melee stats aren't needed for it. */
+   is left out: melee stats aren't needed for it. A pure skips the 60 Defence: the quest is possible at 1. */
 q('SONG_OF_THE_ELVES','Song of the Elves',4,'g','AGI:70,CON:70,FAR:70,HER:70,HUN:70,MIN:70,SMI:70,WC:70','MOURNINGS_END_PART_II,MAKING_HISTORY,DRUIDIC_RITUAL,DESERT_TREASURE_I','AGI:40000,CON:40000,FAR:40000,HER:40000,HUN:40000,MIN:40000,SMI:40000',{rec:'MAG:80,PRA:43,DEF:60',recReq:'MAG,PRA,DEF',note:'Fragment of Seren setup: Magic 80, Prayer 43, Defence 60 and Desert Treasure I (Ancient Magicks); no melee stats needed'});
 q('DARKNESS_OF_HALLOWVALE','Darkness of Hallowvale',2,'e','CON:5,MIN:20,THI:22,AGI:26,CRA:32,MAG:33,STR:40','IN_AID_OF_THE_MYREQUE','AGI:7000,CON:2000,THI:6000',{lamp:'3 x 2,000 XP lamps (skill of 30+)',lamps:[[2000,3,null,30]]});
 q('DEVIOUS_MINDS','Devious Minds',1,'e','SMI:65,FLE:50,RC:50','WANTED,TROLL_STRONGHOLD,DORICS_QUEST,ENTER_THE_ABYSS','FLE:5000,RC:5000,SMI:6500',{wild:'low'});

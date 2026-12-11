@@ -85,6 +85,13 @@ Buttons sink slightly when pressed. The page makes no sounds.
   missing level with your level next to the one needed (recommended levels apart), the quests needed
   (missing first, in red; done in green) and the levels already met as small chips. The library rows have
   no browser tooltips of their own, so nothing covers the card.
+  Presets and profiles (For pures, the Wilderness diaries, goldfarm profiles) get the same card: every
+  level the plan has to reach (their own and what their quests and unfinished prerequisites need), the
+  quests and milestones they add (Mithril gloves shows its RFD pick), how many prerequisite quests come
+  with them, their repeating tasks, and on a pure, anything that would give Defence XP.
+- **Pures and recommended Defence**: only a required Defence level keeps a quest off a pure. A recommended
+  one is skipped, so Song of the Elves (60 Defence recommended for the Fragment of Seren) is planned at 1
+  Defence.
 - **Methods card**: hovering a skill (the library's Skills tab, or the skill grid under Stats) shows its
   training methods for the account type: level range, method and XP per hour (Now marks the one the plan
   uses at the current level; gp, Option for minigame-style alternatives; what a locked method needs), then

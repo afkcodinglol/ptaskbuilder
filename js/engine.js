@@ -24,7 +24,9 @@ function pureBad(e){
   if(!e) return false;
   if((e.xp.DEFENCE || 0) > 0) return true;
   if((e.wearDef || 0) > 1) return true;   /* gear worn at more than 1 Defence (defenders) */
-  for(const r of [e.req, e.ireq, e.rec, e.irec]) if(r && (r.DEFENCE || 0) > 1) return true;
+  /* only a required Defence level blocks a pure: a recommended one (Song of the Elves' 60 for the Fragment
+     of Seren) is skipped, the quest is done at 1 Defence */
+  for(const r of [e.req, e.ireq]) if(r && (r.DEFENCE || 0) > 1) return true;
   return false;
 }
 /* The task, or an unfinished quest it depends on, would give Defence XP */
@@ -309,6 +311,8 @@ function mergedReqs(e, o){
   /* recommended levels a quest's boss needs (Song of the Elves: Magic 80, Prayer 43) are required on every account */
   (e.recReq || []).forEach(k => { if((e.rec || {})[k]) add({[k]:e.rec[k]}, false); });
   if(o.enforceRec || o.showRec){ add(e.rec, true); if(o.mode === 'iron') add(e.irec, true); }
+  /* a pure stays at 1 Defence: a recommended Defence level isn't asked for */
+  if(o.defPure && out.DEFENCE && !((e.req || {}).DEFENCE > 1) && !(o.mode === 'iron' && (e.ireq || {}).DEFENCE > 1)) delete out.DEFENCE;
   return out;
 }
 /* Returns a list of unmet requirements. Types: skill, qp, cb, sum, pre, any */

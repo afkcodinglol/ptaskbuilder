@@ -553,6 +553,31 @@ function reqCard(e, S){
     ${met.length ? `<div class="rq-head">Met</div><div class="rq-chips">${met.map(x => `<span class="chip ok">${x.icon}${x.v}</span>`).join('')}</div>` : ''}`;
 }
 
+/* The hover card for a preset or profile (For pures, Wilderness diaries, goldfarm profiles): every level the
+   plan has to reach (its own levels and what its quests and their unfinished prerequisites need), the quests
+   and milestones it adds, its repeating tasks; a pure is told what would give Defence XP */
+function presetCard(p){
+  const S = sim.end, o = opts();
+  /* the RFD presets (Mithril gloves) pick their subquests when clicked: the card shows that same pick */
+  const rfd = p.rfdPick ? rfdSubquests(p.rfdPick) : null;
+  const keys = rfd ? (rfd.keys || []) : p.all ? allQuestKeys() : (p.targets || []);
+  const chain = new Set(), walk = k => { if(chain.has(k) || !DB[k] || S.done.has(k)) return; chain.add(k); DB[k].pre.forEach(walk); };
+  keys.forEach(walk);
+  const req = {};
+  const put = (k, v) => { if(v > (req[k] || 0)) req[k] = v; };
+  chain.forEach(k => Object.entries(mergedReqs(DB[k], o)).forEach(([s, {v, rec}]) => { if(!rec) put(s, v); }));
+  (p.skills || []).concat(p.end || []).forEach(([s, l]) => { if(!(settings.defPure && s === 'DEFENCE')) put(s, l); });
+  const e = {req, pre:keys.filter(k => DB[k]), ireq:{}, rec:{}, irec:{}, hreq:{}, recReq:[], any:null};
+  const extraQ = [...chain].filter(k => !keys.includes(k) && DB[k].type === 'QUEST').length;
+  const acts = p.extra ? p.extra.split('|').map(raw => (DB[parseRaw(raw).key] || {}).name || raw) : [];
+  const blocked = settings.defPure ? keys.map(k => pureBlocked(k, S)).filter(Boolean) : [];
+  return `${p.sub ? `<div class="pc-sub">${esc(p.sub)}</div>` : ''}${reqCard(e, S)}
+    ${extraQ ? `<div class="pc-note">Plus ${extraQ} prerequisite quest${extraQ === 1 ? '' : 's'}</div>` : ''}
+    ${acts.length ? `<div class="rq-head">Then</div><div class="rq-chips">${acts.map(a => `<span class="chip">${esc(a)}</span>`).join('')}</div>` : ''}
+    ${p.profile === true ? `<div class="pc-note">Plus at least ${GOLD_STEALTH.floor} in every skill and ${GOLD_STEALTH.total} total level</div>` : ''}
+    ${blocked.length ? `<div class="pc-bad">Not for pures: ${esc([...new Set(blocked)].map(k => DB[k].name).join(', '))} gives Defence XP</div>` : ''}`;
+}
+
 /* ---------------- Board ---------------- */
 function renderBoard(){
   const board = $('#board');
@@ -2777,6 +2802,13 @@ function bind(){
       const sk = it.dataset.id.split(':')[1], l = lvl(sim.end, sk);
       showTip(`<div class="tip-title">${skillImg(sk)} ${SKILL_LABEL(sk)} <span class="mc-at">level ${l} at the end of the list</span></div>
         ${methodCard(sk)}<div class="tip-foot">Click to add a training goal</div>`, e.clientX, e.clientY);
+      return;
+    }
+    if(it.dataset.id.startsWith('preset:')){
+      const pp = it.dataset.id === 'preset:rfd' ? PRESETS[0] : PRESETS[+it.dataset.id.split(':')[1]];
+      if(!pp){ hideTip(); return; }
+      showTip(`<div class="tip-title">${esc(it.querySelector('.lib-name') ? it.querySelector('.lib-name').textContent : pp.name)}</div>${presetCard(pp)}
+        <div class="tip-foot">Click to add${settings.autofill ? ' with prerequisites and training' : ' as single tasks'}</div>`, e.clientX, e.clientY);
       return;
     }
     const e2 = DB[it.dataset.id];
