@@ -1108,6 +1108,7 @@ function renderHs(){
   /* WikiSync only has Standard worlds, so it's off for Hardcore Worlds (hiscores lookups still work there) */
   const wiki = $('#hsWikiGo'), hcw = cur === 'hcw';
   wiki.disabled = hcw;
+  wiki.textContent = hcw ? 'Disabled for HC Worlds' : 'Quests from WikiSync';
   wiki.title = hcw ? 'WikiSync only covers Standard worlds, so it has no Hardcore Worlds data' : 'Sets the levels and the quests the account has finished from its RuneLite Wiki sync, so the list skips the finished quests';
   $('#hsTypes').innerHTML = HS_TYPES.map(t => `<button type="button" data-hs="${t.key}" class="${t.key === cur ? 'active' : ''}" aria-pressed="${t.key === cur}"
     title="${t.full || t.name} hiscores"><img src="${spriteUrl(t.icon)}" alt="" onerror="this.style.visibility='hidden'">${t.name}</button>`).join('');
