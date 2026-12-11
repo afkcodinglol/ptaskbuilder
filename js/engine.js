@@ -358,6 +358,8 @@ function isAlt(m, o){ return m.alt === true || (m.alt === 'main' && o.mode !== '
 /* Ironmen take a gp-free method over one that needs gp whenever one is usable, even if slower */
 function methodBetter(m, best, o){
   if(!best) return true;
+  /* preferred methods (Hunter Rumours, for the ban rate) win wherever they're usable */
+  if(m.pref !== best.pref) return m.pref;
   if(o.mode === 'iron' && m.gp !== best.gp) return !m.gp;
   /* ironman-preferred methods (Motherlode Mine banks ores) win over faster ones that bank nothing */
   if(o.mode === 'iron' && m.ipref !== best.ipref) return m.ipref;
@@ -974,7 +976,7 @@ function createPlanner(start, o){
   }
   function chooseMethod(s, l){
     const best = bestMethod(s, l, S, o);
-    if(!J) return best;
+    if(!J || best && best.pref) return best;
     const pool = (METHODS[s] || []).filter(m => methodUsable(m, l, S, o, false) && (!best || methRate(m, o) >= methRate(best, o) * 0.85)
       && !(o.mode === 'iron' && best && !best.gp && m.gp));
     if(!pool.length) return best;

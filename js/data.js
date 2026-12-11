@@ -399,7 +399,7 @@ function M(from, to, rate, label, o){
   return Object.assign({from, to, rate, irate: o.irate !== undefined ? o.irate : rate, label,
     pre: keyList(o.pre || ''), req: parseKV(o.req || ''), raw: o.raw || null, id: o.id || null,
     alt: o.alt === 'main' ? 'main' : !!o.alt, toggle: o.toggle || null, unlock: keyList(o.unlock || ''), iunlock: keyList(o.iunlock || ''), ilabel: o.ilabel || null,
-    gp: !!o.gp, isuffix: o.isuffix || '', ipref: !!o.ipref, stock: o.stock || null, stockPer: o.stockPer || 0, ifallback: !!o.ifallback}, {});
+    gp: !!o.gp, isuffix: o.isuffix || '', ipref: !!o.ipref, stock: o.stock || null, stockPer: o.stockPer || 0, ifallback: !!o.ifallback, pref: !!o.pref}, {});
 }
 const CRAB = [[1,10,8000],[10,20,13000],[20,30,18000],[30,40,24000],[40,50,30000],[50,60,36000],[60,70,42000],[70,80,48000],[80,99,55000]];
 const crabs = () => CRAB.map(([a,b,r]) => M(a,b,r,'Crabs'));
@@ -485,7 +485,8 @@ const METHODS = {
   SLAYER: [M(1,30,10000,'Slayer tasks (point boosting)'), M(30,60,18000,'Slayer tasks'), M(60,99,28000,'Slayer tasks (burst, cannon)')],
   HUNTER: [M(1,9,5000,'Crimson swifts (Isle of Souls)'), M(9,15,8000,'Copper longtails (Isle of Souls)'),
            M(15,43,22000,'Ruby harvest and bird snaring (Piscatoris)'), M(43,99,55000,'Falconry'),
-           M(46,99,60000,'Hunter Rumours',{alt:1,id:'RUMOURS',raw:'MINIGAME:RUMOURS:{L}'})],
+           /* Hunter Rumours: the pick on every account from 46 (the Hunter Guild), for its good ban rate */
+           M(46,99,60000,'Hunter Rumours',{pref:1,id:'RUMOURS',raw:'MINIGAME:RUMOURS:{L}'})],
   SMITHING: [M(1,99,30000,'Anvil smithing (Varrock west)',{irate:20000,gp:1}),
              M(15,99,60000,"Giant's Foundry",{irate:50000,id:'GF',raw:'MINIGAME:GF:{L}'}),
              M(30,99,0,'Steel bars (Blast Furnace)',{irate:65000,req:'MIN:50',gp:1}),

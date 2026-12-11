@@ -304,6 +304,8 @@ section.panel{position:relative}
 body{text-shadow:var(--txt-outline)}
 /* buttons and dropdowns: the browser gives them none of their own */
 button,select{text-shadow:inherit}
+/* dark text on a gold fill (Look up, the gold buttons, an active filter): no outline, it smears the letters */
+.btn,.filter-btn.active{text-shadow:none}
 /* not in pop-up windows, menus, tooltips, toasts or text boxes (the OSRS windows set their own) */
 .modal-backdrop,.ctx,.tip,.toasts,input,textarea,.card .xp-pill .xp-ic{text-shadow:none}
 /* Background: an OSRS login screen behind the page; panels turn to frosted glass over it */
@@ -825,7 +827,7 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-10 21:08">v1.160</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-10 21:13">v1.161</span></h1></div></div>
   <div class="top-stats" id="topStats"></div>
 </header>
 
@@ -1482,7 +1484,7 @@ function M(from, to, rate, label, o){
   return Object.assign({from, to, rate, irate: o.irate !== undefined ? o.irate : rate, label,
     pre: keyList(o.pre || ''), req: parseKV(o.req || ''), raw: o.raw || null, id: o.id || null,
     alt: o.alt === 'main' ? 'main' : !!o.alt, toggle: o.toggle || null, unlock: keyList(o.unlock || ''), iunlock: keyList(o.iunlock || ''), ilabel: o.ilabel || null,
-    gp: !!o.gp, isuffix: o.isuffix || '', ipref: !!o.ipref, stock: o.stock || null, stockPer: o.stockPer || 0, ifallback: !!o.ifallback}, {});
+    gp: !!o.gp, isuffix: o.isuffix || '', ipref: !!o.ipref, stock: o.stock || null, stockPer: o.stockPer || 0, ifallback: !!o.ifallback, pref: !!o.pref}, {});
 }
 const CRAB = [[1,10,8000],[10,20,13000],[20,30,18000],[30,40,24000],[40,50,30000],[50,60,36000],[60,70,42000],[70,80,48000],[80,99,55000]];
 const crabs = () => CRAB.map(([a,b,r]) => M(a,b,r,'Crabs'));
@@ -1568,7 +1570,8 @@ const METHODS = {
   SLAYER: [M(1,30,10000,'Slayer tasks (point boosting)'), M(30,60,18000,'Slayer tasks'), M(60,99,28000,'Slayer tasks (burst, cannon)')],
   HUNTER: [M(1,9,5000,'Crimson swifts (Isle of Souls)'), M(9,15,8000,'Copper longtails (Isle of Souls)'),
            M(15,43,22000,'Ruby harvest and bird snaring (Piscatoris)'), M(43,99,55000,'Falconry'),
-           M(46,99,60000,'Hunter Rumours',{alt:1,id:'RUMOURS',raw:'MINIGAME:RUMOURS:{L}'})],
+           /* Hunter Rumours: the pick on every account from 46 (the Hunter Guild), for its good ban rate */
+           M(46,99,60000,'Hunter Rumours',{pref:1,id:'RUMOURS',raw:'MINIGAME:RUMOURS:{L}'})],
   SMITHING: [M(1,99,30000,'Anvil smithing (Varrock west)',{irate:20000,gp:1}),
              M(15,99,60000,"Giant's Foundry",{irate:50000,id:'GF',raw:'MINIGAME:GF:{L}'}),
              M(30,99,0,'Steel bars (Blast Furnace)',{irate:65000,req:'MIN:50',gp:1}),
@@ -2173,6 +2176,8 @@ function isAlt(m, o){ return m.alt === true || (m.alt === 'main' && o.mode !== '
 /* Ironmen take a gp-free method over one that needs gp whenever one is usable, even if slower */
 function methodBetter(m, best, o){
   if(!best) return true;
+  /* preferred methods (Hunter Rumours, for the ban rate) win wherever they're usable */
+  if(m.pref !== best.pref) return m.pref;
   if(o.mode === 'iron' && m.gp !== best.gp) return !m.gp;
   /* ironman-preferred methods (Motherlode Mine banks ores) win over faster ones that bank nothing */
   if(o.mode === 'iron' && m.ipref !== best.ipref) return m.ipref;
@@ -2789,7 +2794,7 @@ function createPlanner(start, o){
   }
   function chooseMethod(s, l){
     const best = bestMethod(s, l, S, o);
-    if(!J) return best;
+    if(!J || best && best.pref) return best;
     const pool = (METHODS[s] || []).filter(m => methodUsable(m, l, S, o, false) && (!best || methRate(m, o) >= methRate(best, o) * 0.85)
       && !(o.mode === 'iron' && best && !best.gp && m.gp));
     if(!pool.length) return best;

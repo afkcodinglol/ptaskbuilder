@@ -304,6 +304,8 @@ section.panel{position:relative}
 body{text-shadow:var(--txt-outline)}
 /* buttons and dropdowns: the browser gives them none of their own */
 button,select{text-shadow:inherit}
+/* dark text on a gold fill (Look up, the gold buttons, an active filter): no outline, it smears the letters */
+.btn,.filter-btn.active{text-shadow:none}
 /* not in pop-up windows, menus, tooltips, toasts or text boxes (the OSRS windows set their own) */
 .modal-backdrop,.ctx,.tip,.toasts,input,textarea,.card .xp-pill .xp-ic{text-shadow:none}
 /* Background: an OSRS login screen behind the page; panels turn to frosted glass over it */

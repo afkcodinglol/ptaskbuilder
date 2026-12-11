@@ -72,6 +72,9 @@ Buttons sink slightly when pressed. The page makes no sounds.
   Melee) waits until a hardcore account has it (other accounts follow the quest's own requirements); Prayer lamps and quest Prayer XP get there first (on ironmen, quests in the plan that give
   Prayer XP or lamps, such as One Small Favour after Holy Grail, are pulled forward before any Prayer training),
   so very little Prayer is trained.
+- **Hunter Rumours**: every account trains Hunter with Hunter Rumours (`MINIGAME:RUMOURS:<level>`) from 46
+  (the Hunter Guild's requirement) for its good ban rate: it is always the pick there, never swapped for
+  Falconry for variety.
 - **Skill subtasks**: adding a skill from the library's Skills tab offers its subtasks (the backend's suffix
   after the level), or Default (the bot picks the method by level): Sailing `:CHARTING`, `:CARGO`, `:TRIALS`,
   `:TEMPOR`, `:JUBBLY`, `:GWENITH`; Cooking `:MESS`, `:COOK`, `:BANK`; Prayer `:SHARDS`; Thieving `:BJ`, `:VARLAMORE`;
