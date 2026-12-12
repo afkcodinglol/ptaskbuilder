@@ -849,7 +849,12 @@ function createPlanner(start, o){
   }
   P.excluded = excluded;
   /* prerequisite quests, plus ironman-only ones (The Feud's adamant scimitar before Shadow of the Storm) */
-  const preOf = e => o.mode === 'iron' && (e.ipre || []).length ? e.pre.concat(e.ipre) : e.pre;
+  const preOf = e => {
+    let p = o.mode === 'iron' && (e.ipre || []).length ? e.pre.concat(e.ipre) : e.pre;
+    /* Gather Quest Items on: the quest that unlocks its gathers (Children of the Sun for dyes) comes first */
+    if(o.gatherReqs && typeof gatherPre === 'function'){ const g = gatherPre(e).filter(k => !p.includes(k)); if(g.length) p = p.concat(g); }
+    return p;
+  };
   function preDone(k){
     const e = DB[k];
     if(!e) return true;
@@ -881,7 +886,13 @@ function createPlanner(start, o){
     const e = DB[k];
     if(!e) return acc;
     acc.set(k, parent ? `Required for ${DB[parent].name}` : why);
-    preOf(e).forEach(p => closure(p, why, acc, k));
+    /* an unlock for gathers only (Children of the Sun before a dye quest) says so */
+    const real = new Set(o.mode === 'iron' ? e.pre.concat(e.ipre || []) : e.pre);
+    preOf(e).forEach(p => {
+      const had = acc.has(p) || S.done.has(p);
+      closure(p, why, acc, k);
+      if(!had && !real.has(p) && acc.has(p)) acc.set(p, `Unlocks the ACQUIRE gathers for ${e.name}`);
+    });
     if(e.any){
       const [n, list] = e.any;
       let have = list.filter(x => S.done.has(x) || acc.has(x)).length;
@@ -1988,7 +1999,7 @@ function spreadTraining(list, start, o, recent, noBal, sail = 2){
     else { it.mi = mc++; main.push(it); }
   });
   const reqCount = (e, S) => missingReqs(e, S, o).filter(m => o.enforceRec || !m.rec).length
-    + (o.gatherReqs && typeof gatherNeeds === 'function' ? gatherNeeds(e, S, o).length : 0);
+    + (o.gatherReqs && typeof gatherNeeds === 'function' ? gatherNeeds(e, S, o).length + gatherPre(e).filter(k => !S.done.has(k)).length : 0);
   main.forEach(it => { if(it.p.entry && it.p.kind !== 'STARTER') it.base = reqCount(it.p.entry, base.states[it.i]); });
   const S = cloneState(start);
   S.gp = o.mode !== 'iron';

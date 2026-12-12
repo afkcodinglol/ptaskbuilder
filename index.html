@@ -1237,7 +1237,7 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-12 04:05">v1.200</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-12 04:11">v1.201</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -3130,7 +3130,12 @@ function createPlanner(start, o){
   }
   P.excluded = excluded;
   /* prerequisite quests, plus ironman-only ones (The Feud's adamant scimitar before Shadow of the Storm) */
-  const preOf = e => o.mode === 'iron' && (e.ipre || []).length ? e.pre.concat(e.ipre) : e.pre;
+  const preOf = e => {
+    let p = o.mode === 'iron' && (e.ipre || []).length ? e.pre.concat(e.ipre) : e.pre;
+    /* Gather Quest Items on: the quest that unlocks its gathers (Children of the Sun for dyes) comes first */
+    if(o.gatherReqs && typeof gatherPre === 'function'){ const g = gatherPre(e).filter(k => !p.includes(k)); if(g.length) p = p.concat(g); }
+    return p;
+  };
   function preDone(k){
     const e = DB[k];
     if(!e) return true;
@@ -3162,7 +3167,13 @@ function createPlanner(start, o){
     const e = DB[k];
     if(!e) return acc;
     acc.set(k, parent ? `Required for ${DB[parent].name}` : why);
-    preOf(e).forEach(p => closure(p, why, acc, k));
+    /* an unlock for gathers only (Children of the Sun before a dye quest) says so */
+    const real = new Set(o.mode === 'iron' ? e.pre.concat(e.ipre || []) : e.pre);
+    preOf(e).forEach(p => {
+      const had = acc.has(p) || S.done.has(p);
+      closure(p, why, acc, k);
+      if(!had && !real.has(p) && acc.has(p)) acc.set(p, `Unlocks the ACQUIRE gathers for ${e.name}`);
+    });
     if(e.any){
       const [n, list] = e.any;
       let have = list.filter(x => S.done.has(x) || acc.has(x)).length;
@@ -4269,7 +4280,7 @@ function spreadTraining(list, start, o, recent, noBal, sail = 2){
     else { it.mi = mc++; main.push(it); }
   });
   const reqCount = (e, S) => missingReqs(e, S, o).filter(m => o.enforceRec || !m.rec).length
-    + (o.gatherReqs && typeof gatherNeeds === 'function' ? gatherNeeds(e, S, o).length : 0);
+    + (o.gatherReqs && typeof gatherNeeds === 'function' ? gatherNeeds(e, S, o).length + gatherPre(e).filter(k => !S.done.has(k)).length : 0);
   main.forEach(it => { if(it.p.entry && it.p.kind !== 'STARTER') it.base = reqCount(it.p.entry, base.states[it.i]); });
   const S = cloneState(start);
   S.gp = o.mode !== 'iron';
@@ -5495,6 +5506,22 @@ function meetsReq(req, S){ for(const [s, v] of Object.entries(req)) if(lvl(S, s)
 function viaWintertodt(name, S, o){
   const d = ACQUIRE_ITEMS[name];
   return !!(d && d.wt && !meetsReq(d.req, S));
+}
+/* Unlock quests a gather brings into the plan (Gather Quest Items on): a quest whose gatherable items need
+   Children of the Sun first (dyes, Varlamore shop items) gets it planned ahead of it, so its gathers are made
+   (the user, 2026-12-12). Planning only: a list without it isn't flagged, the quest gets those items itself. */
+const GATHER_UNLOCKS = new Set(['QUEST:CHILDREN_OF_THE_SUN']);
+const gatherPreCache = new Map();
+function gatherPre(e){
+  if(!e || e.type !== 'QUEST') return [];
+  if(gatherPreCache.has(e.key)) return gatherPreCache.get(e.key);
+  const out = [];
+  for(const it of (QUEST_ITEMS[e.id] || [])){
+    const d = ACQUIRE_ITEMS[it.name];
+    if(d) for(const p of d.pre) if(GATHER_UNLOCKS.has(p) && p !== e.key && !out.includes(p)) out.push(p);
+  }
+  gatherPreCache.set(e.key, out);
+  return out;
 }
 function canAcquire(name, S){
   const d = ACQUIRE_ITEMS[name];

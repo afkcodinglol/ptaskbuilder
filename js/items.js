@@ -586,6 +586,22 @@ function viaWintertodt(name, S, o){
   const d = ACQUIRE_ITEMS[name];
   return !!(d && d.wt && !meetsReq(d.req, S));
 }
+/* Unlock quests a gather brings into the plan (Gather Quest Items on): a quest whose gatherable items need
+   Children of the Sun first (dyes, Varlamore shop items) gets it planned ahead of it, so its gathers are made
+   (the user, 2026-12-12). Planning only: a list without it isn't flagged, the quest gets those items itself. */
+const GATHER_UNLOCKS = new Set(['QUEST:CHILDREN_OF_THE_SUN']);
+const gatherPreCache = new Map();
+function gatherPre(e){
+  if(!e || e.type !== 'QUEST') return [];
+  if(gatherPreCache.has(e.key)) return gatherPreCache.get(e.key);
+  const out = [];
+  for(const it of (QUEST_ITEMS[e.id] || [])){
+    const d = ACQUIRE_ITEMS[it.name];
+    if(d) for(const p of d.pre) if(GATHER_UNLOCKS.has(p) && p !== e.key && !out.includes(p)) out.push(p);
+  }
+  gatherPreCache.set(e.key, out);
+  return out;
+}
 function canAcquire(name, S){
   const d = ACQUIRE_ITEMS[name];
   if(!d) return false;

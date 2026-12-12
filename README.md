@@ -385,7 +385,10 @@ Buttons sink slightly when pressed. The page makes no sounds.
   Promise. Not on a pure.
 - **Dyes on ironmen**: the backend's ACQUIRE buys red, yellow, blue and orange dye only once Children of the
   Sun is done, so dye gathers (Goblin Diplomacy, Prince Ali Rescue, Eagles' Peak, RFD Goblins, Enlightened Journey)
-  start after it. Before that the quest task makes its own dyes at Aggie's, and an ACQUIRE for one is flagged. Purple dye (Song of the Elves) is bought in Ardougne, with no unlock.
+  start after it. With Gather Quest Items on, the planner puts Children of the Sun ahead of any quest whose
+  gathers need it (dyes, and Varlamore shop items: spice, cup of tea, iron spear, mithril axe), so the gathers
+  are made; a list without it isn't flagged, as the quest task makes its own dyes at Aggie's. An ACQUIRE for a
+  dye before Children of the Sun is flagged. Purple dye (Song of the Elves) is bought in Ardougne, with no unlock.
 - **Imp Catcher on ironmen**: the beads are an ACQUIRE, which the backend can only do once Children of the Sun
   is done, so the quest and its bead gather wait for it. The four beads are one gather, directly before the
   quest, so the bot hands them in while they're still in its inventory. The bot kills imps for them with Fire
