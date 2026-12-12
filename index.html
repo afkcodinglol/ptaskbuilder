@@ -1237,7 +1237,7 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-11 18:06">v1.199</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-12 04:05">v1.200</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -5388,6 +5388,10 @@ const ACQUIRE_ITEMS = (() => {
   add('Mithril full helm|Mithril platebody|Mithril platelegs');   /* hardcore ironman armour */
   /* Imp Catcher's beads: the backend's ACQUIRE gets them on an ironman only once Children of the Sun is done (the user, 2026-12-10) */
   add('Black bead|Yellow bead|Red bead|White bead', '', 'CHILDREN_OF_THE_SUN');
+  /* dyes: the backend's ACQUIRE buys them on an ironman only once Children of the Sun is done (the user, 2026-12-12);
+     before that the quest task makes them itself (Aggie in Draynor) */
+  add('Red dye|Yellow dye|Blue dye|Orange dye', '', 'CHILDREN_OF_THE_SUN');
+  add('Purple dye');   /* the backend's ACQUIRE buys it in Ardougne (the user, 2026-12-12) */
   add('Staff of fire');   /* Zaff's Superior Staffs (Varrock): Fire Strike on the imps for those beads */
   add('Cooked meat', '', 'PLAGUE_CITY');   /* West Ardougne general store */
   add('Cup of tea|Spice|Iron spear|Mithril axe|Steel full helm', '', 'CHILDREN_OF_THE_SUN');   /* Varlamore shops */

@@ -383,6 +383,9 @@ Buttons sink slightly when pressed. The page makes no sounds.
   Village Helmet Shop 1,430, Horvik 5,200, Louie 2,600; coins first, so the Defence task sits between any Sailing
   and the gathers). The bot wears the best gear it has. A hardcore ironman with 1 Defence died in Twilight's
   Promise. Not on a pure.
+- **Dyes on ironmen**: the backend's ACQUIRE buys red, yellow, blue and orange dye only once Children of the
+  Sun is done, so dye gathers (Goblin Diplomacy, Prince Ali Rescue, Eagles' Peak, RFD Goblins, Enlightened Journey)
+  start after it. Before that the quest task makes its own dyes at Aggie's, and an ACQUIRE for one is flagged. Purple dye (Song of the Elves) is bought in Ardougne, with no unlock.
 - **Imp Catcher on ironmen**: the beads are an ACQUIRE, which the backend can only do once Children of the Sun
   is done, so the quest and its bead gather wait for it. The four beads are one gather, directly before the
   quest, so the bot hands them in while they're still in its inventory. The bot kills imps for them with Fire
