@@ -317,10 +317,10 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
   looked-up Stats starts from 0 coins (the hiscores have levels, not the bank: those used to count as a
   million coins, so the first swordfish were bought with coins the account didn't have). The bot only knows
   the bank once it has opened it, and an `ACQUIRE` first stops it (no coins on it), so a new account's list
-  opens with **Agility to 5** (`SKILL:AGILITY:5`: a skill task, which banks before it starts, and needs no
-  items, coins or food; quests, even Rune Mysteries, need food), which opens the bank, then
+  opens with **Thieving to 5** (`SKILL:THIEVING:5`, pickpocketing men: a skill task, which banks before it starts,
+  and needs no items, coins or food, since the bot waits for its Hitpoints to come back; quests, even Rune Mysteries, need food), which opens the bank, then
   the spade (5 coins at a general store), **X Marks the Spot** (200 coins, no food), and Pandemonium (30
-  coins). Pickpocketing, Hazeel Cult, Murder Mystery and Clock Tower all need food, which the account can't
+  coins). Hazeel Cult, Murder Mystery and Clock Tower all need food, which the account can't
   buy yet; the last three now count as quests the bot takes food for. A later pass (no `ACQUIRE` right after
   Sailing) never moves the opener or X Marks the Spot, and a rebuild never adds the opener twice. An account with entered Stats has no coins for the spade and opens
   with Pandemonium, its first task short of coins saying by how much. In Pandemonium its hammer and saw are picked up from crates at the Port Sarim shipyard during the quest
@@ -333,7 +333,7 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
   worlds of 3 and lobsters for the rest; about 97 coins each), with an `ACQUIRE:Swordfish,1-12&Lobster,1-15` gather right before the first fight the
   bank's food won't cover (Ernest the Chicken and Client of Kourend, which the bot won't start without food). The
   coins come from Pandemonium and Sailing port tasks only (no coin quests: Sheep Herder got bot accounts banned and
-  Ernest the Chicken needs food itself), so a new ironman list opens Agility 5, the spade, X Marks the Spot, Pandemonium, Sailing, a quest,
+  Ernest the Chicken needs food itself), so a new ironman list opens Thieving 5, the spade, X Marks the Spot, Pandemonium, Sailing, a quest,
   then the food, about 5 eaten per quest that fights. Combat training at crabs (`SKILL:ATTACK`, `STRENGTH`,
   `DEFENCE`, `RANGED`) eats food too, about 70 an hour (about 6,800 coins an hour). A list has one food
   gather (a list with a food ACQUIRE before every crab chunk, swordfish, Strength, swordfish, Strength...,

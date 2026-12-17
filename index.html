@@ -1501,7 +1501,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-17 11:27">v1.218</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-17 13:13">v1.219</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -5536,10 +5536,10 @@ const SHOP_PRICE = {'Air rune':5, 'Water rune':5, 'Earth rune':5, 'Fire rune':5,
    is used. The backend uses it for plain SKILL:THIEVING tasks on ironmen from 50. */
 const GP_PER_THIEVING_XP = 0.85;
 /* the ironman list's first coins: Pandemonium costs 30, X Marks the Spot pays 200 with no levels or food, and
-   Agility to 5 (no items, coins or food) opens the bank before the first purchase */
+   Thieving to 5 (pickpocketing men: no items, coins or food) opens the bank before the first purchase */
 const BANK_WHY = 'Bank first:';
 const PANDEMONIUM_COINS = 30, OPENER_COIN_QUEST = 'QUEST:X_MARKS_THE_SPOT',
-  BANK_OPENER_SKILL = 'AGILITY', BANK_OPENER_LEVEL = 5;
+  BANK_OPENER_SKILL = 'THIEVING', BANK_OPENER_LEVEL = 5;
 /* Sailing coins: the backend's cargo tasks (Sailing 17-34) pay a port coin bag on 4 tasks in 5, sized by the
    task's XP (tiny 800-1,200 coins under 400 XP up to medium 2,400-3,600 for 1,000-2,499 XP; OSRS Wiki). The
    wiki's bag sizes come to about 1.6 coins per Sailing XP; a bot account's Sailing 1 to 34 (paid from 17,
@@ -6976,10 +6976,11 @@ function addAcquires(list, start, o){
   /* A new account has 25 coins in its bank (the user, 2026-12-09), too few for Pandemonium (30), the first
      coin source, and the bot only knows the bank once it has opened it: an ACQUIRE first stops the bot (no
      coins on it). So an ironman list opens with a short skill task that needs no items, coins or food
-     (Agility to 5, at the Draynor course near Lumbridge, where a new account starts; quests, even Rune
-     Mysteries, need food), which opens the bank and caches it; then the spade
-     (5 coins at a general store) and X Marks the Spot (200 coins, no food: Hazeel Cult,
-     Murder Mystery and Clock Tower all need food; pickpocketing men no longer does, 2026-12-17), then Pandemonium. Either quest moves to the front if
+     (Thieving to 5, pickpocketing men, which the bot now does with no food or ring of wealth, waiting for
+     Hitpoints to come back; it was Agility to 5 until the user switched it, 2026-12-17; quests, even Rune
+     Mysteries, need food), which opens the bank and caches it; then the spade (5 coins at a general store)
+     and X Marks the Spot (200 coins, no food: Hazeel Cult, Murder Mystery and Clock Tower all need food),
+     then Pandemonium. The few coins the pickpocketing makes aren't counted. Either quest moves to the front if
      it's further down the list. An account with entered stats starts from 0 coins and can't. */
   const toFront = (key, why) => {
     const i = base.findIndex(t => parseRaw(t.raw).key === key);
@@ -7384,7 +7385,7 @@ function bankAfterSailing(list, start, o){
     let j = i - 1;
     while(j >= 0 && lead(cur[j])) j--;
     const T = j >= 0 ? cur[j] : null, pt = T && parseRaw(T.raw);
-    /* never the quest that paid for the coin tasks or the task that opened the bank (X Marks the Spot, Agility 5) */
+    /* never the quest that paid for the coin tasks or the task that opened the bank (X Marks the Spot, Thieving 5) */
     if(T && pt.kind !== 'STARTER' && !isSail(T) && !isCoinWhy(T.why) && !(T.why || '').startsWith(BANK_WHY) && ok(cur.slice(0, j).concat(cur.slice(j + 1, i + 1), [T], cur.slice(i + 1)))) continue;
     /* nothing ahead of it to swap with (the list opens with the coin tasks): a later quest that needs no
        items, coins or food (the Natural History Quiz) moves in right after the Sailing */
