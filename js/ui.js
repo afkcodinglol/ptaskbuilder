@@ -2875,7 +2875,8 @@ const ACQ_HOW = [['MINING', 'Mined'], ['SMITHING', 'Smelted or smithed'], ['WOOD
 const acqKey = name => { const n = cleanName(name).toLowerCase(); return n ? Object.keys(ACQUIRE_ITEMS).find(k => acquireName(k).toLowerCase() === n) || null : null; };
 /* what can be typed in an item name: letters, digits, spaces and brackets (Guam potion (unf)); an apostrophe,
    comma, & or - would break the task or name no item, so they never get in */
-const acqTidy = v => v.replace(/[^A-Za-z0-9 ()]/g, '').replace(/^\s+/, '').replace(/\s{2,}/g, ' ');
+const acqTidy = v => v.replace(/[^A-Za-z0-9 ()]/g, '').replace(/^\s+/, '').replace(/\s{2,}/g, ' ').toLowerCase().replace(/^[a-z]/, c => c.toUpperCase());
+/* (a capital first letter and the rest lowercase, as every bot item name and wiki sprite file is: iron ORE -> Iron ore) */
 function acqInfo(name, S){
   const n = name.trim().toLowerCase();
   if(!n) return {cls:'', txt:'Type an item, or pick one from the list'};
@@ -2899,7 +2900,7 @@ function openAcquire(seed){
     return m ? {name:m[1].trim(), min:+m[2], max:+m[3]} : {name:part.trim(), min:1, max:1};
   });
   const rowHtml = (r, i) => `<div class="acq-row" data-i="${i}">
-      <span class="acq-ic"><img alt="" src="${spriteSrc('ACQUIRE', 'ACQUIRE:' + r.name)}" onerror="this.style.visibility='hidden'" onload="this.style.visibility=''"></span>
+      <span class="acq-ic"><img alt="" src="${spriteSrc('ACQUIRE', 'ACQUIRE:' + (acqKey(r.name) || r.name))}" onerror="this.style.visibility='hidden'" onload="this.style.visibility=''"></span>
       <div class="acq-name"><input class="modal-input acq-in" list="acqItems" value="${esc(r.name)}" placeholder="Item name" spellcheck="false"><span class="acq-how"></span></div>
       <label class="acq-num"><span>Min</span><input type="number" class="rw-lvlbox rw-wide acq-min" min="1" max="99999" value="${r.min}"></label>
       <span class="acq-arrow">&#9654;</span>
@@ -2927,7 +2928,7 @@ function openAcquire(seed){
     read();
     $$('#rwBody .acq-row').forEach((el, i) => {
       const r = rows[i], inf = acqInfo(r.name, S), img = el.querySelector('.acq-ic img');
-      const src = spriteSrc('ACQUIRE', 'ACQUIRE:' + (r.name || 'x'));
+      const src = spriteSrc('ACQUIRE', 'ACQUIRE:' + (acqKey(r.name) || r.name || 'x'));
       if(r.name && img.getAttribute('src') !== src) img.src = src;
       img.style.visibility = r.name ? '' : 'hidden';
       el.className = `acq-row ${inf.cls}`;
