@@ -2791,6 +2791,11 @@ function openRewards(e){
     closeModal('#rwModal');
     planAndInsert({acts, label:`${e.name} (${on.map(c => c.querySelector('b').textContent).join(', ')})`});
   };
+  /* a window of 1 to 3 cards and no sections (Wintertodt, Vale Totems, the Library) is as wide as its cards,
+     which sit centered: no empty half window */
+  const nCards = $$('#rwBody .rw-card').length, few = nCards <= 3 && !$('#rwBody .rw-head');
+  $('#rwModal .osw').classList.toggle('rw-few', few);
+  $('#rwModal .osw').style.setProperty('--rwc', few ? nCards : 4);
   openModal('#rwModal');
 }
 
@@ -2823,6 +2828,7 @@ function openSkill(s){
   const main = ms.filter(m => !m.farm), farms = ms.filter(m => m.farm);
   $('#rwTitle').textContent = `Train ${sk}`;
   $('#rwModal .osw').classList.add('osw-skw');
+  $('#rwModal .osw').classList.remove('rw-few');
   /* the cards' column is as wide as its cards (2 to 4 across): the rest goes to the route and methods */
   /* only the default method: no method to pick, so the goal card is the whole choice (it says what trains it) */
   const solo = ms.length === 1;

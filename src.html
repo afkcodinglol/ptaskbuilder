@@ -1255,6 +1255,10 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .tip .mc-tag.now{color:#1a1205;background:linear-gradient(#ffb04a,#e07d0c);border-color:#5a3205;text-shadow:none;animation:tipGlow 1.6s ease-in-out infinite}
 .tip .mc-tag.gp{color:#ffff00;background:linear-gradient(#5a4d3a,#3c3227);box-shadow:inset 0 1px 0 #7a6a50}
 
+/* a card window with only a few cards: as wide as them, centered */
+.osw-rw.rw-few{width:calc(var(--rwc,1) * 230px + 60px);min-width:440px;max-width:97vw}
+.rw-few #rwBody{grid-template-columns:repeat(var(--rwc,1),minmax(0,230px));justify-content:center}
+.rw-few #rwBody .rw-card{grid-column:auto}
 /* the skill window: as wide as its cards (1 to 4 across, --skc) */
 .osw-rw.osw-skw{width:calc(var(--skc,4) * 150px + 60px);min-width:440px;max-width:97vw}
 .osw-skw #rwBody{display:block}
