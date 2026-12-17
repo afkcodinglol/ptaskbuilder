@@ -1501,7 +1501,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-17 09:36">v1.216</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-17 11:27">v1.217</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -1888,7 +1888,7 @@ function q(id, name, qp, len, req, pre, xp, ex){
 }
 /* Diary antique lamps: easy 2,500 XP in a skill of 30+, medium 7,500 XP in a skill of 40+
    (Karamja: easy 1,000 XP in any skill, medium 5,000 XP in a skill of 30+) */
-const DIARY_LAMP = {EASY:[2500,1,null,30], MEDIUM:[7500,1,null,40], KARAMJA_EASY:[1000,1], KARAMJA_MEDIUM:[5000,1,null,30]};
+const DIARY_LAMP = {EASY:[2500,1,null,30], MEDIUM:[7500,1,null,40], HARD:[15000,1,null,50], KARAMJA_EASY:[1000,1], KARAMJA_MEDIUM:[5000,1,null,30]};
 function d(id, name, req, pre, len, ex){
   ex = ex || {};
   const key = 'DIARY:' + id;
@@ -2040,6 +2040,8 @@ q('MOURNINGS_END_PART_II',"Mourning's End Part II",2,'m','','MOURNINGS_END_PART_
 q('ETHICALLY_ACQUIRED_ANTIQUITIES','Ethically Acquired Antiquities',1,'i','THI:25','CHILDREN_OF_THE_SUN,SHIELD_OF_ARRAV','THI:6000');
 q('DADDYS_HOME',"Daddy's Home",1,'n','','','CON:400');
 q('LUNAR_DIPLOMACY','Lunar Diplomacy',2,'e','CRA:61,DEF:40,FM:49,HER:5,MAG:65,MIN:60,WC:55','THE_FREMENNIK_TRIALS,LOST_CITY,RUNE_MYSTERIES,SHILO_VILLAGE','MAG:5000,RC:5000');
+q('DREAM_MENTOR','Dream Mentor',2,'e','CB:85','LUNAR_DIPLOMACY,EADGARS_RUSE','HP:15000,MAG:10000',{lamp:'15,000 XP lamp (Strength, Defence, Hitpoints, Ranged or Magic)',lamps:[[15000,1,'STR,DEF,HP,RNG,MAG']],
+  note:'Four dream fights without Prayer (the strongest is level 343); unlocks the rest of the Lunar spells, Monster Examine among them'});
 q('IN_SEARCH_OF_THE_MYREQUE','In Search of the Myreque',2,'i','AGI:25','NATURE_SPIRIT','ATT:600,CRA:600,DEF:600,HP:600,STR:600');
 q('IN_AID_OF_THE_MYREQUE','In Aid of the Myreque',2,'e','CRA:25,MAG:7,MIN:15','IN_SEARCH_OF_THE_MYREQUE','ATT:2000,CRA:2000,DEF:2000,STR:2000');
 q('THRONE_OF_MISCELLANIA','Throne of Miscellania',1,'e','WC:45,FAR:10,HER:35','THE_FREMENNIK_TRIALS,HEROES_QUEST','FAR:1000,FIS:1000,MIN:1000,WC:1000');
@@ -2112,6 +2114,8 @@ d('KARAMJA_EASY','Karamja Easy','AGI:15,MIN:40','','i');
 d('KARAMJA_MEDIUM','Karamja Medium','AGI:42,FIS:65,WC:50,HUN:41,MIN:40,COO:16,FAR:27','DIARY:KARAMJA_EASY,THE_GRAND_TREE,SHILO_VILLAGE,DRAGON_SLAYER_I,TAI_BWO_WANNAI_TRIO','e');
 d('KOUREND_EASY','Kourend & Kebos Easy','CON:25,MIN:15,FIS:20,HER:12,THI:25','DRUIDIC_RITUAL','i');
 d('KOUREND_MEDIUM','Kourend & Kebos Medium','AGI:49,CON:30,CRA:30,FAR:45,FM:50,FIS:43,HUN:53,MIN:42,WC:50,CB:50','DIARY:KOUREND_EASY,EAGLES_PEAK,THE_DEPTHS_OF_DESPAIR,THE_QUEEN_OF_THIEVES,TALE_OF_THE_RIGHTEOUS,THE_FORSAKEN_TOWER,THE_ASCENT_OF_ARCEUUS','e');
+d('KOUREND_HARD','Kourend & Kebos Hard','AGI:49,CON:30,CRA:30,FAR:74,FM:50,FIS:43,HUN:53,MIN:65,SMI:70,THI:49,WC:60,SLA:62,MAG:66,CB:85','DIARY:KOUREND_MEDIUM,DREAM_MENTOR','e',{approx:1,
+  note:'Kills a Lizardman Shaman and a wyrm (boots of stone), charges Xeric\'s talisman, casts Monster Examine (Lunar) and plants logavano seeds at the Tithe Farm'});
 d('FALADOR_EASY','Falador Easy','AGI:5,MIN:10,SMI:13,CON:16','DORICS_QUEST,THE_KNIGHTS_SWORD,RUNE_MYSTERIES','i');
 d('WESTERN_EASY','Western Provinces Easy','RNG:30,FLE:20,HUN:9,MIN:15,CB:40','BIG_CHOMPY_BIRD_HUNTING,RUNE_MYSTERIES','i');
 d('MORYTANIA_EASY','Morytania Easy','CRA:15,COO:12,SLA:15,FAR:23,CB:20','PRIEST_IN_PERIL,NATURE_SPIRIT','i',{ireq:'FAR:47',note:'Ironmen need 47 Farming to grow a watermelon for the scarecrow'});
@@ -2234,9 +2238,9 @@ RFD_OGRE HAUNTED_MINE MONKEY_MADNESS_I TEARS_OF_GUTHIX ONE_SMALL_FAVOUR THE_SLUG
 SKIPPY_AND_THE_MOGRES LAIR_OF_TARN_RAZORLOR CURRENT_AFFAIRS CRAB_QUEST RUM_DEAL CABIN_FEVER THE_HAND_IN_THE_SAND ENAKHRAS_LAMENT HEROES_QUEST
 THRONE_OF_MISCELLANIA ROYAL_TROUBLE DESERT_TREASURE_I FAMILY_CREST RFD_AMIK_VARZE DIARY:LUMBRIDGE_EASY DIARY:KOUREND_EASY
 DIARY:MORYTANIA_EASY DIARY:WESTERN_EASY DIARY:ARDOUGNE_MEDIUM A_SOULS_BANE DIARY:VARROCK_MEDIUM FAIRYTALE_II
-A_KINGDOM_DIVIDED RFD_MONKEY REGICIDE ROVING_ELVES MOURNINGS_END_PART_I MOURNINGS_END_PART_II LUNAR_DIPLOMACY
+A_KINGDOM_DIVIDED RFD_MONKEY REGICIDE ROVING_ELVES MOURNINGS_END_PART_I MOURNINGS_END_PART_II LUNAR_DIPLOMACY DREAM_MENTOR
 WHAT_LIES_BELOW KINGS_RANSOM MILESTONE:UNLOCK_PIETY SWAN_SONG GRIM_TALES RFD_CULINAROMANCER EAGLES_PEAK AT_FIRST_LIGHT
-DEFENDER_OF_VARROCK DIARY:KOUREND_MEDIUM DIARY:LUMBRIDGE_MEDIUM DIARY:MORYTANIA_MEDIUM DEVIOUS_MINDS TROUBLED_TORTUGANS FALLEN_FROM_GRACE
+DEFENDER_OF_VARROCK DIARY:KOUREND_MEDIUM DIARY:KOUREND_HARD DIARY:LUMBRIDGE_MEDIUM DIARY:MORYTANIA_MEDIUM DEVIOUS_MINDS TROUBLED_TORTUGANS FALLEN_FROM_GRACE
 SHADOWS_OF_CUSTODIA MAKING_FRIENDS_WITH_MY_ARM MONKEY_MADNESS_II SONG_OF_THE_ELVES`.split(/\s+/);
 
 const GUIDE_MAIN = `COOKS_ASSISTANT SHEEP_SHEARER PRINCE_ALI_RESCUE THE_RESTLESS_GHOST RUNE_MYSTERIES IMP_CATCHER WITCHS_POTION
@@ -2262,8 +2266,8 @@ THRONE_OF_MISCELLANIA ROYAL_TROUBLE HAUNTED_MINE LAIR_OF_TARN_RAZORLOR MONKEY_MA
 ROVING_ELVES MOURNINGS_END_PART_I MOURNINGS_END_PART_II DESERT_TREASURE_I FAMILY_CREST WHAT_LIES_BELOW EAGLES_PEAK
 A_TAIL_OF_TWO_CATS RFD_AMIK_VARZE A_KINGDOM_DIVIDED AT_FIRST_LIGHT DIARY:LUMBRIDGE_EASY DIARY:KOUREND_EASY
 DIARY:MORYTANIA_EASY DIARY:WESTERN_EASY DIARY:FALADOR_EASY DIARY:VARROCK_EASY DIARY:ARDOUGNE_MEDIUM DIARY:VARROCK_MEDIUM
-FAIRYTALE_II RFD_MONKEY RFD_CULINAROMANCER LUNAR_DIPLOMACY KINGS_RANSOM MILESTONE:UNLOCK_PIETY SWAN_SONG
-DEFENDER_OF_VARROCK DEVIOUS_MINDS GRIM_TALES DIARY:KARAMJA_MEDIUM DIARY:KOUREND_MEDIUM DIARY:LUMBRIDGE_MEDIUM DIARY:MORYTANIA_MEDIUM A_SOULS_BANE
+FAIRYTALE_II RFD_MONKEY RFD_CULINAROMANCER LUNAR_DIPLOMACY DREAM_MENTOR KINGS_RANSOM MILESTONE:UNLOCK_PIETY SWAN_SONG
+DEFENDER_OF_VARROCK DEVIOUS_MINDS GRIM_TALES DIARY:KARAMJA_MEDIUM DIARY:KOUREND_MEDIUM DIARY:KOUREND_HARD DIARY:LUMBRIDGE_MEDIUM DIARY:MORYTANIA_MEDIUM A_SOULS_BANE
 SHADOWS_OF_CUSTODIA TROUBLED_TORTUGANS FALLEN_FROM_GRACE MONKEY_MADNESS_II MAKING_FRIENDS_WITH_MY_ARM SONG_OF_THE_ELVES`.split(/\s+/);
 
 /* ---------------- Training methods (backend capabilities) ----------------
@@ -2300,7 +2304,10 @@ const METHODS = {
              M(3,26,60000,'Attack potions',{irate:25000,pre:'DRUIDIC_RITUAL',gp:1,stock:'Herbs',stockPer:25,ilabel:'Attack potions (banked herbs)'}),
              M(26,38,150000,'Energy potions',{irate:67000,pre:'DRUIDIC_RITUAL',gp:1,stock:'Herbs',stockPer:67.5,ilabel:'Energy potions (banked herbs)'}),
              M(38,52,200000,'Prayer potions',{irate:87000,pre:'DRUIDIC_RITUAL',gp:1,stock:'Herbs',stockPer:87.5,ilabel:'Prayer potions (banked herbs)'}),
-             M(52,99,280000,'Super energy potions',{irate:117000,pre:'DRUIDIC_RITUAL',gp:1,stock:'Herbs',stockPer:117.5,ilabel:'Super energy potions (banked herbs)'})],
+             M(52,99,280000,'Super energy potions',{irate:117000,pre:'DRUIDIC_RITUAL',gp:1,stock:'Herbs',stockPer:117.5,ilabel:'Super energy potions (banked herbs)'}),
+             /* super combats (the bot, 2026-12-17): torstol and the three super potions (4-dose: the bot decants
+                at Bob Barter), 150 XP each. Not for ironmen, who'd have to make every super potion first */
+             M(90,99,330000,'Super combat potions',{irate:0,pre:'DRUIDIC_RITUAL',gp:1})],
   WOODCUTTING: [M(1,15,8000,'Regular trees'), M(15,35,20000,'Oak trees near Varrock'), M(35,60,45000,'Teak trees'), M(60,99,65000,'Teak trees')],
   MINING: [M(1,15,9000,'Powermine copper (Varrock east)'), M(15,30,20000,'Powermine iron (Isle of Souls)'),
            M(30,45,30000,'Powermine iron (Isle of Souls)'), M(45,60,40000,'Powermine iron (Isle of Souls)'),
@@ -2350,6 +2357,7 @@ const METHODS = {
               M(27,99,45000,'Guardians of the Rift',{pre:'TEMPLE_OF_THE_EYE',id:'GOTR'}),
               /* Ironmen: default below Guardians of the Rift (no gp) */
               ...[[1,30,15000],[30,50,25000],[50,70,35000],[70,99,45000]].map(([a,b,r]) => M(a,b,r,'Arceuus Library',{alt:'main',id:'LIB_RC',raw:'MINIGAME:LIBRARY:{L}:RC',pre:'X_MARKS_THE_SPOT'}))],
+  /* pickpocketing men needs no food or ring of wealth: the bot waits for Hitpoints to come back (2026-12-17) */
   THIEVING: [M(1,5,3000,'Pickpocket men'), M(5,99,15000,'Cake stall'), M(25,99,45000,'Fruit stalls',{pre:'CLIENT_OF_KOUREND'}),
              M(45,99,150000,'Blackjacking',{irate:0,pre:'THE_FEUD'}),
              /* Stealing valuables: 45 XP and 55 coins per valuable. The OSRS Wiki estimates 72k XP/h at 50,
@@ -2455,7 +2463,7 @@ const MILESTONES = {
   COOKING:{25:'Mess hall',35:'Jugs of wine'},
   FIREMAKING:{15:'Oak logs',30:'Willow logs',45:'Maple logs',50:'Wintertodt',60:'Yew logs'},
   FLETCHING:{10:'Bows',50:'Maple bows'},
-  HERBLORE:{26:'Energy potions',38:'Prayer potions',52:'Super energy potions'},
+  HERBLORE:{26:'Energy potions',38:'Prayer potions',52:'Super energy potions',90:'Super combat potions'},
   CONSTRUCTION:{20:'Mahogany Homes novice',50:'Mahogany Homes adept',70:'Mahogany Homes expert'},
   FARMING:{15:'Tree runs',36:'Farm runs'},
   SAILING:{5:'Sea charting',17:'Cargo tasks',34:'Barracuda trials'},
@@ -2601,7 +2609,7 @@ const QUEST_RELEASE = {
   A_KINGDOM_DIVIDED:'2021-06-16', DEATH_ON_THE_ISLE:'2024-09-25', WANTED:'2005-10-17',
   TWILIGHTS_PROMISE:'2024-03-20', REGICIDE:'2004-09-20', ROVING_ELVES:'2005-02-07',
   MOURNINGS_END_PART_I:'2005-07-19', MOURNINGS_END_PART_II:'2005-10-17',
-  ETHICALLY_ACQUIRED_ANTIQUITIES:'2024-09-25', DADDYS_HOME:'2020-08-26', LUNAR_DIPLOMACY:'2006-07-24',
+  ETHICALLY_ACQUIRED_ANTIQUITIES:'2024-09-25', DADDYS_HOME:'2020-08-26', LUNAR_DIPLOMACY:'2006-07-24', DREAM_MENTOR:'2007-05-15',
   IN_SEARCH_OF_THE_MYREQUE:'2005-01-10', IN_AID_OF_THE_MYREQUE:'2006-03-22',
   THRONE_OF_MISCELLANIA:'2004-11-29', ROYAL_TROUBLE:'2006-05-22', THE_HAND_IN_THE_SAND:'2006-01-10',
   ZOGRE_FLESH_EATERS:'2005-05-17', RUM_DEAL:'2005-10-31', CABIN_FEVER:'2006-02-07',
@@ -5406,6 +5414,7 @@ MOURNINGS_END_PART_II|Mourner gear:1;Chisel:1;Death talisman:1;Rope:1
 ETHICALLY_ACQUIRED_ANTIQUITIES|none
 DADDYS_HOME|Plank:10;Bolt of cloth:5;Steel nails:16
 LUNAR_DIPLOMACY|Tinderbox:1;Coins:1000;Pestle and mortar:1;Hammer:1;Needle:1;Thread:2;Axe:1;Pickaxe:1;Spade:1;Bullseye lantern:1;Elemental talisman (or air, water, earth and fire talismans):1;Dramen staff:1
+DREAM_MENTOR|Seal of passage:1;Goutweed:1;Astral rune:2;Air rune:2;Cosmic rune:1;Tinderbox:1;Hammer:1;Pestle and mortar:1
 IN_SEARCH_OF_THE_MYREQUE|Steel longsword:1;Steel sword:2;Steel mace:1;Steel warhammer:1;Steel dagger:1;Steel nails:225;Druid pouch:1;Mort myre fungus:1;Hammer:1;Plank:6;Coins:10
 IN_AID_OF_THE_MYREQUE|Spade:1;Bucket:5;Pickaxe:1;Hammer:1;Plank:11;Steel nails:2;Swamp paste:1;Raw mackerel:10;Bronze axe:10;Tinderbox:4;Steel bar:2;Coal:1;Soft clay:1;Rope:1;Silver bar:1;Mithril bar:1;Sapphire:1;Cosmic rune:1;Water rune:1
 THRONE_OF_MISCELLANIA|Iron bar:1;Gold ring:1;Coins:1875
@@ -5465,7 +5474,7 @@ LAIR_OF_TARN_RAZORLOR|none
 const QUEST_GEAR = {
   TREE_GNOME_VILLAGE:'Combat gear and food', TALE_OF_THE_RIGHTEOUS:'A ranged weapon, a melee weapon and runes',
   A_KINGDOM_DIVIDED:'Normal spellbook and fire spell runes', TWILIGHTS_PROMISE:'Gear for two combat styles, or a poisoned weapon',
-  ZOGRE_FLESH_EATERS:'Combat gear', LUNAR_DIPLOMACY:'Combat gear', FALLEN_FROM_GRACE:'Raft or skiff, combat gear and food',
+  ZOGRE_FLESH_EATERS:'Combat gear', LUNAR_DIPLOMACY:'Combat gear', DREAM_MENTOR:'Combat gear (no Prayer), food and 20 more food of three kinds (6, 7 and 7) for Cyrisus', FALLEN_FROM_GRACE:'Raft or skiff, combat gear and food',
   ENAKHRAS_LAMENT:'Runes for Fire Bolt, Wind Bolt and Crumble Undead (or stronger)', SPIRITS_OF_THE_ELID:'Crush, stab and slash weapons, a light source',
   MA1:'Runes or a powered staff', A_SOULS_BANE:'A weapon', THE_LOST_TRIBE:'A light source', WANTED:'A light source',
   MONKEY_MADNESS_II:'A light source', DRAGON_SLAYER_I:'A magic or ranged weapon', IN_AID_OF_THE_MYREQUE:"Efaritay's aid or silver weaponry, food",
@@ -5680,6 +5689,7 @@ const SUPPLIES = {
   'HERBLORE|Energy potions': {items:[['Harralander', 67.5], ['Chocolate dust', 67.5], ['Vial of water', 67.5]]},
   'HERBLORE|Prayer potions': {items:[['Ranarr weed', 87.5], ['Snape grass', 87.5], ['Vial of water', 87.5]]},
   'HERBLORE|Super energy potions': {items:[['Avantoe', 117.5], ['Mort myre fungus', 117.5], ['Vial of water', 117.5]]},
+  'HERBLORE|Super combat potions': {items:[['Torstol', 150], ['Super attack(4)', 150], ['Super strength(4)', 150], ['Super defence(4)', 150]]},
   'FISHING|Shrimps and anchovies': {tools:['Small fishing net']},
   'FISHING|Trout and salmon': {items:[['Feather', 60]], tools:['Fly fishing rod']},
   'FISHING|Barbarian fishing': {items:[['Feather', 65]], tools:['Barbarian rod']},
@@ -6968,8 +6978,8 @@ function addAcquires(list, start, o){
      coins on it). So an ironman list opens with a short skill task that needs no items, coins or food
      (Agility to 5, at the Draynor course near Lumbridge, where a new account starts; quests, even Rune
      Mysteries, need food), which opens the bank and caches it; then the spade
-     (5 coins at a general store) and X Marks the Spot (200 coins, no food: pickpocketing, Hazeel Cult,
-     Murder Mystery and Clock Tower all need food), then Pandemonium. Either quest moves to the front if
+     (5 coins at a general store) and X Marks the Spot (200 coins, no food: Hazeel Cult,
+     Murder Mystery and Clock Tower all need food; pickpocketing men no longer does, 2026-12-17), then Pandemonium. Either quest moves to the front if
      it's further down the list. An account with entered stats starts from 0 coins and can't. */
   const toFront = (key, why) => {
     const i = base.findIndex(t => parseRaw(t.raw).key === key);
@@ -7481,7 +7491,7 @@ const TASK_SPRITES = {
   "QUEST:THE_LOST_TRIBE":"Silverware", "QUEST:RECRUITMENT_DRIVE":"Initiate_sallet", "QUEST:DEATH_ON_THE_ISLE":"Antique_lamp",
   "QUEST:WANTED":"Commorb", "QUEST:TWILIGHTS_PROMISE":"Antique_lamp", "QUEST:REGICIDE":"Crystal_teleport_seed",
   "QUEST:ROVING_ELVES":"Crystal_bow", "QUEST:MOURNINGS_END_PART_I":"Mourner_top", "QUEST:MOURNINGS_END_PART_II":"Death_talisman",
-  "QUEST:ETHICALLY_ACQUIRED_ANTIQUITIES":"Antique_lamp", "QUEST:DADDYS_HOME":"Plank", "QUEST:LUNAR_DIPLOMACY":"Lunar_helm",
+  "QUEST:ETHICALLY_ACQUIRED_ANTIQUITIES":"Antique_lamp", "QUEST:DADDYS_HOME":"Plank", "QUEST:LUNAR_DIPLOMACY":"Lunar_helm", "QUEST:DREAM_MENTOR":"Dreamy_lamp",
   "QUEST:IN_SEARCH_OF_THE_MYREQUE":"Druid_pouch", "QUEST:IN_AID_OF_THE_MYREQUE":"Silver_sickle",
   "QUEST:THRONE_OF_MISCELLANIA":"Royal_crown", "QUEST:ROYAL_TROUBLE":"Royal_sceptre",
   "QUEST:THE_HAND_IN_THE_SAND":"Bucket_of_sand", "QUEST:ZOGRE_FLESH_EATERS":"Comp_ogre_bow", "QUEST:RUM_DEAL":"Holy_wrench",
@@ -7506,7 +7516,7 @@ const TASK_SPRITES = {
   "DIARY:ARDOUGNE_MEDIUM":"Ardougne_cloak_2", "DIARY:LUMBRIDGE_EASY":"Explorer's_ring_1",
   "DIARY:LUMBRIDGE_MEDIUM":"Explorer's_ring_2", "DIARY:VARROCK_EASY":"Varrock_armour_1", "DIARY:VARROCK_MEDIUM":"Varrock_armour_2",
   "DIARY:KARAMJA_EASY":"Karamja_gloves_1", "DIARY:KARAMJA_MEDIUM":"Karamja_gloves_2", "DIARY:KOUREND_EASY":"Rada's_blessing_1",
-  "DIARY:KOUREND_MEDIUM":"Rada's_blessing_2", "DIARY:FALADOR_EASY":"Falador_shield_1", "DIARY:WESTERN_EASY":"Western_banner_1",
+  "DIARY:KOUREND_MEDIUM":"Rada's_blessing_2", "DIARY:KOUREND_HARD":"Rada's_blessing_3", "DIARY:FALADOR_EASY":"Falador_shield_1", "DIARY:WESTERN_EASY":"Western_banner_1",
   "DIARY:MORYTANIA_EASY":"Morytania_legs_1", "DIARY:MORYTANIA_MEDIUM":"Morytania_legs_2",
   "DIARY:KANDARIN_EASY":"Kandarin_headgear_1", "DIARY:FREMENNIK_EASY":"Fremennik_sea_boots_1",
   "MILESTONE:DRAGON_DEFENDER":"Dragon_defender", "MILESTONE:RUNE_DEFENDER":"Rune_defender",

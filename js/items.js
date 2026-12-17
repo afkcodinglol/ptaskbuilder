@@ -126,6 +126,7 @@ MOURNINGS_END_PART_II|Mourner gear:1;Chisel:1;Death talisman:1;Rope:1
 ETHICALLY_ACQUIRED_ANTIQUITIES|none
 DADDYS_HOME|Plank:10;Bolt of cloth:5;Steel nails:16
 LUNAR_DIPLOMACY|Tinderbox:1;Coins:1000;Pestle and mortar:1;Hammer:1;Needle:1;Thread:2;Axe:1;Pickaxe:1;Spade:1;Bullseye lantern:1;Elemental talisman (or air, water, earth and fire talismans):1;Dramen staff:1
+DREAM_MENTOR|Seal of passage:1;Goutweed:1;Astral rune:2;Air rune:2;Cosmic rune:1;Tinderbox:1;Hammer:1;Pestle and mortar:1
 IN_SEARCH_OF_THE_MYREQUE|Steel longsword:1;Steel sword:2;Steel mace:1;Steel warhammer:1;Steel dagger:1;Steel nails:225;Druid pouch:1;Mort myre fungus:1;Hammer:1;Plank:6;Coins:10
 IN_AID_OF_THE_MYREQUE|Spade:1;Bucket:5;Pickaxe:1;Hammer:1;Plank:11;Steel nails:2;Swamp paste:1;Raw mackerel:10;Bronze axe:10;Tinderbox:4;Steel bar:2;Coal:1;Soft clay:1;Rope:1;Silver bar:1;Mithril bar:1;Sapphire:1;Cosmic rune:1;Water rune:1
 THRONE_OF_MISCELLANIA|Iron bar:1;Gold ring:1;Coins:1875
@@ -185,7 +186,7 @@ LAIR_OF_TARN_RAZORLOR|none
 const QUEST_GEAR = {
   TREE_GNOME_VILLAGE:'Combat gear and food', TALE_OF_THE_RIGHTEOUS:'A ranged weapon, a melee weapon and runes',
   A_KINGDOM_DIVIDED:'Normal spellbook and fire spell runes', TWILIGHTS_PROMISE:'Gear for two combat styles, or a poisoned weapon',
-  ZOGRE_FLESH_EATERS:'Combat gear', LUNAR_DIPLOMACY:'Combat gear', FALLEN_FROM_GRACE:'Raft or skiff, combat gear and food',
+  ZOGRE_FLESH_EATERS:'Combat gear', LUNAR_DIPLOMACY:'Combat gear', DREAM_MENTOR:'Combat gear (no Prayer), food and 20 more food of three kinds (6, 7 and 7) for Cyrisus', FALLEN_FROM_GRACE:'Raft or skiff, combat gear and food',
   ENAKHRAS_LAMENT:'Runes for Fire Bolt, Wind Bolt and Crumble Undead (or stronger)', SPIRITS_OF_THE_ELID:'Crush, stab and slash weapons, a light source',
   MA1:'Runes or a powered staff', A_SOULS_BANE:'A weapon', THE_LOST_TRIBE:'A light source', WANTED:'A light source',
   MONKEY_MADNESS_II:'A light source', DRAGON_SLAYER_I:'A magic or ranged weapon', IN_AID_OF_THE_MYREQUE:"Efaritay's aid or silver weaponry, food",
@@ -400,6 +401,7 @@ const SUPPLIES = {
   'HERBLORE|Energy potions': {items:[['Harralander', 67.5], ['Chocolate dust', 67.5], ['Vial of water', 67.5]]},
   'HERBLORE|Prayer potions': {items:[['Ranarr weed', 87.5], ['Snape grass', 87.5], ['Vial of water', 87.5]]},
   'HERBLORE|Super energy potions': {items:[['Avantoe', 117.5], ['Mort myre fungus', 117.5], ['Vial of water', 117.5]]},
+  'HERBLORE|Super combat potions': {items:[['Torstol', 150], ['Super attack(4)', 150], ['Super strength(4)', 150], ['Super defence(4)', 150]]},
   'FISHING|Shrimps and anchovies': {tools:['Small fishing net']},
   'FISHING|Trout and salmon': {items:[['Feather', 60]], tools:['Fly fishing rod']},
   'FISHING|Barbarian fishing': {items:[['Feather', 65]], tools:['Barbarian rod']},
@@ -1688,8 +1690,8 @@ function addAcquires(list, start, o){
      coins on it). So an ironman list opens with a short skill task that needs no items, coins or food
      (Agility to 5, at the Draynor course near Lumbridge, where a new account starts; quests, even Rune
      Mysteries, need food), which opens the bank and caches it; then the spade
-     (5 coins at a general store) and X Marks the Spot (200 coins, no food: pickpocketing, Hazeel Cult,
-     Murder Mystery and Clock Tower all need food), then Pandemonium. Either quest moves to the front if
+     (5 coins at a general store) and X Marks the Spot (200 coins, no food: Hazeel Cult,
+     Murder Mystery and Clock Tower all need food; pickpocketing men no longer does, 2026-12-17), then Pandemonium. Either quest moves to the front if
      it's further down the list. An account with entered stats starts from 0 coins and can't. */
   const toFront = (key, why) => {
     const i = base.findIndex(t => parseRaw(t.raw).key === key);
