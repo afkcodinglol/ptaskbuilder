@@ -8,6 +8,34 @@
 <link rel="icon" type="image/png" href="data:image/png;base64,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">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800&display=swap">
+<script>
+/* Wiki sprites that fail to load are tried again. The page asks the OSRS Wiki for dozens of sprites at once
+   as it loads, and some can be turned away: those stayed blank for good (the icons on the account buttons,
+   library tabs and toolbar, 2026-12-17) while the same files drawn later loaded fine. Each failed one is tried
+   again up to three times, a few seconds apart, before its own onerror (if any) hides it; this runs in the
+   head so it sees the page's own images fail, and once loaded it re-checks any that broke before it ran */
+(function(){
+  var wiki = /oldschool\.runescape\.wiki\/images\//;
+  function retry(img){
+    var n = +(img.dataset.retry || 0);
+    if(n >= 3) return false;
+    img.dataset.retry = n + 1;
+    var base = img.src.replace(/[?&]r=\d+$/, '');
+    setTimeout(function(){ img.src = base + (base.indexOf('?') < 0 ? '?' : '&') + 'r=' + (n + 1); }, 1500 + 2500 * n);
+    return true;
+  }
+  window.addEventListener('error', function(ev){
+    var img = ev.target;
+    if(!(img instanceof HTMLImageElement) || !wiki.test(img.src)) return;
+    if(retry(img)){ ev.stopImmediatePropagation(); ev.stopPropagation(); }
+  }, true);
+  window.addEventListener('load', function(){
+    Array.prototype.forEach.call(document.images, function(img){
+      if(img.complete && !img.naturalWidth && wiki.test(img.src) && !img.dataset.retry) retry(img);
+    });
+  });
+})();
+</script>
 <style>
 :root{
   --bg:#111215; --panel:#191b20; --card:#21242b; --card-hover:#272b33; --border:#30353f; --border-soft:#272b33;
@@ -1375,6 +1403,9 @@ textarea.modal-input{font-family:Consolas,monospace;color:#f2e6cc}
 .ctx-item.danger{color:#ff5a45}
 .toast{background:linear-gradient(#3e3529,#2e271e);border:2px solid #1c1710;border-left:3px solid #ff981f;border-radius:2px;color:#f2e6cc;font-family:Verdana,sans-serif;
   box-shadow:inset 0 0 0 1px #57493a,0 8px 24px rgba(0,0,0,.5);text-shadow:1px 1px 0 #000}
+/* no spinner arrows on number boxes anywhere: typed in, like the skill boxes in Stats */
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 /* scrollbars: a stone track and thumb */
 *{scrollbar-color:#6a5c46 #1c1710}
 ::-webkit-scrollbar{width:10px;height:10px}
@@ -1385,7 +1416,7 @@ textarea.modal-input{font-family:Consolas,monospace;color:#f2e6cc}
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-17 07:34">v1.202</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-17 07:39">v1.203</span></h1></div></div>
 </header>
 
 <div class="toolbar">
