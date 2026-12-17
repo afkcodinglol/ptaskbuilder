@@ -2862,13 +2862,14 @@ function openSkill(s){
   /* the cards' column is as wide as its cards (2 to 4 across): the rest goes to the route and methods */
   /* only the default method: no method to pick, so the goal card is the whole choice (it says what trains it) */
   const solo = ms.length === 1;
+  const nowM = s === 'HITPOINTS' ? null : bestMethod(s, cur, S, opts()), soloM = nowM ? methLabel(nowM, opts()) : 'Trained with combat';
   $('#rwBody').style.setProperty('--skc', farms.length ? 4 : solo ? 1 : Math.max(2, Math.min(4, main.length + 1)));
   $('#rwTicon').src = iconUrl(s);
   const what = ms.length === 1 ? 'Pick a goal' : 'Pick a goal and a method';
   $('#rwHint').textContent = settings.autofill ? `${what}. Training is split at milestones; quests are added when they save time.` : `${what}: adds a single task.`;
   /* the goal card starts the methods' row: Goal over it, Method over the rest */
   $('#rwBody').innerHTML = `<div class="rw-grid sk-cards"><div class="rw-head rw-h1">Goal</div>${solo ? '' : '<div class="rw-head rw-h3">Method <span>one picked</span></div>'}
-    <div class="rw-card rw-fixed on rw-goal"><span class="rw-ic"><img src="${iconUrl(s)}" alt=""></span><b>${esc(sk)} Level</b><span class="rw-d">Now ${cur} at the end of your list${solo ? `<br><em class="rw-ok">${esc(ms[0].desc)}</em>` : ''}</span>
+    <div class="rw-card rw-fixed on rw-goal"><span class="rw-ic"><img src="${iconUrl(s)}" alt=""></span><b>${esc(sk)} Level</b><span class="rw-d">${solo ? `<em class="rw-ok">${esc(soloM)}</em>` : `Now ${cur} at the end of your list`}</span>
       <input type="number" class="rw-lvlbox" id="skLvl" min="2" max="99" value="${Math.min(99, cur + 10)}"></div>
     ${solo ? '' : main.map(m => card(m, ms.indexOf(m))).join('')}
     ${farms.length ? `<div class="rw-head">Hunter Farm <span>trains on one creature until the goal, for its loot</span></div>${farms.map(m => card(m, ms.indexOf(m))).join('')}` : ''}</div>
