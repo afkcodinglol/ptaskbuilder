@@ -767,8 +767,9 @@ const COOK_FISH = [['Raw sardine', 40, 1, 5, 10, 38, 500], ['Raw herring', 50, 5
 const COOK_FISH_IDS = new Set(COOK_FISH.map(f => f[0].toLowerCase()));
 const COOK_TOP = 35;
 /* raw fish bought on top of a band's estimate: a bank cook stopped short of 18 Cooking for want of mackerel
-   (In Aid of the Myreque's raw mackerel was taken from the same bank), so 25 more (the user, 2026-12-10) */
-const COOK_FISH_EXTRA = {'Raw mackerel':25};
+   (In Aid of the Myreque's raw mackerel was taken from the same bank), so 25 more (the user, 2026-12-10);
+   it ran out once more, so 45 (the user, 2026-12-17) */
+const COOK_FISH_EXTRA = {'Raw mackerel':45};
 /* coins for n of a fish, each world's stock bought out from full (whole coins, the price floored) */
 function fishCost(price, stock, n){
   let c = 0;
