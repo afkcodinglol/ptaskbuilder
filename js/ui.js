@@ -2259,6 +2259,7 @@ function onLibClickNow(id, wildOk, mfCfg, planAndInsert){
       pushUndo(); tasks.unshift({raw:'IRON_STARTER_PART1', why:''}); highlightIdx = 0; renderAll();
       toast(`${e.name}: added as one task at the top of the list`); return; }
     if(!e.param){ planAndInsert({acts:[{key:e.key, raw:e.key, why:`Goal: ${e.name}`}], label:e.name}); return; }
+    if(e.key === 'ACQUIRE'){ openAcquire(); return; }
     /* every minigame, and the hunter farm, open the card window */
     if(e.group === 'Minigames' || e.creatures){ openRewards(e); return; }
     openParam({title:e.name, desc:e.note || '', kind:e.param, value:e.defaultParam, options:e.options,
@@ -2744,7 +2745,7 @@ function openRewards(e){
     });
   }
   $('#rwTitle').textContent = e.name;
-  $('#rwModal .osw').classList.remove('osw-skw');
+  $('#rwModal .osw').classList.remove('osw-skw', 'osw-acq');
   $('#rwHint').textContent = 'Click a card to switch it on or off. Each card that\'s on adds its own task.';
   $('#rwTicon').src = e.creatures && !e.group.startsWith('Mini') ? iconUrl('HUNTER') : spriteUrl('Minigame_icon');
   $('#rwBody').innerHTML = html;
@@ -2832,6 +2833,7 @@ function openSkill(s){
   const main = ms.filter(m => !m.farm), farms = ms.filter(m => m.farm);
   $('#rwTitle').textContent = `Train ${sk}`;
   $('#rwModal .osw').classList.add('osw-skw');
+  $('#rwModal .osw').classList.remove('osw-acq');
   $('#rwModal .osw').classList.remove('rw-few');
   /* the cards' column is as wide as its cards (2 to 4 across): the rest goes to the route and methods */
   /* only the default method: no method to pick, so the goal card is the whole choice (it says what trains it) */
@@ -2863,6 +2865,90 @@ function openSkill(s){
     addSkillGoal(s, v, m);
   };
   openModal('#rwModal');
+}
+/* The Acquire window: one row per item (sprite, name with every gatherable item suggested, Min and Max),
+   how the bot gets it and whether this account can yet. The bot gathers when the item drops below Min and
+   stops at Max; rows are joined with & into one task (items from the same source, such as one shop) */
+const ACQ_HOW = [['MINING', 'Mined'], ['SMITHING', 'Smelted or smithed'], ['WOODCUTTING', 'Chopped'], ['CRAFTING', 'Crafted'],
+  ['HERBLORE', 'Cleaned or mixed'], ['FLETCHING', 'Fletched'], ['COOKING', 'Cooked']];
+function acqInfo(name, S){
+  const n = name.trim().toLowerCase();
+  if(!n) return {cls:'', txt:'Type an item, or pick one from the list'};
+  if(NOT_BUYABLE[n]) return {cls:'rw-bad', txt:`Can't be gathered: ${NOT_BUYABLE[n]}`};
+  const key = Object.keys(ACQUIRE_ITEMS).find(k => k.toLowerCase() === n || acquireName(k).toLowerCase() === n);
+  if(!key) return {cls:'acq-unk', txt:'Not a known gather: the bot may not support it'};
+  const d = ACQUIRE_ITEMS[key], how = (ACQ_HOW.find(([sk]) => d.req[sk]) || [null, 'Bought from a shop'])[1];
+  const need = Object.entries(d.req).filter(([sk, v]) => v > 1).map(([sk, v]) => `<em class="${lvl(S, sk) >= v ? 'rw-ok' : 'rw-bad'}">${skillImg(sk)}${v}</em>`)
+    .concat(d.pre.map(k => `<em class="${S.done.has(k) ? 'rw-ok' : 'rw-bad'}">${esc(DB[k] ? DB[k].name : k)}</em>`));
+  return {cls:canAcquire(key, S) ? 'acq-ok' : 'acq-no', txt:`${how}${need.length ? ': ' + need.join(' ') : ''}`, key};
+}
+function openAcquire(seed){
+  const S = sim.end, o = $('#rwModal .osw');
+  o.classList.remove('osw-skw', 'rw-few'); o.classList.add('osw-acq');
+  $('#rwTitle').textContent = 'Acquire Items';
+  $('#rwTicon').src = spriteUrl(TASK_SPRITES.ACQUIRE);
+  $('#rwHint').textContent = 'Mostly for ironmen: the bot gathers an item when you have fewer than Min, until you have Max.';
+  const names = [...new Set(Object.keys(ACQUIRE_ITEMS).map(acquireName))].sort();
+  const rows = (seed || 'Oak logs,50-800').split('&').map(part => {
+    const m = part.match(/^(.*?),\s*(\d+)\s*-\s*(\d+)\s*$/);
+    return m ? {name:m[1].trim(), min:+m[2], max:+m[3]} : {name:part.trim(), min:1, max:1};
+  });
+  const rowHtml = (r, i) => `<div class="acq-row" data-i="${i}">
+      <span class="acq-ic"><img alt="" src="${spriteSrc('ACQUIRE', 'ACQUIRE:' + r.name)}" onerror="this.style.visibility='hidden'" onload="this.style.visibility=''"></span>
+      <div class="acq-name"><input class="modal-input acq-in" list="acqItems" value="${esc(r.name)}" placeholder="Item name" spellcheck="false"><span class="acq-how"></span></div>
+      <label class="acq-num"><span>Min</span><input type="number" class="rw-lvlbox rw-wide acq-min" min="1" max="99999" value="${r.min}"></label>
+      <span class="acq-arrow">&#9654;</span>
+      <label class="acq-num"><span>Max</span><input type="number" class="rw-lvlbox rw-wide acq-max" min="1" max="99999" value="${r.max}"></label>
+      <button class="acq-x" title="Remove this item"${rows.length > 1 ? '' : ' disabled'}>&#10005;</button></div>`;
+  const draw = () => {
+    $('#rwBody').innerHTML = `<datalist id="acqItems">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+      <div class="acq-how-to"><span><b>Below Min</b> the task starts</span><span class="acq-arrow">&#9654;</span><span><b>Up to Max</b> it gathers</span><span class="acq-sep"></span><span>e.g. Min 20, Max 100: under 20 oak logs, it gathers back to 100</span></div>
+      <div class="acq-list">${rows.map(rowHtml).join('')}</div>
+      <button class="osw-btn acq-add">+ Add An Item <small>from the same source, such as one shop</small></button>
+      <div class="acq-code"><span>Task</span><code id="acqCode"></code></div>`;
+    refresh();
+  };
+  const read = () => $$('#rwBody .acq-row').forEach((el, i) => {
+    const r = rows[i];
+    r.name = el.querySelector('.acq-in').value.trim();
+    r.min = Math.max(1, parseInt(el.querySelector('.acq-min').value, 10) || 1);
+    r.max = Math.max(r.min, parseInt(el.querySelector('.acq-max').value, 10) || r.min);
+  });
+  const raw = () => 'ACQUIRE:' + rows.filter(r => r.name).map(r => `${r.name},${r.min}-${r.max}`).join('&');
+  const refresh = () => {
+    read();
+    $$('#rwBody .acq-row').forEach((el, i) => {
+      const r = rows[i], inf = acqInfo(r.name, S), img = el.querySelector('.acq-ic img');
+      const src = spriteSrc('ACQUIRE', 'ACQUIRE:' + (r.name || 'x'));
+      if(r.name && img.getAttribute('src') !== src) img.src = src;
+      img.style.visibility = r.name ? '' : 'hidden';
+      el.className = `acq-row ${inf.cls}`;
+      el.querySelector('.acq-how').innerHTML = inf.txt;
+      const mx = el.querySelector('.acq-max');
+      mx.classList.toggle('acq-warn', (parseInt(mx.value, 10) || 0) < r.min);
+    });
+    const ok = rows.some(r => r.name);
+    $('#acqCode').textContent = ok ? raw() : 'ACQUIRE:';
+    $('#rwGo').disabled = !ok;
+    $('#rwGo').textContent = rows.filter(r => r.name).length > 1 ? `Add Task (${rows.filter(r => r.name).length} Items)` : 'Add Task';
+  };
+  $('#rwBody').oninput = refresh;
+  $('#rwBody').onkeydown = null;
+  $('#rwBody').onclick = ev => {
+    if(ev.target.closest('.acq-add')){ read(); rows.push({name:'', min:1, max:100}); draw(); const ins = $$('#rwBody .acq-in'); ins[ins.length - 1].focus(); return; }
+    const x = ev.target.closest('.acq-x');
+    if(x && rows.length > 1){ read(); rows.splice(+x.closest('.acq-row').dataset.i, 1); draw(); }
+  };
+  rwCb = () => {
+    read();
+    if(!rows.some(r => r.name)) return;
+    const v = raw();
+    closeModal('#rwModal');
+    planAndInsert({acts:[{key:'ACQUIRE', raw:v, why:`Goal: ${rows.filter(r => r.name).map(r => r.name).join(', ')}`}], label:'Acquire items'});
+  };
+  draw();
+  openModal('#rwModal');
+  setTimeout(() => { const i = $('#rwBody .acq-in'); if(i){ i.focus(); i.select(); } }, 30);
 }
 /* a skill goal with the picked method: Default plans it as usual; any other forces that method alone, after its
    quests (The Feud for blackjacking, Eagles' Peak for box traps; below its level the default method gets there

@@ -1255,6 +1255,40 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .tip .mc-tag.now{color:#1a1205;background:linear-gradient(#ffb04a,#e07d0c);border-color:#5a3205;text-shadow:none;animation:tipGlow 1.6s ease-in-out infinite}
 .tip .mc-tag.gp{color:#ffff00;background:linear-gradient(#5a4d3a,#3c3227);box-shadow:inset 0 1px 0 #7a6a50}
 
+/* the Acquire window: item rows with Min and Max */
+.osw-rw.osw-acq{width:min(680px,97vw)}
+.osw-acq #rwBody{display:flex;flex-direction:column;gap:8px}
+.acq-how-to{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;font-size:.68rem;color:#c8b48a;
+  background:linear-gradient(#4a3f31,#382f25);border:1px solid #1c1710;box-shadow:inset 0 1px 0 #6a5c46}
+.acq-how-to b{color:#ffff00}
+.acq-sep{flex:1}
+.acq-arrow{color:#ff981f;font-size:.6rem}
+.acq-list{display:flex;flex-direction:column;gap:6px}
+.acq-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto 12px auto 26px;align-items:center;gap:8px;padding:7px 8px;
+  background:linear-gradient(#433929,#362e23);border:1px solid #1c1710;box-shadow:inset 0 0 0 1px #57493a;border-left:3px solid #57493a}
+.acq-row.acq-ok{border-left-color:#3fbf3f}
+.acq-row.acq-no{border-left-color:#ff5a45}
+.acq-row.rw-bad{border-left-color:#ff5a45}
+.acq-row.acq-unk{border-left-color:#c8b48a}
+.acq-ic{width:40px;height:40px;display:grid;place-items:center;background:#2e271e;border:1px solid #1c1710;box-shadow:inset 0 0 0 1px #4a3f31}
+.acq-ic img{max-width:32px;max-height:32px;image-rendering:pixelated;filter:drop-shadow(1px 1px 0 #000)}
+.acq-name{display:flex;flex-direction:column;gap:3px;min-width:0}
+.acq-in{padding:5px 8px;font-size:.84rem}
+.acq-how{font-size:.64rem;color:#c8b48a;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.acq-row.rw-bad .acq-how,.acq-row.acq-no .acq-how{color:#ff7a66}
+.acq-how em{font-style:normal;font-weight:700;display:inline-flex;align-items:center;gap:2px}
+.acq-how .sk-xs{width:13px;height:13px}
+.acq-num{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.6rem;color:#ff981f;text-transform:uppercase;letter-spacing:.3px}
+.acq-num input{width:70px;margin:0}
+.acq-num input.acq-warn{border-color:#ff5a45}
+.acq-x{width:24px;height:24px;border-radius:2px;border:1px solid #1c1710;background:linear-gradient(#8a2a1c,#4e140d);color:#ffcf9a;cursor:pointer;
+  box-shadow:inset 0 1px 0 #b44a36;font-size:.7rem;text-shadow:1px 1px 0 #000}
+.acq-x:disabled{opacity:.3;cursor:default}
+.acq-add{align-self:flex-start;display:flex;align-items:center;gap:8px}
+.acq-add small{font-size:.62rem;color:#c8b48a;font-weight:400}
+.acq-code{display:flex;align-items:center;gap:8px;font-size:.62rem;color:#ff981f;text-transform:uppercase;letter-spacing:.3px}
+.acq-code code{flex:1;padding:5px 8px;font:.72rem Consolas,monospace;color:#ffff00;text-transform:none;letter-spacing:0;background:#1c1710;border:1px solid #0f0c08;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.8);overflow-wrap:anywhere}
 /* a card window with only a few cards: as wide as them, centered */
 .osw-rw.rw-few{width:calc(var(--rwc,1) * 230px + 60px);min-width:440px;max-width:97vw}
 .rw-few #rwBody{grid-template-columns:repeat(var(--rwc,1),minmax(0,230px));justify-content:center}
@@ -1435,7 +1469,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-17 08:55">v1.211</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-17 09:00">v1.212</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -9762,6 +9796,7 @@ function onLibClickNow(id, wildOk, mfCfg, planAndInsert){
       pushUndo(); tasks.unshift({raw:'IRON_STARTER_PART1', why:''}); highlightIdx = 0; renderAll();
       toast(`${e.name}: added as one task at the top of the list`); return; }
     if(!e.param){ planAndInsert({acts:[{key:e.key, raw:e.key, why:`Goal: ${e.name}`}], label:e.name}); return; }
+    if(e.key === 'ACQUIRE'){ openAcquire(); return; }
     /* every minigame, and the hunter farm, open the card window */
     if(e.group === 'Minigames' || e.creatures){ openRewards(e); return; }
     openParam({title:e.name, desc:e.note || '', kind:e.param, value:e.defaultParam, options:e.options,
@@ -10247,7 +10282,7 @@ function openRewards(e){
     });
   }
   $('#rwTitle').textContent = e.name;
-  $('#rwModal .osw').classList.remove('osw-skw');
+  $('#rwModal .osw').classList.remove('osw-skw', 'osw-acq');
   $('#rwHint').textContent = 'Click a card to switch it on or off. Each card that\'s on adds its own task.';
   $('#rwTicon').src = e.creatures && !e.group.startsWith('Mini') ? iconUrl('HUNTER') : spriteUrl('Minigame_icon');
   $('#rwBody').innerHTML = html;
@@ -10335,6 +10370,7 @@ function openSkill(s){
   const main = ms.filter(m => !m.farm), farms = ms.filter(m => m.farm);
   $('#rwTitle').textContent = `Train ${sk}`;
   $('#rwModal .osw').classList.add('osw-skw');
+  $('#rwModal .osw').classList.remove('osw-acq');
   $('#rwModal .osw').classList.remove('rw-few');
   /* the cards' column is as wide as its cards (2 to 4 across): the rest goes to the route and methods */
   /* only the default method: no method to pick, so the goal card is the whole choice (it says what trains it) */
@@ -10366,6 +10402,90 @@ function openSkill(s){
     addSkillGoal(s, v, m);
   };
   openModal('#rwModal');
+}
+/* The Acquire window: one row per item (sprite, name with every gatherable item suggested, Min and Max),
+   how the bot gets it and whether this account can yet. The bot gathers when the item drops below Min and
+   stops at Max; rows are joined with & into one task (items from the same source, such as one shop) */
+const ACQ_HOW = [['MINING', 'Mined'], ['SMITHING', 'Smelted or smithed'], ['WOODCUTTING', 'Chopped'], ['CRAFTING', 'Crafted'],
+  ['HERBLORE', 'Cleaned or mixed'], ['FLETCHING', 'Fletched'], ['COOKING', 'Cooked']];
+function acqInfo(name, S){
+  const n = name.trim().toLowerCase();
+  if(!n) return {cls:'', txt:'Type an item, or pick one from the list'};
+  if(NOT_BUYABLE[n]) return {cls:'rw-bad', txt:`Can't be gathered: ${NOT_BUYABLE[n]}`};
+  const key = Object.keys(ACQUIRE_ITEMS).find(k => k.toLowerCase() === n || acquireName(k).toLowerCase() === n);
+  if(!key) return {cls:'acq-unk', txt:'Not a known gather: the bot may not support it'};
+  const d = ACQUIRE_ITEMS[key], how = (ACQ_HOW.find(([sk]) => d.req[sk]) || [null, 'Bought from a shop'])[1];
+  const need = Object.entries(d.req).filter(([sk, v]) => v > 1).map(([sk, v]) => `<em class="${lvl(S, sk) >= v ? 'rw-ok' : 'rw-bad'}">${skillImg(sk)}${v}</em>`)
+    .concat(d.pre.map(k => `<em class="${S.done.has(k) ? 'rw-ok' : 'rw-bad'}">${esc(DB[k] ? DB[k].name : k)}</em>`));
+  return {cls:canAcquire(key, S) ? 'acq-ok' : 'acq-no', txt:`${how}${need.length ? ': ' + need.join(' ') : ''}`, key};
+}
+function openAcquire(seed){
+  const S = sim.end, o = $('#rwModal .osw');
+  o.classList.remove('osw-skw', 'rw-few'); o.classList.add('osw-acq');
+  $('#rwTitle').textContent = 'Acquire Items';
+  $('#rwTicon').src = spriteUrl(TASK_SPRITES.ACQUIRE);
+  $('#rwHint').textContent = 'Mostly for ironmen: the bot gathers an item when you have fewer than Min, until you have Max.';
+  const names = [...new Set(Object.keys(ACQUIRE_ITEMS).map(acquireName))].sort();
+  const rows = (seed || 'Oak logs,50-800').split('&').map(part => {
+    const m = part.match(/^(.*?),\s*(\d+)\s*-\s*(\d+)\s*$/);
+    return m ? {name:m[1].trim(), min:+m[2], max:+m[3]} : {name:part.trim(), min:1, max:1};
+  });
+  const rowHtml = (r, i) => `<div class="acq-row" data-i="${i}">
+      <span class="acq-ic"><img alt="" src="${spriteSrc('ACQUIRE', 'ACQUIRE:' + r.name)}" onerror="this.style.visibility='hidden'" onload="this.style.visibility=''"></span>
+      <div class="acq-name"><input class="modal-input acq-in" list="acqItems" value="${esc(r.name)}" placeholder="Item name" spellcheck="false"><span class="acq-how"></span></div>
+      <label class="acq-num"><span>Min</span><input type="number" class="rw-lvlbox rw-wide acq-min" min="1" max="99999" value="${r.min}"></label>
+      <span class="acq-arrow">&#9654;</span>
+      <label class="acq-num"><span>Max</span><input type="number" class="rw-lvlbox rw-wide acq-max" min="1" max="99999" value="${r.max}"></label>
+      <button class="acq-x" title="Remove this item"${rows.length > 1 ? '' : ' disabled'}>&#10005;</button></div>`;
+  const draw = () => {
+    $('#rwBody').innerHTML = `<datalist id="acqItems">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+      <div class="acq-how-to"><span><b>Below Min</b> the task starts</span><span class="acq-arrow">&#9654;</span><span><b>Up to Max</b> it gathers</span><span class="acq-sep"></span><span>e.g. Min 20, Max 100: under 20 oak logs, it gathers back to 100</span></div>
+      <div class="acq-list">${rows.map(rowHtml).join('')}</div>
+      <button class="osw-btn acq-add">+ Add An Item <small>from the same source, such as one shop</small></button>
+      <div class="acq-code"><span>Task</span><code id="acqCode"></code></div>`;
+    refresh();
+  };
+  const read = () => $$('#rwBody .acq-row').forEach((el, i) => {
+    const r = rows[i];
+    r.name = el.querySelector('.acq-in').value.trim();
+    r.min = Math.max(1, parseInt(el.querySelector('.acq-min').value, 10) || 1);
+    r.max = Math.max(r.min, parseInt(el.querySelector('.acq-max').value, 10) || r.min);
+  });
+  const raw = () => 'ACQUIRE:' + rows.filter(r => r.name).map(r => `${r.name},${r.min}-${r.max}`).join('&');
+  const refresh = () => {
+    read();
+    $$('#rwBody .acq-row').forEach((el, i) => {
+      const r = rows[i], inf = acqInfo(r.name, S), img = el.querySelector('.acq-ic img');
+      const src = spriteSrc('ACQUIRE', 'ACQUIRE:' + (r.name || 'x'));
+      if(r.name && img.getAttribute('src') !== src) img.src = src;
+      img.style.visibility = r.name ? '' : 'hidden';
+      el.className = `acq-row ${inf.cls}`;
+      el.querySelector('.acq-how').innerHTML = inf.txt;
+      const mx = el.querySelector('.acq-max');
+      mx.classList.toggle('acq-warn', (parseInt(mx.value, 10) || 0) < r.min);
+    });
+    const ok = rows.some(r => r.name);
+    $('#acqCode').textContent = ok ? raw() : 'ACQUIRE:';
+    $('#rwGo').disabled = !ok;
+    $('#rwGo').textContent = rows.filter(r => r.name).length > 1 ? `Add Task (${rows.filter(r => r.name).length} Items)` : 'Add Task';
+  };
+  $('#rwBody').oninput = refresh;
+  $('#rwBody').onkeydown = null;
+  $('#rwBody').onclick = ev => {
+    if(ev.target.closest('.acq-add')){ read(); rows.push({name:'', min:1, max:100}); draw(); const ins = $$('#rwBody .acq-in'); ins[ins.length - 1].focus(); return; }
+    const x = ev.target.closest('.acq-x');
+    if(x && rows.length > 1){ read(); rows.splice(+x.closest('.acq-row').dataset.i, 1); draw(); }
+  };
+  rwCb = () => {
+    read();
+    if(!rows.some(r => r.name)) return;
+    const v = raw();
+    closeModal('#rwModal');
+    planAndInsert({acts:[{key:'ACQUIRE', raw:v, why:`Goal: ${rows.filter(r => r.name).map(r => r.name).join(', ')}`}], label:'Acquire items'});
+  };
+  draw();
+  openModal('#rwModal');
+  setTimeout(() => { const i = $('#rwBody .acq-in'); if(i){ i.focus(); i.select(); } }, 30);
 }
 /* a skill goal with the picked method: Default plans it as usual; any other forces that method alone, after its
    quests (The Feud for blackjacking, Eagles' Peak for box traps; below its level the default method gets there

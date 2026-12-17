@@ -49,7 +49,10 @@ Use it online at **https://afkcodinglol.github.io/ptaskbuilder/**, or run it off
    window of cards: the goal level, and one method (Default, where the bot picks by level, or one of the bot's
    subtasks, such as blackjacking or the Mess hall). Hovering a skill shows its methods, XP rates and the one in use now. Hunter also offers Hunter Rumours and a hunter farm on any
    of twelve creatures, which trains on that creature alone to the goal (`HUNTER_FARM:RED_CHINCHOMPA:85`), after
-   its quests (Eagles' Peak for box traps). The Skills tab adds training
+   its quests (Eagles' Peak for box traps). Acquire Item (in Other) opens a window of item rows: the item (every item the
+   bot can gather is suggested, with its sprite, how the bot gets it and the levels or quests it needs), and
+   Min and Max: the task starts when you have fewer than Min and gathers until Max. Add more rows for items
+   from the same source; they join with `&` into one task. The Skills tab adds training
    (planned with your settings: Autofill, questing and the rest).
 5. Run **Optimize**, then **Export** and paste the list into your account builder.
 
