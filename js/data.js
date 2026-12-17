@@ -588,7 +588,7 @@ Object.entries(SUBTASKS).forEach(([sk, list]) => list.forEach(x => {
 }));
 /* What the bot trains with by default (its docs), shown on the skill window's Default card */
 const SKILL_DEFAULT_DESC = {
-  HUNTER:'1-9 crimson swifts, 9-15 copper longtails (Isle of Souls), 15-43 ruby harvest and bird snaring (Piscatoris), 43-99 falconry'};
+  HUNTER:'Swifts, longtails, ruby harvest and bird snaring, then falconry from 43'};
 const SKILL_DEFAULT_SPRITES = {HUNTER:['Bird_snare', "Falconer's_glove"]};
 const subtaskOf = (sk, suffix) => (SUBTASKS[sk] || []).find(x => x.suffix === suffix) || null;
 

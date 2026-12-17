@@ -2740,6 +2740,7 @@ function openRewards(e){
     });
   }
   $('#rwTitle').textContent = e.name;
+  $('#rwModal .osw').classList.remove('osw-skw');
   $('#rwHint').textContent = 'Click a card to switch it on or off. Each card that\'s on adds its own task.';
   $('#rwTicon').src = e.creatures && !e.group.startsWith('Mini') ? iconUrl('HUNTER') : spriteUrl('Minigame_icon');
   $('#rwBody').innerHTML = html;
@@ -2798,13 +2799,51 @@ function openRewards(e){
    farm on one creature to the level (HF_ methods). A method above the account's level or quests shows what it
    needs; the plan adds those first */
 function skillMethods(s){
-  const out = [{id:'', label:'Default', desc:SKILL_DEFAULT_DESC[s] || 'The bot picks the method by level', sprites:SKILL_DEFAULT_SPRITES[s] || [iconUrl(s)], from:1}];
+  const S = sim.end, o = opts(), now = s === 'HITPOINTS' ? null : bestMethod(s, lvl(S, s), S, o);
+  const out = [{id:'', label:'Default', desc:SKILL_DEFAULT_DESC[s] || (now ? `The planner's pick by level: ${methLabel(now, o)} now` : s === 'HITPOINTS' ? 'Trained with combat' : 'The bot picks the method by level'),
+    sprites:SKILL_DEFAULT_SPRITES[s] || [iconUrl(s)], from:1}];
   (SUBTASKS[s] || []).forEach(x => out.push({id:x.id, label:x.label, desc:x.desc, sprites:[x.sprite || iconUrl(s)], from:x.from, pre:x.pre || '', code:`:${x.suffix}`, sub:x}));
   if(s === 'HUNTER'){
-    out.push({id:'RUMOURS', label:'Hunter Rumours', desc:'Rumours from the Hunters\' Guild masters, crafting pouches and the quetzal whistle', sprites:['Guild_hunter_headwear'], from:46, code:'MINIGAME:RUMOURS'});
+    out.push({id:'RUMOURS', label:'Hunter Rumours', desc:'Hunters\' Guild rumours, for pouches and the quetzal whistle', sprites:['Guild_hunter_headwear'], from:46, code:'MINIGAME:RUMOURS'});
     HUNTER_CREATURES.forEach(c => out.push({id:'HF_' + c.id, label:c.name, desc:`${c.how}${c.wild ? ' (Wilderness)' : ''}`, sprites:[c.sprite], from:c.lvl, pre:c.pre || '', req:c.req, wild:c.wild, code:`HUNTER_FARM:${c.id}`, farm:1}));
   }
   return out;
+}
+/* The training route for a goal: from the level at the end of the list to the goal, the method used at each
+   level (the planner's pick, or the forced method from its level), joined into one row per method, with its
+   XP an hour and time. An estimate: quests the plan adds for their XP can shorten it */
+function skillRoute(s, to, m){
+  const S = sim.end, o = opts(), segs = [], fid = m && m.id ? m.id : null;
+  let total = 0;
+  for(let l = lvl(S, s); l < to; l++){
+    const lo = Math.max(S.xp[s], XP[l]), hi = XP[l + 1];
+    if(hi <= lo) continue;
+    const forced = !!fid && l >= m.from;
+    const mm = forced ? methodById(fid, l) : bestMethod(s, l, S, o, false, true);
+    const r = mm ? methRate(mm, o) : 0, lbl = mm ? methLabel(mm, o) : 'No supported method', mins = r ? (hi - lo) / r * 60 : Infinity;
+    total += mins;
+    const last = segs[segs.length - 1];
+    if(last && last.lbl === lbl){ last.to = l + 1; last.mins += mins; last.lo = Math.min(last.lo, r); last.hi = Math.max(last.hi, r); }
+    else segs.push({from:l, to:l + 1, lbl, lo:r, hi:r, mins, gp:!!(mm && mm.gp), forced});
+  }
+  return {segs, total, xp:Math.max(0, xpFor(to) - S.xp[s])};
+}
+function routeHtml(s, v, m){
+  const S = sim.end, cur = lvl(S, s);
+  if(s === 'HITPOINTS') return '<div class="rr-none">Hitpoints is trained with combat: a third of the combat XP</div>';
+  if(v <= cur) return `<div class="rr-none">Already ${cur} ${esc(SKILL_LABEL(s))} at the end of your list: pick a higher goal</div>`;
+  const r = skillRoute(s, v, m), fm = m && m.id ? METHOD_BY_ID[m.id] : null;
+  const code = fm ? fm.raw.replace('{L}', v) : `SKILL:${RAW_SKILL(s)}:${v}`;
+  const xpS = n => n >= 1e6 ? (n / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M' : n.toLocaleString();
+  return `<div class="rr-sum"><span class="rr-lv"><img src="${iconUrl(s)}" alt="">${cur} <i>&#9654;</i> ${v}</span>
+      <span class="rr-st"><b>${xpS(r.xp)}</b>XP</span><span class="rr-st"><b>${isFinite(r.total) ? fmtTime(r.total) : '?'}</b>about</span>
+      <code class="rr-code">${esc(code)}</code></div>
+    <div class="mc"><div class="mc-head rr-g"><span>Levels</span><span>Method</span><span>XP/h</span><span>Time</span></div>
+    ${r.segs.map((x, i) => `<div class="mc-row rr-g"><span class="mc-lv">${x.from}-${x.to}</span>
+      <span class="mc-name">${esc(x.lbl)}${x.forced ? '<i class="mc-tag">Picked</i>' : ''}${x.gp ? '<i class="mc-tag gp">gp</i>' : ''}</span>
+      <span class="mc-xp">${x.lo === x.hi ? kXp(x.lo) : kXp(x.lo) + '-' + kXp(x.hi)}</span><span class="rr-t">${isFinite(x.mins) ? fmtTime(x.mins) : '?'}</span></div>`).join('')}</div>
+    ${fm && cur < m.from ? `<div class="rr-note">${esc(m.label)} starts at ${m.from}: the default methods get there first</div>` : ''}
+    <div class="rr-note">An estimate from the end of your list.${settings.autofill ? ' Quests that give the XP can shorten it, and long training is split into tasks of up to your Max Task Time.' : ''}</div>`;
 }
 let skCb = null;
 function openSkill(s){
@@ -2819,22 +2858,34 @@ function openSkill(s){
   };
   const main = ms.filter(m => !m.farm), farms = ms.filter(m => m.farm);
   $('#rwTitle').textContent = `Train ${sk}`;
+  $('#rwModal .osw').classList.add('osw-skw');
+  /* the cards' column is as wide as its cards (2 to 4 across): the rest goes to the route and methods */
+  $('#rwBody').style.setProperty('--skc', farms.length ? 4 : Math.max(2, Math.min(4, main.length + 1)));
   $('#rwTicon').src = iconUrl(s);
   $('#rwHint').textContent = settings.autofill ? 'Pick a goal and a method. Training is split at milestones; quests are added when they save time.' : 'Pick a goal and a method: adds a single task.';
   /* the goal card starts the methods' row: Goal over it, Method over the rest */
-  $('#rwBody').innerHTML = `<div class="rw-head rw-h1">Goal</div><div class="rw-head rw-h3">Method <span>one picked</span></div>
+  $('#rwBody').innerHTML = `<div class="rw-grid sk-cards"><div class="rw-head rw-h1">Goal</div><div class="rw-head rw-h3">Method <span>one picked</span></div>
     <div class="rw-card rw-fixed on rw-goal"><span class="rw-ic"><img src="${iconUrl(s)}" alt=""></span><b>${esc(sk)} Level</b><span class="rw-d">Now ${cur} at the end of your list</span>
       <input type="number" class="rw-lvlbox" id="skLvl" min="2" max="99" value="${Math.min(99, cur + 10)}"></div>
     ${main.map(m => card(m, ms.indexOf(m))).join('')}
-    ${farms.length ? `<div class="rw-head">Hunter Farm <span>trains on one creature until the goal, for its loot</span></div>${farms.map(m => card(m, ms.indexOf(m))).join('')}` : ''}`;
+    ${farms.length ? `<div class="rw-head">Hunter Farm <span>trains on one creature until the goal, for its loot</span></div>${farms.map(m => card(m, ms.indexOf(m))).join('')}` : ''}</div>
+    <div class="sk-info"><div class="rw-head">Your Route <span>level by level</span></div><div class="rw-mc rw-route" id="skRoute"></div>
+    <div class="rw-head">All Methods <span>${settings.mode === 'iron' ? 'for ironmen' : 'for main accounts'}</span></div><div class="rw-mc">${methodCard(s)}</div></div>`;
+  const route = () => {
+    const v = Math.max(2, Math.min(99, parseInt($('#skLvl').value, 10) || cur + 1));
+    const m = ms[+(($('#rwBody .rw-card[data-grp].on') || {}).dataset || {}).i || 0];
+    $('#skRoute').innerHTML = routeHtml(s, v, m);
+  };
   $('#rwBody').onclick = ev => {
     if(ev.target.closest('input')) return;
     const c = ev.target.closest('.rw-card[data-grp]'); if(!c) return;
     $$('#rwBody .rw-card[data-grp]').forEach(x => x.classList.toggle('on', x === c));
     $('#rwGo').textContent = 'Add Task';
+    route();
   };
   $('#rwBody').onkeydown = ev => { if((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList.contains('rw-card')){ ev.preventDefault(); ev.target.click(); } };
-  $('#rwBody').oninput = null;
+  $('#rwBody').oninput = route;
+  route();
   $('#rwGo').disabled = false; $('#rwGo').textContent = 'Add Task';
   rwCb = () => {
     const v = Math.max(2, Math.min(99, parseInt($('#skLvl').value, 10) || cur + 1));
