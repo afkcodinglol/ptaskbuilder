@@ -47,10 +47,7 @@ Use it online at **https://afkcodinglol.github.io/ptaskbuilder/**, or run it off
    (see Slayer trains combat below).
 4. Click goals in the library (Quests, Skills, Diaries, Milestones, Repeating, Minigames). A skill opens a
    window of cards: the goal level, and one method (Default, where the bot picks by level, or one of the bot's
-   subtasks, such as blackjacking or the Mess hall). Beside the cards, Your Route shows what the goal trains
-   with, level by level from the end of your list: each method with its XP an hour and time, the total XP
-   and time, and the task it writes; it updates as you type the goal or pick a method. All Methods lists
-   every training method for the account type, as in the hover card. Hunter also offers Hunter Rumours and a hunter farm on any
+   subtasks, such as blackjacking or the Mess hall). Hovering a skill shows its methods, XP rates and the one in use now. Hunter also offers Hunter Rumours and a hunter farm on any
    of twelve creatures, which trains on that creature alone to the goal (`HUNTER_FARM:RED_CHINCHOMPA:85`), after
    its quests (Eagles' Peak for box traps). The Skills tab adds training
    (planned with your settings: Autofill, questing and the rest).

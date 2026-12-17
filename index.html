@@ -1255,48 +1255,13 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .tip .mc-tag.now{color:#1a1205;background:linear-gradient(#ffb04a,#e07d0c);border-color:#5a3205;text-shadow:none;animation:tipGlow 1.6s ease-in-out infinite}
 .tip .mc-tag.gp{color:#ffff00;background:linear-gradient(#5a4d3a,#3c3227);box-shadow:inset 0 1px 0 #7a6a50}
 
-/* the same methods table in the skill window (.rw-mc) */
-.rw-mc .mc{border:1px solid #1c1710;border-radius:2px;background:#2e271e;box-shadow:inset 0 0 0 1px #4a3f31,inset 0 2px 8px rgba(0,0,0,.45)}
-.rw-mc .mc-head,.rw-mc .mc-sub{color:#ff981f;font-weight:700;background:linear-gradient(#4a3f31,#382f25);border-color:#1c1710;box-shadow:inset 0 1px 0 #6a5c46}
-.rw-mc .mc-sub{border-top:1px solid #1c1710}
-.rw-mc .mc-row + .mc-row{border-top:1px solid #1c1710;box-shadow:inset 0 1px 0 #3f362a}
-.rw-mc .mc-lv{color:#c8b48a}
-.rw-mc .mc-name{color:#fff}
-.rw-mc .mc-name small{color:#ff5a45}
-.rw-mc .mc-name code{color:#ffff00}
-.rw-mc .mc-xp{color:#ffff00}
-.rw-mc .mc-row.now{background:linear-gradient(90deg,rgba(255,152,31,.22),rgba(255,152,31,.04));box-shadow:inset 3px 0 0 #ff981f}
-.rw-mc .mc-tag{border-color:#1c1710;color:#c8b48a;background:rgba(0,0,0,.25);border-radius:2px}
-.rw-mc .mc-tag.now{color:#1a1205;background:linear-gradient(#ffb04a,#e07d0c);border-color:#5a3205;text-shadow:none;animation:tipGlow 1.6s ease-in-out infinite}
-.rw-mc .mc-tag.gp{color:#ffff00;background:linear-gradient(#5a4d3a,#3c3227);box-shadow:inset 0 1px 0 #7a6a50}
-.rw-mc{grid-column:1/-1;font-size:.74rem}
-.rw-mc .mc-head,.rw-mc .mc-row{grid-template-columns:52px 1fr auto}
-.rw-mc .mc-head.rr-g,.rw-mc .mc-row.rr-g{grid-template-columns:48px 1fr 52px 74px}
-.rr-t{white-space:nowrap}
-.rw-mc .mc-xp,.rr-t{text-align:right}
-.rr-t{color:#fff;font-variant-numeric:tabular-nums}
-.rw-mc .mc-tag.now{animation:none}
-/* the route's summary: levels from and to, XP, time and the task it writes */
-.rr-sum{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px;padding:7px 10px;background:linear-gradient(#4a3f31,#382f25);
-  border:1px solid #1c1710;box-shadow:inset 0 1px 0 #6a5c46}
-.rr-lv{display:flex;align-items:center;gap:6px;font:700 1rem Verdana,sans-serif;color:#ffff00}
-.rr-lv img{width:20px;height:20px;object-fit:contain;image-rendering:pixelated}
-.rr-lv i{font-style:normal;font-size:.6rem;color:#ff981f}
-.rr-st{display:flex;flex-direction:column;align-items:center;font-size:.6rem;color:#c8b48a;text-transform:uppercase;letter-spacing:.3px;line-height:1.1}
-.rr-st b{font-size:.92rem;color:#fff;text-transform:none;letter-spacing:0}
-.rr-code{margin-left:auto;padding:3px 7px;font:.68rem Consolas,monospace;color:#ffff00;background:#1c1710;border:1px solid #0f0c08;box-shadow:inset 0 1px 3px rgba(0,0,0,.8)}
-.rr-note{margin-top:5px;font-size:.64rem;color:#c8b48a}
-.rr-none{padding:10px;text-align:center;color:#c8b48a;background:#2e271e;border:1px solid #1c1710}
-/* the skill window: cards on the left, the route and every method on the right, so it doesn't scroll */
-.osw-rw.osw-skw{width:min(1120px,97vw)}
-.osw-skw #rwBody{display:grid;grid-template-columns:minmax(0,calc(var(--skc,4) * 150px)) minmax(0,1fr);gap:14px;align-items:start}
-.osw-skw .sk-cards{min-width:0;grid-template-columns:repeat(var(--skc,4),minmax(0,1fr))}
+/* the skill window: as wide as its cards (1 to 4 across, --skc) */
+.osw-rw.osw-skw{width:calc(var(--skc,4) * 150px + 60px);min-width:440px;max-width:97vw}
+.osw-skw #rwBody{display:block}
+.osw-skw .sk-cards{min-width:0;grid-template-columns:repeat(var(--skc,4),minmax(0,200px));justify-content:center}
 .osw-skw .rw-h1{grid-column:1/2}
 .osw-skw .rw-h3{grid-column:2/-1}
 .osw-skw .rw-card .rw-d{overflow-wrap:anywhere}
-.osw-skw .sk-info{min-width:0;display:flex;flex-direction:column;gap:6px}
-.osw-skw .sk-info .rw-head{margin:0}
-@media (max-width:900px){.osw-skw #rwBody{grid-template-columns:1fr}}
 @keyframes tipGlow{50%{box-shadow:0 0 6px rgba(255,176,74,.8)}}
 /* requirements, preset cards, chips */
 .tip .rq-head{color:#ff981f;font-weight:700}
@@ -1459,7 +1424,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-17 07:58">v1.206</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-17 08:02">v1.207</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -10335,42 +10300,6 @@ function skillMethods(s){
   }
   return out;
 }
-/* The training route for a goal: from the level at the end of the list to the goal, the method used at each
-   level (the planner's pick, or the forced method from its level), joined into one row per method, with its
-   XP an hour and time. An estimate: quests the plan adds for their XP can shorten it */
-function skillRoute(s, to, m){
-  const S = sim.end, o = opts(), segs = [], fid = m && m.id ? m.id : null;
-  let total = 0;
-  for(let l = lvl(S, s); l < to; l++){
-    const lo = Math.max(S.xp[s], XP[l]), hi = XP[l + 1];
-    if(hi <= lo) continue;
-    const forced = !!fid && l >= m.from;
-    const mm = forced ? methodById(fid, l) : bestMethod(s, l, S, o, false, true);
-    const r = mm ? methRate(mm, o) : 0, lbl = mm ? methLabel(mm, o) : 'No supported method', mins = r ? (hi - lo) / r * 60 : Infinity;
-    total += mins;
-    const last = segs[segs.length - 1];
-    if(last && last.lbl === lbl){ last.to = l + 1; last.mins += mins; last.lo = Math.min(last.lo, r); last.hi = Math.max(last.hi, r); }
-    else segs.push({from:l, to:l + 1, lbl, lo:r, hi:r, mins, gp:!!(mm && mm.gp), forced});
-  }
-  return {segs, total, xp:Math.max(0, xpFor(to) - S.xp[s])};
-}
-function routeHtml(s, v, m){
-  const S = sim.end, cur = lvl(S, s);
-  if(s === 'HITPOINTS') return '<div class="rr-none">Hitpoints is trained with combat: a third of the combat XP</div>';
-  if(v <= cur) return `<div class="rr-none">Already ${cur} ${esc(SKILL_LABEL(s))} at the end of your list: pick a higher goal</div>`;
-  const r = skillRoute(s, v, m), fm = m && m.id ? METHOD_BY_ID[m.id] : null;
-  const code = fm ? fm.raw.replace('{L}', v) : `SKILL:${RAW_SKILL(s)}:${v}`;
-  const xpS = n => n >= 1e6 ? (n / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M' : n.toLocaleString();
-  return `<div class="rr-sum"><span class="rr-lv"><img src="${iconUrl(s)}" alt="">${cur} <i>&#9654;</i> ${v}</span>
-      <span class="rr-st"><b>${xpS(r.xp)}</b>XP</span><span class="rr-st"><b>${isFinite(r.total) ? fmtTime(r.total) : '?'}</b>about</span>
-      <code class="rr-code">${esc(code)}</code></div>
-    <div class="mc"><div class="mc-head rr-g"><span>Levels</span><span>Method</span><span>XP/h</span><span>Time</span></div>
-    ${r.segs.map((x, i) => `<div class="mc-row rr-g"><span class="mc-lv">${x.from}-${x.to}</span>
-      <span class="mc-name">${esc(x.lbl)}${x.forced ? '<i class="mc-tag">Picked</i>' : ''}${x.gp ? '<i class="mc-tag gp">gp</i>' : ''}</span>
-      <span class="mc-xp">${x.lo === x.hi ? kXp(x.lo) : kXp(x.lo) + '-' + kXp(x.hi)}</span><span class="rr-t">${isFinite(x.mins) ? fmtTime(x.mins) : '?'}</span></div>`).join('')}</div>
-    ${fm && cur < m.from ? `<div class="rr-note">${esc(m.label)} starts at ${m.from}: the default methods get there first</div>` : ''}
-    <div class="rr-note">An estimate from the end of your list.${settings.autofill ? ' Quests that give the XP can shorten it, and long training is split into tasks of up to your Max Task Time.' : ''}</div>`;
-}
 let skCb = null;
 function openSkill(s){
   const S = sim.end, sk = SKILL_LABEL(s), ms = skillMethods(s), cur = lvl(S, s);
@@ -10389,7 +10318,7 @@ function openSkill(s){
   /* only the default method: no method to pick, so the goal card is the whole choice (it says what trains it) */
   const solo = ms.length === 1;
   const nowM = s === 'HITPOINTS' ? null : bestMethod(s, cur, S, opts()), soloM = nowM ? methLabel(nowM, opts()) : 'Trained with combat';
-  $('#rwBody').style.setProperty('--skc', farms.length ? 4 : solo ? 1 : Math.max(2, Math.min(4, main.length + 1)));
+  $('#rwModal .osw').style.setProperty('--skc', farms.length ? 4 : solo ? 1 : Math.max(2, Math.min(4, main.length + 1)));
   $('#rwTicon').src = iconUrl(s);
   const what = ms.length === 1 ? 'Pick a goal' : 'Pick a goal and a method';
   $('#rwHint').textContent = settings.autofill ? `${what}. Training is split at milestones; quests are added when they save time.` : `${what}: adds a single task.`;
@@ -10398,24 +10327,15 @@ function openSkill(s){
     <div class="rw-card rw-fixed on rw-goal"><span class="rw-ic"><img src="${iconUrl(s)}" alt=""></span><b>${esc(sk)} Level</b><span class="rw-d">${solo ? `<em class="rw-ok">${esc(soloM)}</em>` : `Now ${cur} at the end of your list`}</span>
       <input type="number" class="rw-lvlbox" id="skLvl" min="2" max="99" value="${Math.min(99, cur + 10)}"></div>
     ${solo ? '' : main.map(m => card(m, ms.indexOf(m))).join('')}
-    ${farms.length ? `<div class="rw-head">Hunter Farm <span>trains on one creature until the goal, for its loot</span></div>${farms.map(m => card(m, ms.indexOf(m))).join('')}` : ''}</div>
-    <div class="sk-info"><div class="rw-head">Your Route <span>level by level</span></div><div class="rw-mc rw-route" id="skRoute"></div>
-    <div class="rw-head">All Methods <span>${settings.mode === 'iron' ? 'for ironmen' : 'for main accounts'}</span></div><div class="rw-mc">${methodCard(s)}</div></div>`;
-  const route = () => {
-    const v = Math.max(2, Math.min(99, parseInt($('#skLvl').value, 10) || cur + 1));
-    const m = ms[+(($('#rwBody .rw-card[data-grp].on') || {}).dataset || {}).i || 0];
-    $('#skRoute').innerHTML = routeHtml(s, v, m);
-  };
+    ${farms.length ? `<div class="rw-head">Hunter Farm <span>trains on one creature until the goal, for its loot</span></div>${farms.map(m => card(m, ms.indexOf(m))).join('')}` : ''}</div>`;
   $('#rwBody').onclick = ev => {
     if(ev.target.closest('input')) return;
     const c = ev.target.closest('.rw-card[data-grp]'); if(!c) return;
     $$('#rwBody .rw-card[data-grp]').forEach(x => x.classList.toggle('on', x === c));
     $('#rwGo').textContent = 'Add Task';
-    route();
   };
   $('#rwBody').onkeydown = ev => { if((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList.contains('rw-card')){ ev.preventDefault(); ev.target.click(); } };
-  $('#rwBody').oninput = route;
-  route();
+  $('#rwBody').oninput = null;
   $('#rwGo').disabled = false; $('#rwGo').textContent = 'Add Task';
   rwCb = () => {
     const v = Math.max(2, Math.min(99, parseInt($('#skLvl').value, 10) || cur + 1));
