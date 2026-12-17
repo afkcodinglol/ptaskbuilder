@@ -280,7 +280,12 @@ function parseRaw(raw){
     const e = DB[k];
     if(e && e.type === 'ACTIVITY'){
       const p = {kind:'ACTIVITY', key:k, entry:e, raw:r, group:e.group};
-      if(k === 'HUNTER_FARM' && HUNTER_FARM_REQ[parts[n]]) p.entry = hunterFarmEntry(parts[n]);
+      if(k === 'HUNTER_FARM' && HUNTER_FARM_REQ[parts[n]]){
+        p.entry = hunterFarmEntry(parts[n]);
+        /* with a level it trains Hunter on that creature (HUNTER_FARM:RED_CHINCHOMPA:85) */
+        const hl = parseInt(parts[n + 1], 10);
+        if(!isNaN(hl)){ p.skill = 'HUNTER'; p.level = Math.max(1, Math.min(99, hl)); p.methodId = 'HF_' + parts[n]; }
+      }
       if(e.skill){
         const lv = parseInt(parts[n], 10);
         if(!isNaN(lv)){
@@ -298,7 +303,7 @@ function parseRaw(raw){
 const HUNTER_FARM_ENTRIES = {};
 function hunterFarmEntry(c){
   return HUNTER_FARM_ENTRIES[c] || (HUNTER_FARM_ENTRIES[c] = Object.assign({}, DB.HUNTER_FARM,
-    {req:{HUNTER:HUNTER_FARM_REQ[c]}, pre:keyList('EAGLES_PEAK')}));
+    {req:Object.assign({HUNTER:HUNTER_FARM_REQ[c]}, (HUNTER_CREATURE[c] || {}).req || {}), pre:keyList((HUNTER_CREATURE[c] || {}).pre || '')}));
 }
 /* ---------------- Requirements ---------------- */
 function mergedReqs(e, o){
@@ -469,7 +474,8 @@ function guideIdx(k, mode){
 /* ---------------- Simulation ---------------- */
 /* a task that trains a skill to a level and does nothing once it is reached: SKILL tasks and training
    minigames (Arceuus Library, Wintertodt...) */
-const levelTask = p => p.kind === 'SKILL' || (p.kind === 'ACTIVITY' && /^MINIGAME:/.test(p.key || '') && !!p.methodId && !!p.level);
+/* a hunter farm with a level (HUNTER_FARM:RED_CHINCHOMPA:85) is level training too */
+const levelTask = p => p.kind === 'SKILL' || (p.kind === 'ACTIVITY' && /^(MINIGAME:|HUNTER_FARM$)/.test(p.key || '') && !!p.methodId && !!p.level);
 /* What makes two tasks the same (a second copy is a duplicate, the earliest one counts): a quest, diary or
    milestone by its name, whatever skill its lamps go on, and a repeating task (herb runs, compost runs) by its
    name, whatever level it runs to: both are done once (the user, 2026-12-10). Skill training only at the same

@@ -81,7 +81,8 @@ function act(key, name, ex){
     rec:{}, ireq:{}, irec:{}, any:null, note:ex.note || '', skill:ex.skill || null, method:ex.method || null,
     ipre:keyList(ex.ipre),
     param:ex.param || null, options:ex.options || null, example:ex.example || '', group:ex.group || 'Minigames',
-    defaultParam:ex.defaultParam || '', background:!!ex.background, ban:ex.ban || ''};
+    defaultParam:ex.defaultParam || '', background:!!ex.background, ban:ex.ban || '', rewards:ex.rewards || null, setOf:ex.setOf || null, levelDesc:ex.levelDesc || '', levels:ex.levels || null, counts:ex.counts || null,
+    styles:ex.styles || null, creatures:!!ex.creatures, firstOn:ex.firstOn || ''};
 }
 
 const KUDOS = 'SHIELD_OF_ARRAV,DEMON_SLAYER,HAZEEL_CULT,MERLINS_CRYSTAL,MAKING_HISTORY,PRIEST_IN_PERIL,THE_GRAND_TREE,HOLY_GRAIL,OBSERVATORY_QUEST,RAG_AND_BONE_MAN_I,TREE_GNOME_VILLAGE,WHAT_LIES_BELOW,THE_GOLEM'.split(',');
@@ -303,15 +304,42 @@ ms('BLACK_MASK','Black mask','SLA:58','CABIN_FEVER','m',{note:'Farms cave horror
 
 /* Minigames, repeating tasks and other backend tasks */
 act('IRON_STARTER_PART1','Ironman starter (part 1)',{group:'Starter',ban:'Firemaking 50 in the starter route is a well-known bot pattern. Chop the logs for 50 Firemaking yourself and burn them slowly, by hand, before running it.',note:'Bruhsailer route to Ardougne, starting quests, Wintertodt and blackjacking requirements'});
-act('MINIGAME:WINTERTODT','Wintertodt',{skill:'FIREMAKING',method:'WT',req:'FM:50',param:'level',defaultParam:'80'});
-act('MINIGAME:MLM','Motherlode Mine',{skill:'MINING',method:'MLM',req:'MIN:30',param:'level',options:['COALBAG','GEMBAG','SET','HAT','TOP','LEGS','BOOTS'],defaultParam:'60'});
-act('MINIGAME:GF',"Giant's Foundry",{skill:'SMITHING',method:'GF',req:'SMI:15',param:'level',options:['MOULD','TOP','LEGS','GLOVES','BOOTS','COLOSSAL'],defaultParam:'60'});
-act('MINIGAME:LIBRARY','Arceuus Library',{skill:'MAGIC',method:'LIB_MAG',pre:'X_MARKS_THE_SPOT',param:'level',defaultParam:'55',note:'Add :RC after the level to train Runecraft'});
-act('MINIGAME:RUMOURS','Hunter Rumours',{skill:'HUNTER',method:'RUMOURS',req:'HUN:46',param:'level',defaultParam:'70',note:'Or a number of rumours instead of a level: MINIGAME:RUMOURS:COUNT:50'});
-act('MINIGAME:HUNTER_RUMOURS','Hunter Rumours (alt)',{skill:'HUNTER',method:'RUMOURS',req:'HUN:46',param:'level',defaultParam:'70'});
-act('MINIGAME:VALE_TOTEMS','Vale Totems',{skill:'FLETCHING',method:'VALE',req:'FLE:20',param:'level',defaultParam:'60'});
-act('MINIGAME:MTA','Mage Training Arena',{param:'option',options:['GREENLOG','EFFICIENT','ROBES','B2P','WAND','BOOK','TOP','BOTTOM','HAT','BOOTS','GLOVES','POUCH'],defaultParam:'EFFICIENT'});
-act('MINIGAME:PEST_CONTROL','Pest Control',{req:'CB:40',param:'number',defaultParam:'250',note:'Target points; add :RANGED, :MAGIC etc. for style'});
+/* Minigames open the card window (openRewards in ui.js): levels (a card per skill, with its box), counts (a
+   number card: Pest Control points, rumours done), rewards (one card each; setOf: a set and its pieces turn each
+   other off), styles (one picked, added to every task: Pest Control's combat style) and creatures (hunter farm
+   cards) */
+act('MINIGAME:WINTERTODT','Wintertodt',{skill:'FIREMAKING',method:'WT',req:'FM:50',param:'level',defaultParam:'80',levelDesc:'Burns bruma roots until that Firemaking level'});
+/* MLM and Giant's Foundry (the bot's docs): a level, or rewards. rewards names each option for the library's
+   card window (openRewards in ui.js): [name, what it does, sprites]; levelDesc says what the level task buys */
+act('MINIGAME:MLM','Motherlode Mine',{skill:'MINING',method:'MLM',req:'MIN:30',param:'level',options:['COALBAG','GEMBAG','SET','HAT','TOP','LEGS','BOOTS'],defaultParam:'60',
+  levelDesc:'Also buys the coal bag, the upper level and the upper hopper',
+  rewards:{COALBAG:['Coal bag', 'Holds 27 coal', ['Coal_bag']], GEMBAG:['Gem bag', 'Holds 60 gems', ['Gem_bag']],
+    SET:['Prospector set', 'All four pieces', ['Prospector_helmet', 'Prospector_jacket', 'Prospector_legs', 'Prospector_boots']],
+    HAT:['Prospector helmet', '', ['Prospector_helmet']], TOP:['Prospector jacket', '', ['Prospector_jacket']], LEGS:['Prospector legs', '', ['Prospector_legs']], BOOTS:['Prospector boots', '', ['Prospector_boots']]},
+  setOf:{SET:['HAT', 'TOP', 'LEGS', 'BOOTS']}});
+act('MINIGAME:GF',"Giant's Foundry",{skill:'SMITHING',method:'GF',req:'SMI:15',param:'level',options:['MOULD','TOP','LEGS','GLOVES','BOOTS','COLOSSAL'],defaultParam:'60',
+  levelDesc:'Also buys the moulds and smiths outfit pieces on the way',
+  rewards:{MOULD:['Double ammo mould', 'Two cannonballs at a time', ['Double_ammo_mould']], TOP:['Smiths tunic', '', ['Smiths_tunic']], LEGS:['Smiths trousers', '', ['Smiths_trousers']],
+    GLOVES:['Smiths gloves', '', ['Smiths_gloves']], BOOTS:['Smiths boots', '', ['Smiths_boots']], COLOSSAL:['Colossal blade', '', ['Colossal_blade']]}});
+act('MINIGAME:LIBRARY','Arceuus Library',{skill:'MAGIC',method:'LIB_MAG',pre:'X_MARKS_THE_SPOT',param:'level',defaultParam:'55',note:'Add :RC after the level to train Runecraft',
+  levels:[{skill:'MAGIC', suffix:'', desc:'Trains Magic at the Arceuus Library'}, {skill:'RUNECRAFT', suffix:':RC', desc:'Trains Runecraft at the Arceuus Library', off:1}]});
+act('MINIGAME:RUMOURS','Hunter Rumours',{skill:'HUNTER',method:'RUMOURS',req:'HUN:46',param:'level',defaultParam:'70',note:'Or a number of rumours instead of a level: MINIGAME:RUMOURS:COUNT:50',
+  levelDesc:'Crafts hunter pouches as needed, and the quetzal whistle after 10 rumours', counts:[{id:'COUNT', name:'Rumours Done', desc:'Until this many rumours are done in all', def:50, max:9999, prefix:'COUNT:', sprites:['Guild_hunter_headwear'], off:1}], creatures:1});
+act('MINIGAME:HUNTER_RUMOURS','Hunter Rumours (alt)',{skill:'HUNTER',method:'RUMOURS',req:'HUN:46',param:'level',defaultParam:'70',
+  levelDesc:'Crafts hunter pouches as needed, and the quetzal whistle after 10 rumours', counts:[{id:'COUNT', name:'Rumours Done', desc:'Until this many rumours are done in all', def:50, max:9999, prefix:'COUNT:', sprites:['Guild_hunter_headwear'], off:1}], creatures:1});
+act('MINIGAME:VALE_TOTEMS','Vale Totems',{skill:'FLETCHING',method:'VALE',req:'FLE:20',param:'level',defaultParam:'60',levelDesc:'Fletches at the Vale Totems until that Fletching level'});
+act('MINIGAME:MTA','Mage Training Arena',{param:'option',options:['GREENLOG','EFFICIENT','ROBES','B2P','WAND','BOOK','TOP','BOTTOM','HAT','BOOTS','GLOVES','POUCH'],defaultParam:'EFFICIENT',
+  rewards:{GREENLOG:['Green log', 'Every reward', ['Collection_log']],
+    EFFICIENT:['Efficient', 'Bones to peaches, master wand, mage\'s book, infinity boots, rune pouch', ['Bones_to_Peaches', 'Master_wand', "Mage's_book", 'Rune_pouch']],
+    ROBES:['Infinity robes', 'Hat, top, bottoms and boots', ['Infinity_hat', 'Infinity_top', 'Infinity_bottoms', 'Infinity_boots']],
+    B2P:['Bones to Peaches', 'The spell only', ['Bones_to_Peaches']], WAND:['Master wand', '', ['Master_wand']], BOOK:["Mage's book", '', ["Mage's_book"]],
+    TOP:['Infinity top', '', ['Infinity_top']], BOTTOM:['Infinity bottoms', '', ['Infinity_bottoms']], HAT:['Infinity hat', '', ['Infinity_hat']],
+    BOOTS:['Infinity boots', '', ['Infinity_boots']], GLOVES:['Infinity gloves', '', ['Infinity_gloves']], POUCH:['Rune pouch', '', ['Rune_pouch']]},
+  setOf:{GREENLOG:['EFFICIENT', 'ROBES', 'B2P', 'WAND', 'BOOK', 'TOP', 'BOTTOM', 'HAT', 'BOOTS', 'GLOVES', 'POUCH'],
+    EFFICIENT:['B2P', 'WAND', 'BOOK', 'BOOTS', 'POUCH'], ROBES:['HAT', 'TOP', 'BOTTOM', 'BOOTS']}, firstOn:'EFFICIENT'});
+act('MINIGAME:PEST_CONTROL','Pest Control',{req:'CB:40',param:'number',defaultParam:'250',note:'Target points; add :RANGED, :MAGIC etc. for style',
+  counts:[{id:'', name:'Target Points', desc:'Plays until the account has this many points, on the highest lander its combat allows', def:250, max:9999, prefix:'', sprites:['Void_knight_top'], fixed:1}],
+  styles:{name:'Combat Style', def:'STRENGTH', opts:[['ATTACK', 'Attack'], ['STRENGTH', 'Strength'], ['DEFENCE', 'Defence'], ['RANGED', 'Ranged'], ['MAGIC', 'Magic']]}});
 act('REPEATING:BIRDHOUSES','Birdhouse runs',{group:'Repeating',pre:'BONE_VOYAGE',req:'HUN:9',param:'level',defaultParam:'99',background:1});
 act('REPEATING:TREE_RUNS','Tree runs',{group:'Repeating',req:'FAR:15',ipre:'REPEATING:COMPOST_RUNS,MINIGAME:WINTERTODT',param:'level',defaultParam:'99',background:1,note:'Ironmen: seeds from Wintertodt, super compost from compost runs. Mains: bought saplings, with fruit trees and hardwood trees too'});
 act('REPEATING:HERB_RUNS','Herb runs',{group:'Repeating',req:'FAR:9',ipre:'REPEATING:COMPOST_RUNS,MINIGAME:WINTERTODT',param:'level',defaultParam:'99',background:1,note:'Ironmen: seeds from Wintertodt, super compost from compost runs'});
@@ -321,10 +349,28 @@ act('REPEATING:COMPOST_RUNS','Compost runs',{group:'Repeating',pre:'BONE_VOYAGE'
 act('REPEATING:HESPORI','Hespori',{group:'Repeating',req:'FAR:65,MAG:59',background:1});
 act('REPEATING:TOG','Tears of Guthix (repeating)',{group:'Repeating',pre:'TEARS_OF_GUTHIX',background:1});
 act('REPEATING:KINGDOM','Kingdom of Miscellania',{group:'Repeating',pre:'THRONE_OF_MISCELLANIA',param:'text',defaultParam:'MAHOG:HERB',background:1,note:'Two worker choices: HERB MINE WOOD TEAK MAHOG FISH FARM'});
-act('HUNTER_FARM','Hunter farm (single creature)',{group:'Other',param:'text',defaultParam:'RED_CHINCHOMPA',note:'Add a level to stop at, e.g. RED_CHINCHOMPA:99'});
+act('HUNTER_FARM','Hunter farm (single creature)',{group:'Other',param:'text',defaultParam:'RED_CHINCHOMPA',note:'Add a level to stop at, e.g. RED_CHINCHOMPA:99',creatures:1});
 /* a hunter farm on a chinchompa needs its Hunter level and box traps (Eagles' Peak): parseRaw gives
    HUNTER_FARM:<creature> these requirements, so it is never planned or moved ahead of them */
-const HUNTER_FARM_REQ = {GREY_CHINCHOMPA:53, RED_CHINCHOMPA:63, BLACK_CHINCHOMPA:73};
+/* Creatures a hunter farm can be pointed at (OSRS Wiki, Hunter training and the money making guides): Hunter
+   level, method, quests and other levels, and the loot sprite for the library's cards. The bot's own docs only
+   name the chinchompas; the other ids follow the same pattern (the creature's name in capitals). wild: in the
+   Wilderness */
+const HUNTER_CREATURES = [
+  {id:'RUBY_HARVEST', name:'Ruby harvest', lvl:15, how:'Butterfly net', sprite:'Ruby_harvest_(item)', xp:20000},
+  {id:'SAPPHIRE_GLACIALIS', name:'Sapphire glacialis', lvl:25, how:'Butterfly net', sprite:'Sapphire_glacialis_(item)', xp:30000},
+  {id:'SWAMP_LIZARD', name:'Swamp lizard', lvl:29, how:'Net trap', sprite:'Swamp_lizard', xp:40000},
+  {id:'SPOTTED_KEBBIT', name:'Spotted kebbit', lvl:43, how:'Falconry', sprite:'Spotted_kebbit_fur', xp:60000},
+  {id:'ORANGE_SALAMANDER', name:'Orange salamander', lvl:47, how:'Net trap', sprite:'Orange_salamander', xp:50000},
+  {id:'GREY_CHINCHOMPA', name:'Grey chinchompa', lvl:53, how:'Box trap', pre:'EAGLES_PEAK', sprite:'Chinchompa', xp:55000},
+  {id:'RED_SALAMANDER', name:'Red salamander', lvl:59, how:'Net trap', sprite:'Red_salamander', xp:65000},
+  {id:'RED_CHINCHOMPA', name:'Red chinchompa', lvl:63, how:'Box trap', pre:'EAGLES_PEAK', sprite:'Red_chinchompa', xp:85000},
+  {id:'BLACK_SALAMANDER', name:'Black salamander', lvl:67, how:'Net trap', wild:1, sprite:'Black_salamander', xp:90000},
+  {id:'DASHING_KEBBIT', name:'Dashing kebbit', lvl:69, how:'Falconry', sprite:'Dashing_kebbit_fur', xp:75000},
+  {id:'BLACK_CHINCHOMPA', name:'Black chinchompa', lvl:73, how:'Box trap', pre:'EAGLES_PEAK', wild:1, sprite:'Black_chinchompa', xp:145000},
+  {id:'HERBIBOAR', name:'Herbiboar', lvl:80, how:'Tracking', pre:'BONE_VOYAGE', req:{HERBLORE:31}, sprite:'Herb_sack', xp:137000}];
+const HUNTER_CREATURE = Object.fromEntries(HUNTER_CREATURES.map(c => [c.id, c]));
+const HUNTER_FARM_REQ = Object.fromEntries(HUNTER_CREATURES.map(c => [c.id, c.lvl]));
 act('SLAYER_FARM','Slayer farm (single task)',{group:'Other',param:'text',defaultParam:'VAMPYRES',note:"Kills one task's monsters on repeat; add a style to force it, e.g. VAMPYRES:MELEE_PRAYER"});
 act('SKILL:COOKING:BANK','Cook banked raw food',{group:'Other',note:'Cooks all raw food in the bank at the current level, without training'});
 act('ACQUIRE','Acquire item',{group:'Other',param:'text',defaultParam:'Oak logs,50-800',note:'ItemName,min-max; join several with &'});
@@ -516,30 +562,34 @@ function methodById(id, l){
    (:MESS, :SHARDS), timed by the normal methods. Levels and rates are estimates. */
 const SUBTASKS = {
   SAILING: [
-    {suffix:'CHARTING', label:'Sea charting', desc:'Sea charting first, cargo tasks when there is nothing left to chart', from:1, rate:18000, pre:'PANDEMONIUM'},
-    {suffix:'CARGO', label:'Cargo tasks', desc:'Only cargo tasks (port coin bags)', from:1, rate:25000, pre:'PANDEMONIUM'},
-    {suffix:'TRIALS', label:'Barracuda Trials', desc:'Only Barracuda Trials, the best one available', from:30, rate:40000, pre:'PANDEMONIUM'},
-    {suffix:'TEMPOR', label:'Tempor Tantrum', desc:'Only the Tempor Tantrum trial', from:30, rate:35000, pre:'PANDEMONIUM'},
-    {suffix:'JUBBLY', label:'Jubbly Jive', desc:'Only the Jubbly Jive trial', from:55, rate:45000, pre:'PANDEMONIUM'},
-    {suffix:'GWENITH', label:'Gwenith Glide', desc:'Only the Gwenith Glide trial', from:72, rate:55000, pre:'PANDEMONIUM'}],
+    {suffix:'CHARTING', sprite:'Spyglass', label:'Sea charting', desc:'Sea charting first, cargo tasks when there is nothing left to chart', from:1, rate:18000, pre:'PANDEMONIUM'},
+    {suffix:'CARGO', sprite:'Sailing_icon', label:'Cargo tasks', desc:'Only cargo tasks (port coin bags)', from:1, rate:25000, pre:'PANDEMONIUM'},
+    {suffix:'TRIALS', sprite:'Sailing_icon', label:'Barracuda Trials', desc:'Only Barracuda Trials, the best one available', from:30, rate:40000, pre:'PANDEMONIUM'},
+    {suffix:'TEMPOR', sprite:'Sailing_icon', label:'Tempor Tantrum', desc:'Only the Tempor Tantrum trial', from:30, rate:35000, pre:'PANDEMONIUM'},
+    {suffix:'JUBBLY', sprite:'Raw_jubbly', label:'Jubbly Jive', desc:'Only the Jubbly Jive trial', from:55, rate:45000, pre:'PANDEMONIUM'},
+    {suffix:'GWENITH', sprite:'Sailing_icon', label:'Gwenith Glide', desc:'Only the Gwenith Glide trial', from:72, rate:55000, pre:'PANDEMONIUM'}],
   COOKING: [
-    {suffix:'MESS', label:'Mess hall', desc:'Prioritises the Mess hall', from:25, rate:75000, native:1},
-    {suffix:'COOK', label:'Regular food', desc:'Prioritises regular food cooking', from:1, rate:40000},
-    {suffix:'BANK', label:'Cook banked food', desc:'Cooks raw food from the bank (meant for ironmen)', from:1, rate:60000, native:1}],
+    {suffix:'MESS', sprite:'Servery_meat_pie', label:'Mess hall', desc:'Prioritises the Mess hall', from:25, rate:75000, native:1},
+    {suffix:'COOK', sprite:'Lobster', label:'Regular food', desc:'Prioritises regular food cooking', from:1, rate:40000},
+    {suffix:'BANK', sprite:'Raw_lobster', label:'Cook banked food', desc:'Cooks raw food from the bank (meant for ironmen)', from:1, rate:60000, native:1}],
   PRAYER: [
-    {suffix:'SHARDS', label:'Blessed bone shards', desc:'Blessed bone shards (the ironman default; shards come from stealing valuables)', from:30, rate:200000, native:1}],
+    {suffix:'SHARDS', sprite:'Blessed_bone_shards', label:'Blessed bone shards', desc:'Blessed bone shards (the ironman default; shards come from stealing valuables)', from:30, rate:200000, native:1}],
   THIEVING: [
-    {suffix:'BJ', label:'Blackjacking', desc:'Blackjacking (needs The Feud)', from:45, rate:150000, pre:'THE_FEUD'},
-    {suffix:'VARLAMORE', label:'Stealing valuables', desc:'Stealing valuables in Varlamore (needs Children of the Sun)', from:50, rate:72000, pre:'CHILDREN_OF_THE_SUN'}],
+    {suffix:'BJ', sprite:'Willow_blackjack', label:'Blackjacking', desc:'Blackjacking (needs The Feud)', from:45, rate:150000, pre:'THE_FEUD'},
+    {suffix:'VARLAMORE', sprite:'Sunbeam_ale', label:'Stealing valuables', desc:'Stealing valuables in Varlamore (needs Children of the Sun)', from:50, rate:72000, pre:'CHILDREN_OF_THE_SUN'}],
   SLAYER: [
-    {suffix:'BOOST', label:'Point boosting only', desc:'Only boosts Slayer points', from:1, rate:10000}],
+    {suffix:'BOOST', sprite:'Enchanted_gem', label:'Point boosting only', desc:'Only boosts Slayer points', from:1, rate:10000}],
   STRENGTH: [
-    {suffix:'NO_HP', label:'No Hitpoints XP', desc:'Trains Strength without Hitpoints XP', from:1, rate:30000}]};
+    {suffix:'NO_HP', sprite:'Hitpoints_icon', label:'No Hitpoints XP', desc:'Trains Strength without Hitpoints XP', from:1, rate:30000}]};
 Object.entries(SUBTASKS).forEach(([sk, list]) => list.forEach(x => {
   x.skill = sk; x.id = `SUB_${sk}_${x.suffix}`;
   const m = M(x.from, 99, x.rate, x.label, {pre:x.pre || '', raw:`SKILL:${sk}:{L}:${x.suffix}`, id:x.id});
   m.skill = sk; m.sub = true; METHOD_BY_ID[x.id] = m;
 }));
+/* What the bot trains with by default (its docs), shown on the skill window's Default card */
+const SKILL_DEFAULT_DESC = {
+  HUNTER:'1-9 crimson swifts, 9-15 copper longtails (Isle of Souls), 15-43 ruby harvest and bird snaring (Piscatoris), 43-99 falconry'};
+const SKILL_DEFAULT_SPRITES = {HUNTER:['Bird_snare', "Falconer's_glove"]};
 const subtaskOf = (sk, suffix) => (SUBTASKS[sk] || []).find(x => x.suffix === suffix) || null;
 
 /* Repeating tasks run between the other tasks until their target level: XP per hour of list time,
@@ -662,8 +712,22 @@ const PRESETS = [
   {name:'Zulrah', sub:"80 Ranged and 80 Magic, ending with 45 Prayer", profile:true, icon:'Toxic_blowpipe',
     skills:[['RANGED',80],['MAGIC',80]], end:[['PRAYER',45]]},
   {name:'Blast Furnace', sub:"Coal bag and 50 Mining, then gold bars at the Blast Furnace", profile:true, icon:'Ice_gloves',
-    skills:[['MINING',50],['SMITHING',41]], methods:{SMITHING:'BF_GOLD'}, extra:'MINIGAME:MLM:COALBAG', actsFirst:true}
+    skills:[['MINING',50],['SMITHING',41]], methods:{SMITHING:'BF_GOLD'}, extra:'MINIGAME:MLM:COALBAG', actsFirst:true},
+  /* Master farmers (OSRS Wiki, Money making guide/Pickpocketing master farmers): the Thieving cape stops
+     every failure at 99, the rogue outfit doubles the seeds (50 Agility, 50 Thieving), shadow veil (A Kingdom
+     Divided) stops the stuns below that, and higher Farming raises the rare herb seed rates (85 recommended;
+     85 over 71 is about 53k gp/h more). Clicking it opens its options window first (MF_OPTS, mfOptions in
+     ui.js): what's here is the default, the window builds the rest */
+  {name:'Master Farmer Thief', sub:"99 Thieving cape, rogue outfit and shadow veil, for pickpocketing master farmers", profile:true, icon:'Thieving_cape(t)',
+    mf:true, targets:['MILESTONE:ROGUES_OUTFIT', 'QUEST:A_KINGDOM_DIVIDED'], skills:[['THIEVING',99]]}
 ];
+/* The Master Farmer Thief's options window: the defaults, and the ways it can train Farming */
+const MF_OPTS = {veil:true, rogue:true, quests:true, thieving:99, farm:true, farmMethod:'RUNS', farming:85};
+const MF_FARM_METHODS = [
+  {id:'RUNS', label:'Herb And Tree Runs', desc:'Both farm runs, stopping at the goal. Farm runs give XP in the background, so they keep going while you pickpocket', acts:['REPEATING:HERB_RUNS', 'REPEATING:TREE_RUNS'], sprites:['Grimy_ranarr_weed', 'Magic_sapling']},
+  {id:'HERB', label:'Herb Runs', desc:'Herb runs to the goal (9 Farming to start). Tree runs the plan already has stay', acts:['REPEATING:HERB_RUNS'], sprites:['Grimy_ranarr_weed']},
+  {id:'TREE', label:'Tree Runs', desc:'Tree runs to the goal (15 Farming to start), the most XP an hour. Herb runs the plan needs for Herblore stay', acts:['REPEATING:TREE_RUNS'], sprites:['Magic_sapling']},
+  {id:'PLAN', label:'Planner Picks', desc:'Trained like a Farming goal from the Skills tab: bagged plants on mains to 36, and the farm runs from your Planner Settings', sprites:['Farming_icon']}];
 /* Goldfarm stealth: every goldfarm profile brings each skill to at least floor (a few levels everywhere, so
    the account doesn't look like a bot) and the account to at least total level, the cheapest levels first
    (quests that give the XP are added when they save time). Counted from the account's levels at the end of
@@ -728,3 +792,11 @@ const QUEST_RELEASE = {
   DEATH_TO_THE_DORGESHUUN:'2006-06-21', GRIM_TALES:'2007-06-04', MAKING_FRIENDS_WITH_MY_ARM:'2018-09-06',
   LAIR_OF_TARN_RAZORLOR:'2007-01-22'
 };
+
+/* Hunter farms as Hunter training: HUNTER_FARM:<creature>:<level> trains on that creature alone until the
+   level (the bot's docs). Each is a forced method like a skill subtask (METHOD_BY_ID only, never picked by
+   the planner itself); the XP rates are rough OSRS Wiki estimates */
+HUNTER_CREATURES.forEach(c => {
+  const m = M(c.lvl, 99, c.xp || 40000, `Hunter farm: ${c.name}`, {pre:c.pre || '', req:Object.entries(c.req || {}).map(([k, v]) => `${k}:${v}`).join(','), raw:`HUNTER_FARM:${c.id}:{L}`, id:'HF_' + c.id});
+  m.skill = 'HUNTER'; m.sub = true; METHOD_BY_ID[m.id] = m;
+});

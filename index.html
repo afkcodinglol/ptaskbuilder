@@ -649,6 +649,52 @@ body.has-bg select option{background:#21242b}
 .sub-opt span{font-size:.74rem;color:var(--muted)}
 .sub-opt em{color:var(--warn);font-style:normal}
 select.modal-input{font-family:inherit;margin-top:6px}
+/* typed numbers in the dark modal inputs were hard to read */
+.modal-input{color:#ffff00}
+/* Reward cards (Motherlode Mine, Giant's Foundry): stone cards, sprite over the name, lit gold when on */
+.osw-rw{width:640px}
+.rw-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;align-content:start}
+@media (max-width:640px){.rw-grid{grid-template-columns:repeat(2,1fr)}}
+.rw-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px 7px;cursor:pointer;text-align:center;
+  font-family:Verdana,sans-serif;color:#ff981f;background:linear-gradient(#433929,#362e23);border:1px solid #1c1710;border-radius:2px;
+  box-shadow:inset 0 0 0 1px #57493a,inset 0 1px 0 1px #6a5c46;transition:filter .15s,box-shadow .2s,background .2s,transform .12s}
+.rw-card:hover{filter:brightness(1.14)}
+.rw-card:active{transform:translateY(1px)}
+.rw-card.on{background:linear-gradient(#55472c,#3b3020);box-shadow:inset 0 0 0 1px #a88f55,inset 0 1px 0 1px #c8a960,0 0 12px -3px rgba(255,200,80,.55)}
+.rw-card b{font-size:.76rem;line-height:1.2;color:#ff981f}
+.rw-card.on b{color:#ffff00}
+.rw-d{font-size:.62rem;line-height:1.3;color:#c8b48a}
+.rw-card code{margin-top:auto;font-size:.58rem;color:#c8b48a;opacity:.85;word-break:break-all}
+.rw-ic{width:56px;height:44px;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:1px;border-radius:2px;
+  background:#2b241b;border:1px solid #1c1710;box-shadow:inset 0 0 0 1px #4a3f31,inset 0 2px 6px rgba(0,0,0,.6)}
+.rw-ic img{max-width:34px;max-height:32px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(1px 1px 0 rgba(0,0,0,.8))}
+.rw-many img{max-width:20px;max-height:19px}
+.rw-card:not(.on) .rw-ic img{filter:grayscale(.6) brightness(.75) drop-shadow(1px 1px 0 rgba(0,0,0,.8))}
+.rw-card.on .rw-ic{box-shadow:inset 0 0 0 1px #8a7444,inset 0 0 12px rgba(255,200,80,.28)}
+/* the corner light: red off, green on */
+.rw-sw{position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:#5a1a12;border:1px solid #0f0c08;box-shadow:inset 0 1px 1px rgba(255,255,255,.15)}
+.rw-card.on .rw-sw{background:#3fe03f;box-shadow:0 0 6px rgba(63,224,63,.8)}
+.rw-lvl{grid-column:span 2}
+.osw-rw{width:700px}
+.rw-lvlbox.rw-wide{width:64px}
+.rw-card code:empty{display:none}
+.rw-style .rw-ic{width:40px;height:32px}
+.rw-style{padding-top:7px}
+/* the combat styles: one row of five */
+.rw-styles{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+/* hunter farm cards: level in green or red, Wilderness in red; one the account can't do yet is dimmed */
+.rw-d em{font-style:normal;font-weight:700}
+.rw-ok{color:#3fe03f}.rw-bad{color:#ff5a45}
+.rw-crit .rw-d{font-size:.58rem}
+.rw-crit code{display:none}
+.rw-crit{padding-bottom:5px}
+.rw-locked:not(.on){opacity:.62}
+.rw-headbox{display:flex;align-items:flex-end;gap:6px}
+.rw-stop{margin-left:auto;display:flex;align-items:center;gap:5px;font-weight:400;font-size:.66rem;color:#c8b48a;cursor:default}
+.rw-stop .rw-lvlbox{height:20px;width:40px;font-size:.72rem}
+.rw-lvlbox{width:52px;height:24px;text-align:center;border-radius:2px;outline:none;font:700 .8rem Verdana,sans-serif;color:#ffff00;text-shadow:1px 1px 0 #000;
+  background:#1c1710;border:1px solid #0f0c08;box-shadow:inset 0 1px 3px rgba(0,0,0,.8),0 1px 0 #57493a}
+.rw-lvlbox:focus{outline:1px solid #ff981f}
 textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8rem}
 .req-box.danger-box{border-left-color:#d9534f;flex-direction:column;gap:6px}
 .btn.btn-danger{background:#b23b37;border-color:#b23b37;color:#fff}
@@ -686,6 +732,24 @@ textarea.modal-input{height:260px;resize:vertical;line-height:1.45;font-size:.8r
 input:checked + .set-sw{background:linear-gradient(#1f3a12,#16290d)}
 input:checked + .set-sw::before{content:'ON';left:6px;right:auto;color:#6fe68c}
 input:checked + .set-sw::after{transform:translateX(24px);background:linear-gradient(#ffe08a,#c8902a);box-shadow:inset 0 1px 0 #fff4c4,0 0 8px rgba(255,200,80,.7)}
+/* Master Farmer Thief options: the reward cards (.rw-card), in sections; a card that is always on (the
+   Thieving goal) has no light, and the Farming methods dim while Farming is off */
+.osw-mf{width:680px}
+.rw-head{grid-column:1/-1;margin:4px 2px -2px;font-weight:700;font-size:.8rem;color:#ff981f;border-bottom:1px solid #1c1710;box-shadow:0 1px 0 #57493a;padding-bottom:3px}
+.rw-head:first-child{margin-top:0}
+.rw-head span{font-weight:400;font-size:.64rem;color:#c8b48a;margin-left:6px}
+.rw-head{line-height:1.25;min-height:19px}
+.rw-2{grid-column:span 2}
+.rw-head.rw-half{grid-column:span 2}
+.rw-head.rw-h1{grid-column:span 1}.rw-head.rw-h3{grid-column:span 3}
+/* compact enough that the window doesn't scroll: smaller sprite boxes, four small sprites in a 2x2 */
+.osw-mf .rw-card{padding:7px 6px 6px;gap:3px}
+.osw-mf .rw-ic{height:36px;width:50px}
+.osw-mf .rw-many img{max-width:17px;max-height:16px}
+.osw-mf .rw-d{font-size:.6rem}
+.rw-fixed{cursor:default}
+.rw-fixed:active{transform:none}
+.rw-off{opacity:.4;pointer-events:none}
 /* Slayer: full width, its options beside the switch */
 .set-wide{grid-column:1/-1;cursor:default;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:14px;align-items:center}
 .set-wide:active{transform:none}
@@ -1136,6 +1200,14 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .tip-row{color:#fff}
 .tip-row > span{color:#c8b48a}
 .tip .ok{color:#3fe03f}.tip .bad{color:#ff5a45}
+/* the Reward row's XP lamp: the 29x13 wiki sprite, pixel-sharp, with a 1px black outline all round (four
+   drop-shadows) so the gold doesn't melt into the brown window, and a soft glint now and then */
+.tip-lamp{width:29px;height:13px;object-fit:contain;image-rendering:pixelated;vertical-align:middle;margin-right:5px;
+  filter:drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000) drop-shadow(1px 1px 1px rgba(0,0,0,.6));
+  animation:tipLamp 2.4s ease-in-out infinite}
+.tip-lamp.tip-cb{width:16px;height:16px;animation:none}
+@keyframes tipLamp{0%,70%,100%{filter:drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000) drop-shadow(1px 1px 1px rgba(0,0,0,.6))}
+  85%{filter:drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000) drop-shadow(0 0 4px rgba(255,230,90,.9)) brightness(1.25)}}
 .tip-foot{position:relative;margin:8px -4px -2px;padding:5px 4px 0 16px;color:#c8b48a;font-size:.68rem;border-top:1px solid #1c1710;box-shadow:inset 0 1px 0 #57493a}
 .tip-foot::before{content:'';position:absolute;left:5px;top:9px;width:0;height:0;border:4px solid transparent;border-left:5px solid #ffff00;
   filter:drop-shadow(1px 1px 0 #000);animation:tipNudge 1.1s ease-in-out infinite}
@@ -1232,12 +1304,88 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
   .metrics{grid-template-columns:repeat(2,1fr)}
   .top-stats{flex-wrap:wrap;justify-content:flex-start}
 }
+
+/* ==========================================================================
+   OSRS theme, site-wide (the user, 2026-12-17: "make sure the entire site is osrs themed"): the grey palette
+   becomes the game's stone browns, panels are interface windows (.osw), rows and cards are stone slabs,
+   inputs are dark slots with yellow text, and every older .modal window looks like an .osw window: orange
+   Verdana title, red close square, stone body. Everything here only restyles; no layout changes.
+   ========================================================================== */
+:root{--bg:#1d1812;--panel:#3a3126;--card:#4a3f31;--card-hover:#574a39;--border:#1c1710;--border-soft:#2b241b;
+  --text:#f2e6cc;--muted:#c8b48a;--dim:#a8956e;--gold:#ff981f;--gold-hi:#ffb040;--gold-soft:rgba(255,152,31,.16)}
+body.has-bg{--panel:rgba(58,49,38,.78);--card:rgba(74,63,49,.82);--card-hover:rgba(87,74,57,.9);--border-soft:rgba(28,23,16,.8);--border:#1c1710}
+body.bg-anim{--panel:rgba(52,44,34,.86);--card:rgba(74,63,49,.86)}
+body{font-family:Verdana,Tahoma,'Segoe UI',sans-serif}
+body.has-bg .modal{background:none}
+/* the top bars: dark carved stone */
+.topbar,body.has-bg .topbar,body.bg-anim .topbar{background:linear-gradient(#2e271e,#231d16);border-bottom:2px solid #1c1710;box-shadow:inset 0 -1px 0 #57493a}
+.toolbar,body.has-bg .toolbar,body.bg-anim .toolbar{background:linear-gradient(#2a231b,#211b14);border-bottom:2px solid #1c1710;box-shadow:inset 0 -1px 0 #4a3f31}
+/* panels: interface windows */
+.panel{background:radial-gradient(ellipse at 50% 0%,#4d4234 0%,#3e3529 55%,#332b21 100%);border:3px solid #1c1710;border-radius:3px;
+  box-shadow:inset 0 0 0 1px #6a5c46,inset 0 0 0 3px #2b241b,inset 0 0 0 4px #57493a,0 10px 30px rgba(0,0,0,.45)}
+body.has-bg .panel{background:radial-gradient(ellipse at 50% 0%,rgba(77,66,52,.86) 0%,rgba(62,53,41,.84) 55%,rgba(51,43,33,.86) 100%)}
+.panel-head{border-bottom:1px solid #1c1710;box-shadow:0 1px 0 #57493a}
+.panel-title{color:#ff981f;font-family:Verdana,sans-serif;letter-spacing:.3px;text-shadow:1px 1px 0 #000}
+/* inputs and selects: dark slots, yellow text */
+.search input,.modal-input,.sel,#boardSearch,input[type=number],textarea{background:#1c1710;border:1px solid #0f0c08;border-radius:2px;color:#ffff00;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.8),0 1px 0 #57493a;text-shadow:1px 1px 0 #000}
+.search input::placeholder,.modal-input::placeholder,#boardSearch::placeholder,textarea::placeholder{color:#8a7a5c;text-shadow:none}
+.search input:focus,.modal-input:focus,.sel:focus,#boardSearch:focus,textarea:focus{border-color:#ff981f;outline:none}
+.modal-input{font-family:Verdana,sans-serif}
+textarea.modal-input{font-family:Consolas,monospace;color:#f2e6cc}
+/* library rows and task cards: stone slabs */
+.lib-item{background:linear-gradient(#4a3f31,#3c3328);border:1px solid #1c1710;border-radius:2px;box-shadow:inset 0 1px 0 #6a5c46;margin-bottom:3px}
+.lib-item:hover{background:linear-gradient(#5a4d3a,#463b2d);border-color:#1c1710}
+.lib-head{color:#ff981f;text-shadow:1px 1px 0 #000;font-family:Verdana,sans-serif}
+.card{background:linear-gradient(#4a3f31,#3c3328);border:1px solid #1c1710;border-radius:2px;box-shadow:inset 0 1px 0 #6a5c46,0 1px 2px rgba(0,0,0,.4)}
+.card:hover{background:linear-gradient(#55483a,#44392d)}
+.empty-state{border:2px dashed #57493a;border-radius:3px;color:#c8b48a;background:rgba(28,23,16,.35)}
+.empty-state .es-title{color:#ff981f}
+/* the older windows (.modal): the same stone window as .osw */
+.modal{background:radial-gradient(ellipse at 50% 0%,#4d4234 0%,#3e3529 55%,#332b21 100%);border:3px solid #1c1710;border-radius:3px;color:#f2e6cc;
+  font-family:Verdana,Tahoma,sans-serif;box-shadow:inset 0 0 0 1px #6a5c46,inset 0 0 0 3px #2b241b,inset 0 0 0 4px #57493a,0 24px 60px rgba(0,0,0,.7)}
+.modal *{text-shadow:1px 1px 0 #000}
+.modal input,.modal textarea{text-shadow:1px 1px 0 #000}
+.modal-head{border-bottom:1px solid #1c1710;box-shadow:0 1px 0 #57493a;padding:12px 16px 10px}
+.modal-head h3{color:#ff981f;font-family:Verdana,sans-serif;font-size:1rem}
+.modal-head .sub{color:#c8b48a}
+.modal-x{width:24px;height:24px;border-radius:2px;border:1px solid #1c1710;background:linear-gradient(#8a2a1c,#4e140d);box-shadow:inset 0 1px 0 #b44a36;color:#ffcf9a}
+.modal-x:hover{background:linear-gradient(#a83422,#5e1a10);box-shadow:inset 0 1px 0 #c45a46}
+.modal-body{margin:10px 12px 0;padding:10px 12px;background:#2e271e;border:1px solid #1c1710;box-shadow:inset 0 0 0 1px #4a3f31,inset 0 2px 8px rgba(0,0,0,.5)}
+.modal-actions{border-top:none;padding:10px 12px 12px}
+.modal-label{color:#ff981f;letter-spacing:.3px}
+.req-box{background:#1c1710;border:1px solid #0f0c08;border-left:3px solid #ff981f;border-radius:2px;color:#f2e6cc}
+.desc{color:#c8b48a}
+/* the old subtask options (any window still using them): stone tiles, gold when picked */
+.sub-opt{background:linear-gradient(#433929,#362e23);border:1px solid #1c1710;border-radius:2px;box-shadow:inset 0 0 0 1px #57493a;color:#ff981f}
+.sub-opt:hover{background:linear-gradient(#4f4331,#3e3428)}
+.sub-opt.on{background:linear-gradient(#55472c,#3b3020);box-shadow:inset 0 0 0 1px #a88f55,0 0 10px -3px rgba(255,200,80,.55)}
+.sub-opt.on b{color:#ffff00}
+.sub-opt span{color:#c8b48a}
+/* buttons: the stone button everywhere (.btn and .btn-ghost) */
+.btn{background:linear-gradient(#5a4d3a,#3c3227);color:#ff981f;border:1px solid #1c1710;border-radius:2px;font-family:Verdana,sans-serif;
+  box-shadow:inset 0 1px 0 #6a5c46;text-shadow:1px 1px 0 #000}
+.btn:hover:not(:disabled){background:linear-gradient(#6b5a43,#4a3e2f);color:#ffff00}
+.btn-ghost{background:linear-gradient(#4a3f31,#362e23);color:#ff981f}
+.btn-danger{background:linear-gradient(#8a2a1c,#4e140d);color:#ffcf9a;box-shadow:inset 0 1px 0 #b44a36}
+/* right-click menu, plain tooltip and toasts: stone */
+.ctx{background:linear-gradient(#3e3529,#2e271e);border:2px solid #1c1710;border-radius:2px;box-shadow:inset 0 0 0 1px #57493a,0 12px 30px rgba(0,0,0,.6);font-family:Verdana,sans-serif}
+.ctx-item{color:#ff981f;text-shadow:1px 1px 0 #000}
+.ctx-item:hover{background:#57493a;color:#ffff00}
+.ctx-item.danger{color:#ff5a45}
+.toast{background:linear-gradient(#3e3529,#2e271e);border:2px solid #1c1710;border-left:3px solid #ff981f;border-radius:2px;color:#f2e6cc;font-family:Verdana,sans-serif;
+  box-shadow:inset 0 0 0 1px #57493a,0 8px 24px rgba(0,0,0,.5);text-shadow:1px 1px 0 #000}
+/* scrollbars: a stone track and thumb */
+*{scrollbar-color:#6a5c46 #1c1710}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#1c1710}
+::-webkit-scrollbar-thumb{background:linear-gradient(90deg,#6a5c46,#4a3f31);border:1px solid #1c1710}
 </style>
 </head>
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-12 04:11">v1.201</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-17 07:34">v1.202</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -1252,7 +1400,7 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
       <div class="panel-title"><span>Library</span></div>
       <div class="tabs" id="libTabs">
         <button data-tab="quests"><img src="https://oldschool.runescape.wiki/images/Quest_List_tab_icon.png" alt="" loading="lazy">Quests</button><button data-tab="skills"><img src="https://oldschool.runescape.wiki/images/Stats_icon.png" alt="" loading="lazy">Skills</button><button data-tab="diaries"><img src="https://oldschool.runescape.wiki/images/Achievement_Diaries_icon.png" alt="" loading="lazy">Diaries</button>
-        <button data-tab="milestones" class=wide><img src="https://oldschool.runescape.wiki/images/Dragon_defender.png" alt="" loading="lazy">Milestones</button><button data-tab="repeating" class=wide><img src="https://oldschool.runescape.wiki/images/Grimy_ranarr_weed.png" alt="" loading="lazy">Repeating</button>
+        <button data-tab="milestones"><img src="https://oldschool.runescape.wiki/images/Dragon_defender.png" alt="" loading="lazy">Milestones</button><button data-tab="repeating"><img src="https://oldschool.runescape.wiki/images/Grimy_ranarr_weed.png" alt="" loading="lazy">Repeating</button><button data-tab="minigames"><img src="https://oldschool.runescape.wiki/images/Minigame_icon.png" alt="" loading="lazy">Minigames</button>
         <button data-tab="profiles"><img src="https://oldschool.runescape.wiki/images/Coin_pouch_(Wealthy_citizen).png" alt="" loading="lazy">Goldfarm Profiles</button><button data-tab="pureprofiles"><img src="https://oldschool.runescape.wiki/images/Dragon_scimitar.png" alt="" loading="lazy">Pure Profiles</button><button data-tab="mainprofiles"><img src="https://oldschool.runescape.wiki/images/Helm_of_Neitiznot.png" alt="" loading="lazy">Main Profiles</button>
       </div>
       <button class="comm-btn" id="commBtn" type="button"><img src="https://oldschool.runescape.wiki/images/Your_Clan_icon.png" alt="">Community Profiles<img src="https://oldschool.runescape.wiki/images/Your_Clan_icon.png" alt=""></button>
@@ -1426,6 +1574,22 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
   <div class="modal-head"><div><h3 id="paramTitle"></h3><div class="sub" id="paramDesc"></div></div><button class="modal-x" data-close="paramModal"></button></div>
   <div class="modal-body"><div id="paramField"></div></div>
   <div class="modal-actions"><button class="btn btn-ghost" data-close="paramModal">Cancel</button><button class="btn" id="paramOk">Add</button></div>
+</div></div>
+
+<!-- Reward cards: Motherlode Mine, Giant's Foundry (openRewards in ui.js) -->
+<div class="modal-backdrop modal-hidden" id="rwModal"><div class="osw osw-rw">
+  <div class="osw-title"><img src="https://oldschool.runescape.wiki/images/Minigame_icon.png" class="osw-ticon" id="rwTicon" alt=""><span id="rwTitle"></span><button class="osw-x" data-close="rwModal" title="Close"></button></div>
+  <div class="osw-hint set-sub" id="rwHint">Click a card to switch it on or off. Each card that's on adds its own task.</div>
+  <div class="osw-body rw-grid" id="rwBody"></div>
+  <div class="osw-foot"><button class="osw-btn" data-close="rwModal" type="button">Cancel</button><button class="osw-btn" id="rwGo" type="button">Add Task</button></div>
+</div></div>
+
+<!-- Master Farmer Thief options (mfOptions in ui.js) -->
+<div class="modal-backdrop modal-hidden" id="mfModal"><div class="osw osw-set osw-mf">
+  <div class="osw-title"><img src="https://oldschool.runescape.wiki/images/Thieving_cape(t).png" class="osw-ticon" alt="">Master Farmer Thief<button class="osw-x" data-close="mfModal" title="Close"></button></div>
+  <div class="osw-hint set-sub">Click a card to switch it on or off. These options are for this profile only.</div>
+  <div class="osw-body rw-grid" id="mfBody"></div>
+  <div class="osw-foot"><button class="osw-btn" id="mfReset" type="button">Reset</button><button class="osw-btn" data-close="mfModal" type="button">Cancel</button><button class="osw-btn" id="mfGo" type="button">Load Profile</button></div>
 </div></div>
 
 <!-- Import -->
@@ -1629,7 +1793,8 @@ function act(key, name, ex){
     rec:{}, ireq:{}, irec:{}, any:null, note:ex.note || '', skill:ex.skill || null, method:ex.method || null,
     ipre:keyList(ex.ipre),
     param:ex.param || null, options:ex.options || null, example:ex.example || '', group:ex.group || 'Minigames',
-    defaultParam:ex.defaultParam || '', background:!!ex.background, ban:ex.ban || ''};
+    defaultParam:ex.defaultParam || '', background:!!ex.background, ban:ex.ban || '', rewards:ex.rewards || null, setOf:ex.setOf || null, levelDesc:ex.levelDesc || '', levels:ex.levels || null, counts:ex.counts || null,
+    styles:ex.styles || null, creatures:!!ex.creatures, firstOn:ex.firstOn || ''};
 }
 
 const KUDOS = 'SHIELD_OF_ARRAV,DEMON_SLAYER,HAZEEL_CULT,MERLINS_CRYSTAL,MAKING_HISTORY,PRIEST_IN_PERIL,THE_GRAND_TREE,HOLY_GRAIL,OBSERVATORY_QUEST,RAG_AND_BONE_MAN_I,TREE_GNOME_VILLAGE,WHAT_LIES_BELOW,THE_GOLEM'.split(',');
@@ -1851,15 +2016,42 @@ ms('BLACK_MASK','Black mask','SLA:58','CABIN_FEVER','m',{note:'Farms cave horror
 
 /* Minigames, repeating tasks and other backend tasks */
 act('IRON_STARTER_PART1','Ironman starter (part 1)',{group:'Starter',ban:'Firemaking 50 in the starter route is a well-known bot pattern. Chop the logs for 50 Firemaking yourself and burn them slowly, by hand, before running it.',note:'Bruhsailer route to Ardougne, starting quests, Wintertodt and blackjacking requirements'});
-act('MINIGAME:WINTERTODT','Wintertodt',{skill:'FIREMAKING',method:'WT',req:'FM:50',param:'level',defaultParam:'80'});
-act('MINIGAME:MLM','Motherlode Mine',{skill:'MINING',method:'MLM',req:'MIN:30',param:'level',options:['COALBAG','GEMBAG','SET','HAT','TOP','LEGS','BOOTS'],defaultParam:'60'});
-act('MINIGAME:GF',"Giant's Foundry",{skill:'SMITHING',method:'GF',req:'SMI:15',param:'level',options:['MOULD','TOP','LEGS','GLOVES','BOOTS','COLOSSAL'],defaultParam:'60'});
-act('MINIGAME:LIBRARY','Arceuus Library',{skill:'MAGIC',method:'LIB_MAG',pre:'X_MARKS_THE_SPOT',param:'level',defaultParam:'55',note:'Add :RC after the level to train Runecraft'});
-act('MINIGAME:RUMOURS','Hunter Rumours',{skill:'HUNTER',method:'RUMOURS',req:'HUN:46',param:'level',defaultParam:'70',note:'Or a number of rumours instead of a level: MINIGAME:RUMOURS:COUNT:50'});
-act('MINIGAME:HUNTER_RUMOURS','Hunter Rumours (alt)',{skill:'HUNTER',method:'RUMOURS',req:'HUN:46',param:'level',defaultParam:'70'});
-act('MINIGAME:VALE_TOTEMS','Vale Totems',{skill:'FLETCHING',method:'VALE',req:'FLE:20',param:'level',defaultParam:'60'});
-act('MINIGAME:MTA','Mage Training Arena',{param:'option',options:['GREENLOG','EFFICIENT','ROBES','B2P','WAND','BOOK','TOP','BOTTOM','HAT','BOOTS','GLOVES','POUCH'],defaultParam:'EFFICIENT'});
-act('MINIGAME:PEST_CONTROL','Pest Control',{req:'CB:40',param:'number',defaultParam:'250',note:'Target points; add :RANGED, :MAGIC etc. for style'});
+/* Minigames open the card window (openRewards in ui.js): levels (a card per skill, with its box), counts (a
+   number card: Pest Control points, rumours done), rewards (one card each; setOf: a set and its pieces turn each
+   other off), styles (one picked, added to every task: Pest Control's combat style) and creatures (hunter farm
+   cards) */
+act('MINIGAME:WINTERTODT','Wintertodt',{skill:'FIREMAKING',method:'WT',req:'FM:50',param:'level',defaultParam:'80',levelDesc:'Burns bruma roots until that Firemaking level'});
+/* MLM and Giant's Foundry (the bot's docs): a level, or rewards. rewards names each option for the library's
+   card window (openRewards in ui.js): [name, what it does, sprites]; levelDesc says what the level task buys */
+act('MINIGAME:MLM','Motherlode Mine',{skill:'MINING',method:'MLM',req:'MIN:30',param:'level',options:['COALBAG','GEMBAG','SET','HAT','TOP','LEGS','BOOTS'],defaultParam:'60',
+  levelDesc:'Also buys the coal bag, the upper level and the upper hopper',
+  rewards:{COALBAG:['Coal bag', 'Holds 27 coal', ['Coal_bag']], GEMBAG:['Gem bag', 'Holds 60 gems', ['Gem_bag']],
+    SET:['Prospector set', 'All four pieces', ['Prospector_helmet', 'Prospector_jacket', 'Prospector_legs', 'Prospector_boots']],
+    HAT:['Prospector helmet', '', ['Prospector_helmet']], TOP:['Prospector jacket', '', ['Prospector_jacket']], LEGS:['Prospector legs', '', ['Prospector_legs']], BOOTS:['Prospector boots', '', ['Prospector_boots']]},
+  setOf:{SET:['HAT', 'TOP', 'LEGS', 'BOOTS']}});
+act('MINIGAME:GF',"Giant's Foundry",{skill:'SMITHING',method:'GF',req:'SMI:15',param:'level',options:['MOULD','TOP','LEGS','GLOVES','BOOTS','COLOSSAL'],defaultParam:'60',
+  levelDesc:'Also buys the moulds and smiths outfit pieces on the way',
+  rewards:{MOULD:['Double ammo mould', 'Two cannonballs at a time', ['Double_ammo_mould']], TOP:['Smiths tunic', '', ['Smiths_tunic']], LEGS:['Smiths trousers', '', ['Smiths_trousers']],
+    GLOVES:['Smiths gloves', '', ['Smiths_gloves']], BOOTS:['Smiths boots', '', ['Smiths_boots']], COLOSSAL:['Colossal blade', '', ['Colossal_blade']]}});
+act('MINIGAME:LIBRARY','Arceuus Library',{skill:'MAGIC',method:'LIB_MAG',pre:'X_MARKS_THE_SPOT',param:'level',defaultParam:'55',note:'Add :RC after the level to train Runecraft',
+  levels:[{skill:'MAGIC', suffix:'', desc:'Trains Magic at the Arceuus Library'}, {skill:'RUNECRAFT', suffix:':RC', desc:'Trains Runecraft at the Arceuus Library', off:1}]});
+act('MINIGAME:RUMOURS','Hunter Rumours',{skill:'HUNTER',method:'RUMOURS',req:'HUN:46',param:'level',defaultParam:'70',note:'Or a number of rumours instead of a level: MINIGAME:RUMOURS:COUNT:50',
+  levelDesc:'Crafts hunter pouches as needed, and the quetzal whistle after 10 rumours', counts:[{id:'COUNT', name:'Rumours Done', desc:'Until this many rumours are done in all', def:50, max:9999, prefix:'COUNT:', sprites:['Guild_hunter_headwear'], off:1}], creatures:1});
+act('MINIGAME:HUNTER_RUMOURS','Hunter Rumours (alt)',{skill:'HUNTER',method:'RUMOURS',req:'HUN:46',param:'level',defaultParam:'70',
+  levelDesc:'Crafts hunter pouches as needed, and the quetzal whistle after 10 rumours', counts:[{id:'COUNT', name:'Rumours Done', desc:'Until this many rumours are done in all', def:50, max:9999, prefix:'COUNT:', sprites:['Guild_hunter_headwear'], off:1}], creatures:1});
+act('MINIGAME:VALE_TOTEMS','Vale Totems',{skill:'FLETCHING',method:'VALE',req:'FLE:20',param:'level',defaultParam:'60',levelDesc:'Fletches at the Vale Totems until that Fletching level'});
+act('MINIGAME:MTA','Mage Training Arena',{param:'option',options:['GREENLOG','EFFICIENT','ROBES','B2P','WAND','BOOK','TOP','BOTTOM','HAT','BOOTS','GLOVES','POUCH'],defaultParam:'EFFICIENT',
+  rewards:{GREENLOG:['Green log', 'Every reward', ['Collection_log']],
+    EFFICIENT:['Efficient', 'Bones to peaches, master wand, mage\'s book, infinity boots, rune pouch', ['Bones_to_Peaches', 'Master_wand', "Mage's_book", 'Rune_pouch']],
+    ROBES:['Infinity robes', 'Hat, top, bottoms and boots', ['Infinity_hat', 'Infinity_top', 'Infinity_bottoms', 'Infinity_boots']],
+    B2P:['Bones to Peaches', 'The spell only', ['Bones_to_Peaches']], WAND:['Master wand', '', ['Master_wand']], BOOK:["Mage's book", '', ["Mage's_book"]],
+    TOP:['Infinity top', '', ['Infinity_top']], BOTTOM:['Infinity bottoms', '', ['Infinity_bottoms']], HAT:['Infinity hat', '', ['Infinity_hat']],
+    BOOTS:['Infinity boots', '', ['Infinity_boots']], GLOVES:['Infinity gloves', '', ['Infinity_gloves']], POUCH:['Rune pouch', '', ['Rune_pouch']]},
+  setOf:{GREENLOG:['EFFICIENT', 'ROBES', 'B2P', 'WAND', 'BOOK', 'TOP', 'BOTTOM', 'HAT', 'BOOTS', 'GLOVES', 'POUCH'],
+    EFFICIENT:['B2P', 'WAND', 'BOOK', 'BOOTS', 'POUCH'], ROBES:['HAT', 'TOP', 'BOTTOM', 'BOOTS']}, firstOn:'EFFICIENT'});
+act('MINIGAME:PEST_CONTROL','Pest Control',{req:'CB:40',param:'number',defaultParam:'250',note:'Target points; add :RANGED, :MAGIC etc. for style',
+  counts:[{id:'', name:'Target Points', desc:'Plays until the account has this many points, on the highest lander its combat allows', def:250, max:9999, prefix:'', sprites:['Void_knight_top'], fixed:1}],
+  styles:{name:'Combat Style', def:'STRENGTH', opts:[['ATTACK', 'Attack'], ['STRENGTH', 'Strength'], ['DEFENCE', 'Defence'], ['RANGED', 'Ranged'], ['MAGIC', 'Magic']]}});
 act('REPEATING:BIRDHOUSES','Birdhouse runs',{group:'Repeating',pre:'BONE_VOYAGE',req:'HUN:9',param:'level',defaultParam:'99',background:1});
 act('REPEATING:TREE_RUNS','Tree runs',{group:'Repeating',req:'FAR:15',ipre:'REPEATING:COMPOST_RUNS,MINIGAME:WINTERTODT',param:'level',defaultParam:'99',background:1,note:'Ironmen: seeds from Wintertodt, super compost from compost runs. Mains: bought saplings, with fruit trees and hardwood trees too'});
 act('REPEATING:HERB_RUNS','Herb runs',{group:'Repeating',req:'FAR:9',ipre:'REPEATING:COMPOST_RUNS,MINIGAME:WINTERTODT',param:'level',defaultParam:'99',background:1,note:'Ironmen: seeds from Wintertodt, super compost from compost runs'});
@@ -1869,10 +2061,28 @@ act('REPEATING:COMPOST_RUNS','Compost runs',{group:'Repeating',pre:'BONE_VOYAGE'
 act('REPEATING:HESPORI','Hespori',{group:'Repeating',req:'FAR:65,MAG:59',background:1});
 act('REPEATING:TOG','Tears of Guthix (repeating)',{group:'Repeating',pre:'TEARS_OF_GUTHIX',background:1});
 act('REPEATING:KINGDOM','Kingdom of Miscellania',{group:'Repeating',pre:'THRONE_OF_MISCELLANIA',param:'text',defaultParam:'MAHOG:HERB',background:1,note:'Two worker choices: HERB MINE WOOD TEAK MAHOG FISH FARM'});
-act('HUNTER_FARM','Hunter farm (single creature)',{group:'Other',param:'text',defaultParam:'RED_CHINCHOMPA',note:'Add a level to stop at, e.g. RED_CHINCHOMPA:99'});
+act('HUNTER_FARM','Hunter farm (single creature)',{group:'Other',param:'text',defaultParam:'RED_CHINCHOMPA',note:'Add a level to stop at, e.g. RED_CHINCHOMPA:99',creatures:1});
 /* a hunter farm on a chinchompa needs its Hunter level and box traps (Eagles' Peak): parseRaw gives
    HUNTER_FARM:<creature> these requirements, so it is never planned or moved ahead of them */
-const HUNTER_FARM_REQ = {GREY_CHINCHOMPA:53, RED_CHINCHOMPA:63, BLACK_CHINCHOMPA:73};
+/* Creatures a hunter farm can be pointed at (OSRS Wiki, Hunter training and the money making guides): Hunter
+   level, method, quests and other levels, and the loot sprite for the library's cards. The bot's own docs only
+   name the chinchompas; the other ids follow the same pattern (the creature's name in capitals). wild: in the
+   Wilderness */
+const HUNTER_CREATURES = [
+  {id:'RUBY_HARVEST', name:'Ruby harvest', lvl:15, how:'Butterfly net', sprite:'Ruby_harvest_(item)', xp:20000},
+  {id:'SAPPHIRE_GLACIALIS', name:'Sapphire glacialis', lvl:25, how:'Butterfly net', sprite:'Sapphire_glacialis_(item)', xp:30000},
+  {id:'SWAMP_LIZARD', name:'Swamp lizard', lvl:29, how:'Net trap', sprite:'Swamp_lizard', xp:40000},
+  {id:'SPOTTED_KEBBIT', name:'Spotted kebbit', lvl:43, how:'Falconry', sprite:'Spotted_kebbit_fur', xp:60000},
+  {id:'ORANGE_SALAMANDER', name:'Orange salamander', lvl:47, how:'Net trap', sprite:'Orange_salamander', xp:50000},
+  {id:'GREY_CHINCHOMPA', name:'Grey chinchompa', lvl:53, how:'Box trap', pre:'EAGLES_PEAK', sprite:'Chinchompa', xp:55000},
+  {id:'RED_SALAMANDER', name:'Red salamander', lvl:59, how:'Net trap', sprite:'Red_salamander', xp:65000},
+  {id:'RED_CHINCHOMPA', name:'Red chinchompa', lvl:63, how:'Box trap', pre:'EAGLES_PEAK', sprite:'Red_chinchompa', xp:85000},
+  {id:'BLACK_SALAMANDER', name:'Black salamander', lvl:67, how:'Net trap', wild:1, sprite:'Black_salamander', xp:90000},
+  {id:'DASHING_KEBBIT', name:'Dashing kebbit', lvl:69, how:'Falconry', sprite:'Dashing_kebbit_fur', xp:75000},
+  {id:'BLACK_CHINCHOMPA', name:'Black chinchompa', lvl:73, how:'Box trap', pre:'EAGLES_PEAK', wild:1, sprite:'Black_chinchompa', xp:145000},
+  {id:'HERBIBOAR', name:'Herbiboar', lvl:80, how:'Tracking', pre:'BONE_VOYAGE', req:{HERBLORE:31}, sprite:'Herb_sack', xp:137000}];
+const HUNTER_CREATURE = Object.fromEntries(HUNTER_CREATURES.map(c => [c.id, c]));
+const HUNTER_FARM_REQ = Object.fromEntries(HUNTER_CREATURES.map(c => [c.id, c.lvl]));
 act('SLAYER_FARM','Slayer farm (single task)',{group:'Other',param:'text',defaultParam:'VAMPYRES',note:"Kills one task's monsters on repeat; add a style to force it, e.g. VAMPYRES:MELEE_PRAYER"});
 act('SKILL:COOKING:BANK','Cook banked raw food',{group:'Other',note:'Cooks all raw food in the bank at the current level, without training'});
 act('ACQUIRE','Acquire item',{group:'Other',param:'text',defaultParam:'Oak logs,50-800',note:'ItemName,min-max; join several with &'});
@@ -2064,30 +2274,34 @@ function methodById(id, l){
    (:MESS, :SHARDS), timed by the normal methods. Levels and rates are estimates. */
 const SUBTASKS = {
   SAILING: [
-    {suffix:'CHARTING', label:'Sea charting', desc:'Sea charting first, cargo tasks when there is nothing left to chart', from:1, rate:18000, pre:'PANDEMONIUM'},
-    {suffix:'CARGO', label:'Cargo tasks', desc:'Only cargo tasks (port coin bags)', from:1, rate:25000, pre:'PANDEMONIUM'},
-    {suffix:'TRIALS', label:'Barracuda Trials', desc:'Only Barracuda Trials, the best one available', from:30, rate:40000, pre:'PANDEMONIUM'},
-    {suffix:'TEMPOR', label:'Tempor Tantrum', desc:'Only the Tempor Tantrum trial', from:30, rate:35000, pre:'PANDEMONIUM'},
-    {suffix:'JUBBLY', label:'Jubbly Jive', desc:'Only the Jubbly Jive trial', from:55, rate:45000, pre:'PANDEMONIUM'},
-    {suffix:'GWENITH', label:'Gwenith Glide', desc:'Only the Gwenith Glide trial', from:72, rate:55000, pre:'PANDEMONIUM'}],
+    {suffix:'CHARTING', sprite:'Spyglass', label:'Sea charting', desc:'Sea charting first, cargo tasks when there is nothing left to chart', from:1, rate:18000, pre:'PANDEMONIUM'},
+    {suffix:'CARGO', sprite:'Sailing_icon', label:'Cargo tasks', desc:'Only cargo tasks (port coin bags)', from:1, rate:25000, pre:'PANDEMONIUM'},
+    {suffix:'TRIALS', sprite:'Sailing_icon', label:'Barracuda Trials', desc:'Only Barracuda Trials, the best one available', from:30, rate:40000, pre:'PANDEMONIUM'},
+    {suffix:'TEMPOR', sprite:'Sailing_icon', label:'Tempor Tantrum', desc:'Only the Tempor Tantrum trial', from:30, rate:35000, pre:'PANDEMONIUM'},
+    {suffix:'JUBBLY', sprite:'Raw_jubbly', label:'Jubbly Jive', desc:'Only the Jubbly Jive trial', from:55, rate:45000, pre:'PANDEMONIUM'},
+    {suffix:'GWENITH', sprite:'Sailing_icon', label:'Gwenith Glide', desc:'Only the Gwenith Glide trial', from:72, rate:55000, pre:'PANDEMONIUM'}],
   COOKING: [
-    {suffix:'MESS', label:'Mess hall', desc:'Prioritises the Mess hall', from:25, rate:75000, native:1},
-    {suffix:'COOK', label:'Regular food', desc:'Prioritises regular food cooking', from:1, rate:40000},
-    {suffix:'BANK', label:'Cook banked food', desc:'Cooks raw food from the bank (meant for ironmen)', from:1, rate:60000, native:1}],
+    {suffix:'MESS', sprite:'Servery_meat_pie', label:'Mess hall', desc:'Prioritises the Mess hall', from:25, rate:75000, native:1},
+    {suffix:'COOK', sprite:'Lobster', label:'Regular food', desc:'Prioritises regular food cooking', from:1, rate:40000},
+    {suffix:'BANK', sprite:'Raw_lobster', label:'Cook banked food', desc:'Cooks raw food from the bank (meant for ironmen)', from:1, rate:60000, native:1}],
   PRAYER: [
-    {suffix:'SHARDS', label:'Blessed bone shards', desc:'Blessed bone shards (the ironman default; shards come from stealing valuables)', from:30, rate:200000, native:1}],
+    {suffix:'SHARDS', sprite:'Blessed_bone_shards', label:'Blessed bone shards', desc:'Blessed bone shards (the ironman default; shards come from stealing valuables)', from:30, rate:200000, native:1}],
   THIEVING: [
-    {suffix:'BJ', label:'Blackjacking', desc:'Blackjacking (needs The Feud)', from:45, rate:150000, pre:'THE_FEUD'},
-    {suffix:'VARLAMORE', label:'Stealing valuables', desc:'Stealing valuables in Varlamore (needs Children of the Sun)', from:50, rate:72000, pre:'CHILDREN_OF_THE_SUN'}],
+    {suffix:'BJ', sprite:'Willow_blackjack', label:'Blackjacking', desc:'Blackjacking (needs The Feud)', from:45, rate:150000, pre:'THE_FEUD'},
+    {suffix:'VARLAMORE', sprite:'Sunbeam_ale', label:'Stealing valuables', desc:'Stealing valuables in Varlamore (needs Children of the Sun)', from:50, rate:72000, pre:'CHILDREN_OF_THE_SUN'}],
   SLAYER: [
-    {suffix:'BOOST', label:'Point boosting only', desc:'Only boosts Slayer points', from:1, rate:10000}],
+    {suffix:'BOOST', sprite:'Enchanted_gem', label:'Point boosting only', desc:'Only boosts Slayer points', from:1, rate:10000}],
   STRENGTH: [
-    {suffix:'NO_HP', label:'No Hitpoints XP', desc:'Trains Strength without Hitpoints XP', from:1, rate:30000}]};
+    {suffix:'NO_HP', sprite:'Hitpoints_icon', label:'No Hitpoints XP', desc:'Trains Strength without Hitpoints XP', from:1, rate:30000}]};
 Object.entries(SUBTASKS).forEach(([sk, list]) => list.forEach(x => {
   x.skill = sk; x.id = `SUB_${sk}_${x.suffix}`;
   const m = M(x.from, 99, x.rate, x.label, {pre:x.pre || '', raw:`SKILL:${sk}:{L}:${x.suffix}`, id:x.id});
   m.skill = sk; m.sub = true; METHOD_BY_ID[x.id] = m;
 }));
+/* What the bot trains with by default (its docs), shown on the skill window's Default card */
+const SKILL_DEFAULT_DESC = {
+  HUNTER:'1-9 crimson swifts, 9-15 copper longtails (Isle of Souls), 15-43 ruby harvest and bird snaring (Piscatoris), 43-99 falconry'};
+const SKILL_DEFAULT_SPRITES = {HUNTER:['Bird_snare', "Falconer's_glove"]};
 const subtaskOf = (sk, suffix) => (SUBTASKS[sk] || []).find(x => x.suffix === suffix) || null;
 
 /* Repeating tasks run between the other tasks until their target level: XP per hour of list time,
@@ -2210,8 +2424,22 @@ const PRESETS = [
   {name:'Zulrah', sub:"80 Ranged and 80 Magic, ending with 45 Prayer", profile:true, icon:'Toxic_blowpipe',
     skills:[['RANGED',80],['MAGIC',80]], end:[['PRAYER',45]]},
   {name:'Blast Furnace', sub:"Coal bag and 50 Mining, then gold bars at the Blast Furnace", profile:true, icon:'Ice_gloves',
-    skills:[['MINING',50],['SMITHING',41]], methods:{SMITHING:'BF_GOLD'}, extra:'MINIGAME:MLM:COALBAG', actsFirst:true}
+    skills:[['MINING',50],['SMITHING',41]], methods:{SMITHING:'BF_GOLD'}, extra:'MINIGAME:MLM:COALBAG', actsFirst:true},
+  /* Master farmers (OSRS Wiki, Money making guide/Pickpocketing master farmers): the Thieving cape stops
+     every failure at 99, the rogue outfit doubles the seeds (50 Agility, 50 Thieving), shadow veil (A Kingdom
+     Divided) stops the stuns below that, and higher Farming raises the rare herb seed rates (85 recommended;
+     85 over 71 is about 53k gp/h more). Clicking it opens its options window first (MF_OPTS, mfOptions in
+     ui.js): what's here is the default, the window builds the rest */
+  {name:'Master Farmer Thief', sub:"99 Thieving cape, rogue outfit and shadow veil, for pickpocketing master farmers", profile:true, icon:'Thieving_cape(t)',
+    mf:true, targets:['MILESTONE:ROGUES_OUTFIT', 'QUEST:A_KINGDOM_DIVIDED'], skills:[['THIEVING',99]]}
 ];
+/* The Master Farmer Thief's options window: the defaults, and the ways it can train Farming */
+const MF_OPTS = {veil:true, rogue:true, quests:true, thieving:99, farm:true, farmMethod:'RUNS', farming:85};
+const MF_FARM_METHODS = [
+  {id:'RUNS', label:'Herb And Tree Runs', desc:'Both farm runs, stopping at the goal. Farm runs give XP in the background, so they keep going while you pickpocket', acts:['REPEATING:HERB_RUNS', 'REPEATING:TREE_RUNS'], sprites:['Grimy_ranarr_weed', 'Magic_sapling']},
+  {id:'HERB', label:'Herb Runs', desc:'Herb runs to the goal (9 Farming to start). Tree runs the plan already has stay', acts:['REPEATING:HERB_RUNS'], sprites:['Grimy_ranarr_weed']},
+  {id:'TREE', label:'Tree Runs', desc:'Tree runs to the goal (15 Farming to start), the most XP an hour. Herb runs the plan needs for Herblore stay', acts:['REPEATING:TREE_RUNS'], sprites:['Magic_sapling']},
+  {id:'PLAN', label:'Planner Picks', desc:'Trained like a Farming goal from the Skills tab: bagged plants on mains to 36, and the farm runs from your Planner Settings', sprites:['Farming_icon']}];
 /* Goldfarm stealth: every goldfarm profile brings each skill to at least floor (a few levels everywhere, so
    the account doesn't look like a bot) and the account to at least total level, the cheapest levels first
    (quests that give the XP are added when they save time). Counted from the account's levels at the end of
@@ -2276,6 +2504,14 @@ const QUEST_RELEASE = {
   DEATH_TO_THE_DORGESHUUN:'2006-06-21', GRIM_TALES:'2007-06-04', MAKING_FRIENDS_WITH_MY_ARM:'2018-09-06',
   LAIR_OF_TARN_RAZORLOR:'2007-01-22'
 };
+
+/* Hunter farms as Hunter training: HUNTER_FARM:<creature>:<level> trains on that creature alone until the
+   level (the bot's docs). Each is a forced method like a skill subtask (METHOD_BY_ID only, never picked by
+   the planner itself); the XP rates are rough OSRS Wiki estimates */
+HUNTER_CREATURES.forEach(c => {
+  const m = M(c.lvl, 99, c.xp || 40000, `Hunter farm: ${c.name}`, {pre:c.pre || '', req:Object.entries(c.req || {}).map(([k, v]) => `${k}:${v}`).join(','), raw:`HUNTER_FARM:${c.id}:{L}`, id:'HF_' + c.id});
+  m.skill = 'HUNTER'; m.sub = true; METHOD_BY_ID[m.id] = m;
+});
 
 </script>
 <script>
@@ -2561,7 +2797,12 @@ function parseRaw(raw){
     const e = DB[k];
     if(e && e.type === 'ACTIVITY'){
       const p = {kind:'ACTIVITY', key:k, entry:e, raw:r, group:e.group};
-      if(k === 'HUNTER_FARM' && HUNTER_FARM_REQ[parts[n]]) p.entry = hunterFarmEntry(parts[n]);
+      if(k === 'HUNTER_FARM' && HUNTER_FARM_REQ[parts[n]]){
+        p.entry = hunterFarmEntry(parts[n]);
+        /* with a level it trains Hunter on that creature (HUNTER_FARM:RED_CHINCHOMPA:85) */
+        const hl = parseInt(parts[n + 1], 10);
+        if(!isNaN(hl)){ p.skill = 'HUNTER'; p.level = Math.max(1, Math.min(99, hl)); p.methodId = 'HF_' + parts[n]; }
+      }
       if(e.skill){
         const lv = parseInt(parts[n], 10);
         if(!isNaN(lv)){
@@ -2579,7 +2820,7 @@ function parseRaw(raw){
 const HUNTER_FARM_ENTRIES = {};
 function hunterFarmEntry(c){
   return HUNTER_FARM_ENTRIES[c] || (HUNTER_FARM_ENTRIES[c] = Object.assign({}, DB.HUNTER_FARM,
-    {req:{HUNTER:HUNTER_FARM_REQ[c]}, pre:keyList('EAGLES_PEAK')}));
+    {req:Object.assign({HUNTER:HUNTER_FARM_REQ[c]}, (HUNTER_CREATURE[c] || {}).req || {}), pre:keyList((HUNTER_CREATURE[c] || {}).pre || '')}));
 }
 /* ---------------- Requirements ---------------- */
 function mergedReqs(e, o){
@@ -2750,7 +2991,8 @@ function guideIdx(k, mode){
 /* ---------------- Simulation ---------------- */
 /* a task that trains a skill to a level and does nothing once it is reached: SKILL tasks and training
    minigames (Arceuus Library, Wintertodt...) */
-const levelTask = p => p.kind === 'SKILL' || (p.kind === 'ACTIVITY' && /^MINIGAME:/.test(p.key || '') && !!p.methodId && !!p.level);
+/* a hunter farm with a level (HUNTER_FARM:RED_CHINCHOMPA:85) is level training too */
+const levelTask = p => p.kind === 'SKILL' || (p.kind === 'ACTIVITY' && /^(MINIGAME:|HUNTER_FARM$)/.test(p.key || '') && !!p.methodId && !!p.level);
 /* What makes two tasks the same (a second copy is a duplicate, the earliest one counts): a quest, diary or
    milestone by its name, whatever skill its lamps go on, and a repeating task (herb runs, compost runs) by its
    name, whatever level it runs to: both are done once (the user, 2026-12-10). Skill training only at the same
@@ -5125,6 +5367,10 @@ const TOOL_ITEMS = new Set(["Chef's hat",'Hammer','Pickaxe','Spade','Chisel','Kn
 /* Ironman tool upgrade bought before the first Mining / Woodcutting work */
 const STEEL_TOOL = {MINING:'Steel pickaxe', WOODCUTTING:'Steel axe'};
 const TOOL_PRICE = {'Steel pickaxe':500, 'Steel axe':200};
+/* a steel axe or pickaxe needs 6 in its skill: below that the bot owns a tool it can't use, and an ACQUIRE
+   for logs failed on a 3 Woodcutting account (the user, 2026-12-12), so a logs or ore gather below 6 trains
+   the skill to 6 first */
+const STEEL_LEVEL = 6;
 /* Coin rewards from quests (OSRS Wiki), and the quick coin quests in the order they are used */
 /* coin rewards (OSRS Wiki quest reward sections; Pirate's Treasure's casket holds 450) */
 const COIN_REWARDS = {ERNEST_THE_CHICKEN:300, X_MARKS_THE_SPOT:200, DORICS_QUEST:180, SHEEP_SHEARER:60, PRINCE_ALI_RESCUE:700, SHEEP_HERDER:3100,
@@ -6590,6 +6836,11 @@ function addAcquires(list, start, o){
     if(mergeGather(raw, why)) return;
     raw.slice(8).split('&').forEach(part => { const m = part.match(/^(.*),\s*(\d+)\s*-\s*\d+$/); if(m) kept[m[1].trim().toLowerCase()] = +m[2]; });
     const sk = gatherSkillOf(raw);
+    if(sk && lvl(S, sk) < STEEL_LEVEL){
+      const rw = `SKILL:${sk}:${STEEL_LEVEL}`, pw = parseRaw(rw), mw = taskMinutes(S, pw, o);
+      out.push({raw:rw, why:`${SKILL_LABEL(sk)} ${STEEL_LEVEL} first: the bot's gather fails below that (a ${STEEL_TOOL[sk].toLowerCase()} needs ${STEEL_LEVEL})`});
+      applyTask(S, pw); placed(pw, mw);
+    }
     if(sk) ensureSteel(sk);
     out.push(qi ? {raw, why, qi} : {raw, why});
     applyTask(S, parseRaw(raw));
@@ -8539,9 +8790,10 @@ function libItems(){
   if(tab === 'repeating'){
     const acts = Object.values(DB).filter(e => e.type === 'ACTIVITY'), item = e => ({id:e.key, name:e.name, entry:e});
     return [{header:'Runs and Kingdom'}].concat(acts.filter(e => e.group === 'Repeating').map(item),
-      [{header:'Minigames'}], acts.filter(e => e.group === 'Minigames').map(item),
       [{header:'Other'}], acts.filter(e => e.group === 'Other').map(item));
   }
+  /* minigames have their own tab (the minigame map icon) */
+  if(tab === 'minigames') return Object.values(DB).filter(e => e.type === 'ACTIVITY' && e.group === 'Minigames').map(e => ({id:e.key, name:e.name, entry:e}));
   if(tab === 'quests' && settings.libCombat){
     const S = sim.end, sk = settings.libCombat;
     const items = sortQuests(Object.values(DB).filter(e => e.type === 'QUEST' && !S.done.has(e.key) && combatXpOf(e, sk).any && !(settings.defPure && pureBlocked(e.key, S)) && !(e.noIron && settings.mode === 'iron'))
@@ -8927,7 +9179,9 @@ function starterGoals(){
 function startRepeatsEarly(list, acts, start){
   const keys = new Set(acts.filter(a => a.early).map(a => a.key)), seen = new Set(), o = opts();
   list = list.filter(t => { const k = parseRaw(t.raw).key; if(!keys.has(k)) return true; if(seen.has(k)) return false; seen.add(k); return true; });
-  const move = list.filter(t => t.why === REP_WHY), rest = list.filter(t => t.why !== REP_WHY);
+  /* every repeating task, and a profile's own early ones (the Master Farmer Thief's farm runs) */
+  const ownWhy = new Set(acts.filter(a => a.early).map(a => a.why)), moves = t => t.why === REP_WHY || (keys.has(parseRaw(t.raw).key) && ownWhy.has(t.why));
+  const move = list.filter(moves), rest = list.filter(t => !moves(t));
   const {states, end} = simulate(rest, start, o);
   states.push(end);
   const ok = (e, S) => !missingReqs(e, S, o).length && !(o.mode === 'iron' && (e.ipre || []).some(k => !S.done.has(k)));
@@ -9014,7 +9268,15 @@ function withPlanning(title, fn){
   requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(go, 0)));
   setTimeout(go, 150);
 }
-function planAndInsert(args){ if(needLamps()) return; withPlanning(`Planning ${args.label || 'your tasks'}`, () => planAndInsertNow(args)); }
+/* over: settings used for this one plan only, put back after it (the Master Farmer Thief's own Quest + Skill
+   or Skill Only, which leaves the Planner Settings as they are) */
+function withSettings(over, fn){
+  if(!over) return fn();
+  const was = {};
+  Object.keys(over).forEach(k => { was[k] = settings[k]; settings[k] = over[k]; });
+  try { return fn(); } finally { Object.assign(settings, was); }
+}
+function planAndInsert(args){ if(needLamps()) return; withPlanning(`Planning ${args.label || 'your tasks'}`, () => withSettings(args.over, () => planAndInsertNow(args))); }
 /* onLibClick's own planAndInsert adds its allowWild through this (the name is taken there) */
 const planAndInsertQueued = args => planAndInsert(args);
 /* One-life accounts (hardcore ironmen, Hardcore Worlds): a deep-Wilderness quest (Mage Arena I and II, and
@@ -9039,7 +9301,7 @@ function dangerCard(keys, label, onAdd){
   openModal('#dangerModal');
   return true;
 }
-function planAndInsertNow({targets = [], skills = [], acts = [], label, at = null, together = false, actsFirst = false, actsLast = false, allowWild = false, lastSkills = []}){
+function planAndInsertNow({targets = [], skills = [], acts = [], label, at = null, together = false, actsFirst = false, actsLast = false, allowWild = false, lastSkills = [], retarget = null}){
   const atEnd = at === null || at >= tasks.length;
   let pos = atEnd ? tasks.length : at;
   const start = atEnd ? sim.end : sim.states[pos];
@@ -9059,6 +9321,9 @@ function planAndInsertNow({targets = [], skills = [], acts = [], label, at = nul
     mins = P.minutes;
     if(newTasks.length > 3) pushHistory(newTasks.map(t => t.raw));
   }
+  /* retarget: a task key's raw in this plan: the Master Farmer Thief's farm runs stop at its Farming goal,
+     also when the planner added them itself (Farm Runs, at 99) */
+  if(retarget) newTasks = newTasks.map(t => { const r = retarget[parseRaw(t.raw).key]; return r ? Object.assign({}, t, {raw:r}) : t; });
   /* Pure: nothing that trains Defence, gives or needs Defence XP, or fights on Defence goes in */
   let pureOut = 0;
   if(settings.defPure){ const n = newTasks.length; newTasks = newTasks.filter(t => !pureReason(t.raw, start)); pureOut = n - newTasks.length; }
@@ -9104,7 +9369,7 @@ function planAndInsertNow({targets = [], skills = [], acts = [], label, at = nul
   }
   /* a profile's closing tasks (the chinchompa farm, which runs on and on) stay at the end of what was added */
   if(actsLast){
-    const keys = new Set(acts.map(a => a.key)), end = pos + newTasks.length, part = tasks.slice(pos, end);
+    const keys = new Set(acts.filter(a => !a.early).map(a => a.key)), end = pos + newTasks.length, part = tasks.slice(pos, end);
     const last = t => keys.has(parseRaw(t.raw).key);
     tasks = tasks.slice(0, pos).concat(part.filter(t => !last(t)), part.filter(last), tasks.slice(end));
   }
@@ -9256,12 +9521,92 @@ function rfdSubquests(n){
   const mode = settings.mode === 'main' ? 'main' : 'iron';
   return {keys:cook.concat(best.sort((a, b) => guideIdx(a, mode) - guideIdx(b, mode)))};
 }
-function onLibClick(id, wildOk = false){
+/* ---------------- Master Farmer Thief options ----------------
+   Clicking the profile opens an OSRS window with its own options (remembered in settings.mfCfg, apart from
+   the Planner Settings): shadow veil (A Kingdom Divided), the rogue outfit, Quest + Skill or Skill Only (Quest
+   XP Before Training for this profile alone), the Thieving goal, and Farming training with its method and
+   goal. mfProfile turns the choices into the profile the library click plans */
+function mfProfile(base, c){
+  const targets = [], skills = [['THIEVING', c.thieving]], early = [], retarget = {};
+  if(c.rogue) targets.push('MILESTONE:ROGUES_OUTFIT');
+  if(c.veil) targets.push('QUEST:A_KINGDOM_DIVIDED');
+  if(c.farm){
+    const m = MF_FARM_METHODS.find(x => x.id === c.farmMethod) || MF_FARM_METHODS[0];
+    if(m.acts){
+      m.acts.forEach(k => early.push(`${k}:${c.farming}`));
+      /* only the method's runs stop at the goal: a run the planner adds for its own use stays (ironman Herblore
+         for A Kingdom Divided needs the herb runs' herbs) */
+      m.acts.forEach(k => retarget[k] = `${k}:${c.farming}`);
+    }
+    else skills.push(['FARMING', c.farming]);
+  }
+  const bits = [`${c.thieving} Thieving`, c.rogue && 'rogue outfit', c.veil && 'shadow veil', c.farm && `${c.farming} Farming`, c.quests ? 'Quest + Skill' : 'Skill Only'].filter(Boolean);
+  return Object.assign({}, base, {name:`${base.name} (${bits.join(', ')})`, targets, skills, early, retarget:c.farm ? retarget : null});
+}
+let mfCb = null, mfOnGo = null;
+function mfOptions(onGo){
+  mfOnGo = onGo;
+  const c = Object.assign({}, MF_OPTS, settings.mfCfg || {});
+  /* the reward cards' look (.rw-card): grp makes a group where one card is on (Training Style, the Farming
+     method); fixed is always on (the Thieving goal); a level box sits inside its card */
+  const card = ({id, name, d, sprites, on, grp, fixed, box, cls = ''}) => `<div role="button" tabindex="0" class="rw-card${on ? ' on' : ''}${fixed ? ' rw-fixed' : ''} ${cls}" data-id="${id}"${grp ? ` data-grp="${grp}"` : ''}>
+    ${fixed ? '' : '<span class="rw-sw"></span>'}<span class="rw-ic${sprites.length > 2 ? ' rw-many' : ''}">${sprites.map(n => `<img src="${spriteUrl(n)}" alt="" onerror="this.style.visibility='hidden'">`).join('')}</span>
+    <b>${esc(name)}</b>${d ? `<span class="rw-d">${esc(d)}</span>` : ''}${box ? `<input type="number" class="rw-lvlbox" id="${box[0]}" min="${box[2]}" max="99" value="${box[1]}">` : ''}</div>`;
+  const head = (t, half) => `<div class="rw-head${half ? ' rw-half' : ''}">${t}</div>`;
+  /* Features and Training Style share a row, two cards each */
+  $('#mfBody').innerHTML = head('Features', 1) + head('Training Style <span>this profile only</span>', 1)
+    + card({id:'veil', name:'Shadow Veil', d:'A Kingdom Divided: no stuns on a failed pickpocket', sprites:['Shadow_Veil'], on:c.veil})
+    + card({id:'rogue', name:"Rogues' Outfit", d:'Double seeds (50 Agility, 50 Thieving)', sprites:['Rogue_mask', 'Rogue_top', 'Rogue_trousers', 'Rogue_boots'], on:c.rogue})
+    + card({id:'q1', name:'Quest + Skill', d:'Quests that give the XP first', sprites:['Quest_point_icon', 'Stats_icon'], on:c.quests, grp:'quests'})
+    + card({id:'q0', name:'Skill Only', d:'Training, no quests for XP', sprites:['Stats_icon'], on:!c.quests, grp:'quests'})
+    + head('Goals')
+    + card({id:'thieving', name:'Thieving Goal', d:'99 for the cape: no failed pickpockets. 38 is the least', sprites:['Thieving_cape(t)'], on:true, fixed:true, box:['mf_thieving', c.thieving, 38], cls:'rw-2'})
+    + card({id:'farm', name:'Farming Training', d:'More rare herb seeds: 85 is about 53k gp/h more than 71', sprites:['Farming_cape(t)'], on:c.farm, box:['mf_farming', c.farming, 2], cls:'rw-2'})
+    + head('Farming Method')
+    + MF_FARM_METHODS.map(m => card({id:'m_' + m.id, name:m.label, d:m.desc, sprites:m.sprites || [], on:m.id === c.farmMethod, grp:'method', cls:'rw-meth'})).join('');
+  const get = id => $(`#mfBody .rw-card[data-id="${id}"]`);
+  const farmOn = () => $$('#mfBody .rw-meth').forEach(x => x.classList.toggle('rw-off', !get('farm').classList.contains('on')));
+  $('#mfBody').onclick = ev => {
+    if(ev.target.closest('.rw-lvlbox')) return;
+    const b = ev.target.closest('.rw-card'); if(!b || b.classList.contains('rw-fixed')) return;
+    if(b.dataset.grp) $$(`#mfBody .rw-card[data-grp="${b.dataset.grp}"]`).forEach(x => x.classList.toggle('on', x === b));
+    else b.classList.toggle('on');
+    farmOn();
+  };
+  $('#mfBody').onkeydown = ev => { if((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList.contains('rw-card')){ ev.preventDefault(); ev.target.click(); } };
+  /* typing a Farming goal turns Farming on */
+  $('#mf_farming').oninput = () => { get('farm').classList.add('on'); farmOn(); };
+  farmOn();
+  mfCb = () => {
+    const num = (sel, min) => Math.max(min, Math.min(99, parseInt($(sel).value, 10) || min));
+    const on = id => get(id).classList.contains('on');
+    const meth = $('#mfBody .rw-meth.on');
+    const cfg = {veil:on('veil'), rogue:on('rogue'), quests:on('q1'), thieving:num('#mf_thieving', 38), farm:on('farm'),
+      farmMethod:meth ? meth.dataset.id.slice(2) : MF_OPTS.farmMethod, farming:num('#mf_farming', 2)};
+    settings.mfCfg = cfg; save();
+    closeModal('#mfModal');
+    onGo(cfg);
+  };
+  openModal('#mfModal');
+}
+function onLibClick(id, wildOk = false, mfCfg = null){
   if(needLamps()) return;
-  const planAndInsert = a => planAndInsertQueued(Object.assign({allowWild:wildOk}, a));
+  /* the Master Farmer Thief's options (mfCfg): its Quest + Skill or Skill Only choice is used for this plan
+     only, the trial plans below included */
+  /* (Farming off adds no Farming goal; the Planner Settings' Farm Runs still apply: ironman Herblore, A Kingdom
+     Divided's 50, comes from the herb runs) */
+  const over = mfCfg ? {questXp:mfCfg.quests} : null;
+  const planAndInsert = a => planAndInsertQueued(Object.assign({allowWild:wildOk, over}, a));
+  if(over) return withSettings(over, () => onLibClickNow(id, wildOk, mfCfg, planAndInsert));
+  return onLibClickNow(id, wildOk, mfCfg, planAndInsert);
+}
+function onLibClickNow(id, wildOk, mfCfg, planAndInsert){
   if(id === 'starter:custom'){ planAndInsert(Object.assign(starterGoals(), {label:'Ironman starter (Custom)'})); return; }
   if(id.startsWith('preset:')){
-    const p = id === 'preset:rfd' ? PRESETS[0] : PRESETS[+id.split(':')[1]];
+    let p = id === 'preset:rfd' ? PRESETS[0] : PRESETS[+id.split(':')[1]];
+    /* the Master Farmer Thief opens its options window first; its choices make the profile */
+    if(p.mf && !mfCfg){ mfOptions(cfg => onLibClick(id, wildOk, cfg)); return; }
+    if(p.mf) p = mfProfile(p, mfCfg);
     /* goldfarm profiles are planned with Autofill Skilling/Questing on (their quests, the training and the
        stealth levels in every skill): clicking one turns it on (it stays on; your list isn't changed) */
     if(p.profile === true && !settings.autofill){
@@ -9276,12 +9621,15 @@ function onLibClick(id, wildOk = false){
       return;
     }
     /* one-life accounts: a preset with a deep-Wilderness quest (Mage Arena I) asks first */
-    if(!wildOk && !p.all && dangerCard(p.targets || [], p.name, () => onLibClick(id, true))) return;
+    if(!wildOk && !p.all && dangerCard(p.targets || [], p.name, () => onLibClick(id, true, mfCfg))) return;
     const targets = (p.all ? allQuestKeys() : (p.targets || [])).map(k => ({key:k, why:`Goal: ${p.name}`}));
     const skills = (p.skills || []).map(([s, l]) => ({skill:s, level:l, why:`Goal: ${p.name}`, forced:(p.methods || {})[s]}));
     /* a profile's closing levels (end: Zulrah's 45 Prayer) are trained last, after the stealth levels */
     const endSkills = (p.end || []).map(([s, l]) => ({skill:s, level:l, why:`Goal: ${p.name}`}));
     const acts = (p.all ? repeatingActs() : p.extra ? p.extra.split('|').map(raw => ({key:parseRaw(raw).key, raw, why:`Goal: ${p.name}`})) : []);
+    /* the Master Farmer Thief's farm runs start as soon as the account can, not last. With Farm Runs on the
+       planner adds them itself (retarget sets their goal): a second copy of each threw the order off */
+    if(!settings.farmRuns) (p.early || []).forEach(raw => acts.push({key:parseRaw(raw).key, raw, why:`Goal: ${p.name} (Farming for rarer seeds)`, early:true}));
     /* goldfarm profiles: some levels in every skill and 500 total level, counted from where the profile's own plan ends (its quests, the ironman opener and any quest XP it
        adds). Quests the planner adds for their XP raise skills past the goals, so trial plans lower the
        goals until the plan ends near the total level, not past it */
@@ -9340,30 +9688,13 @@ function onLibClick(id, wildOk = false){
       planAndInsert({targets:targets.filter(ok), skills:skills.filter(s => s.skill !== 'DEFENCE'), acts:acts.filter(ok), label:p.name, actsFirst:!!p.actsFirst});
       return;
     }
-    planAndInsert({targets, skills, acts, label:p.name, actsFirst:!!p.actsFirst, actsLast:!!p.profile && !p.actsFirst, lastSkills:endSkills.map(x => x.skill)});
+    planAndInsert({targets, skills, acts, label:p.name, actsFirst:!!p.actsFirst, actsLast:!!p.profile && !p.actsFirst, lastSkills:endSkills.map(x => x.skill), retarget:p.retarget || null});
     return;
   }
   if(id.startsWith('skill:')){
     const s = id.split(':')[1];
     if(s === 'DEFENCE' && settings.defPure){ toast('Defence stays at 1 on a pure: not added', 'warn'); return; }
-    openParam({title:`Train ${SKILL_LABEL(s)}`, desc: settings.autofill
-      ? 'Training is split at gear and method milestones and capped at the max task length. Quest unlocks are added when they save time.'
-      : 'Adds a single SKILL task.', kind:'level', value:Math.min(99, lvl(sim.end, s) + 10), subs:SUBTASKS[s],
-      onOk: (v, subId) => {
-        if(s === 'HITPOINTS' && !settings.autofill){ toast('Hitpoints has no backend task; turn Autofill on to train it through combat'); return; }
-        const sub = subId ? (SUBTASKS[s] || []).find(x => x.id === subId) : null;
-        if(!sub){ planAndInsert({skills:[{skill:s, level:+v, why:`Goal: ${v} ${SKILL_LABEL(s)}`}], label:`${SKILL_LABEL(s)} ${v}`}); return; }
-        if(+v <= sub.from){ toast(`${sub.label} needs ${sub.from} ${SKILL_LABEL(s)}: pick a target above ${sub.from}`, 'warn'); return; }
-        const why = `Goal: ${v} ${SKILL_LABEL(s)} (${sub.label})`;
-        /* the subtask's quests first (The Feud for blackjacking), then the training with that method alone
-           (below its level the bot's default method gets there first) */
-        const targets = (sub.pre ? sub.pre.split(',') : []).map(k => 'QUEST:' + k).filter(k => DB[k] && !sim.end.done.has(k)).map(key => ({key, why:`${sub.label} needs ${DB[key].name}`}));
-        if(!settings.autofill){
-          pushUndo(); tasks.push({raw:`SKILL:${RAW_SKILL(s)}:${v}:${sub.suffix}`, why}); highlightIdx = tasks.length - 1; renderAll();
-          toast(`Added ${SKILL_LABEL(s)} ${v} (${sub.label})`); return;
-        }
-        planAndInsert({targets, skills:[{skill:s, level:+v, why, forced:sub.id}], label:`${SKILL_LABEL(s)} ${v} (${sub.label})`});
-      }});
+    openSkill(s);
     return;
   }
   const e = DB[id];
@@ -9376,6 +9707,8 @@ function onLibClick(id, wildOk = false){
       pushUndo(); tasks.unshift({raw:'IRON_STARTER_PART1', why:''}); highlightIdx = 0; renderAll();
       toast(`${e.name}: added as one task at the top of the list`); return; }
     if(!e.param){ planAndInsert({acts:[{key:e.key, raw:e.key, why:`Goal: ${e.name}`}], label:e.name}); return; }
+    /* every minigame, and the hunter farm, open the card window */
+    if(e.group === 'Minigames' || e.creatures){ openRewards(e); return; }
     openParam({title:e.name, desc:e.note || '', kind:e.param, value:e.defaultParam, options:e.options,
       onOk: v => {
         const raw = `${e.key}:${v}`;
@@ -9798,6 +10131,188 @@ function applyOptimize(){
   toast('Optimized list applied. Undo (Ctrl+Z) puts the old list back.');
 }
 
+/* The minigame card window (every Minigames entry, and the hunter farm): OSRS stone cards with a sprite and a
+   name, switched on and off, each card that's on adding its own task, all planned together:
+   - levels: a card per skill with its level box (MINIGAME:MLM:60; the Arceuus Library's Runecraft card adds :RC)
+   - counts: a number card (Pest Control's target points, Hunter Rumours' COUNT:50); fixed ones are always on
+   - rewards: one card each (MINIGAME:MLM:COALBAG); setOf: a set and its own pieces turn each other off
+   - styles: one picked (Pest Control's combat style), put after every task the window adds
+   - creatures: hunter farm cards (HUNTER_CREATURES), HUNTER_FARM:RED_CHINCHOMPA, with an optional Hunter level
+     to stop at; each shows its level, method and quests, red while the account can't do it yet */
+let rwCb = null;
+function openRewards(e){
+  const S = sim.end, key = e.key, builders = {};
+  const levels = e.levels || (e.skill && e.param === 'level' ? [{skill:e.skill, suffix:'', desc:e.levelDesc}] : []);
+  const counts = e.counts || [], rewards = e.rewards ? e.options.filter(o => e.rewards[o]) : [];
+  const creatures = e.creatures ? HUNTER_CREATURES : [];
+  const sp = n => n.startsWith('http') ? n : spriteUrl(n);
+  const card = ({id, name, d, sprites, on, fixed, grp, box, cls = '', title = ''}) => `<div role="button" tabindex="0" class="rw-card${on ? ' on' : ''}${fixed ? ' rw-fixed' : ''} ${cls}" data-id="${esc(id)}"${grp ? ` data-grp="${grp}"` : ''}${title ? ` title="${esc(title)}"` : ''}>
+    ${fixed ? '' : '<span class="rw-sw"></span>'}<span class="rw-ic${sprites.length > 2 ? ' rw-many' : ''}">${sprites.map(n => `<img src="${sp(n)}" alt="" onerror="this.style.visibility='hidden'">`).join('')}</span>
+    <b>${esc(name)}</b>${d ? `<span class="rw-d">${d}</span>` : ''}${box || ''}<code></code></div>`;
+  const numBox = (id, v, max) => `<input type="number" class="rw-lvlbox${max > 99 ? ' rw-wide' : ''}" id="${id}" min="1" max="${max}" value="${esc(v)}">`;
+  const val = (id, def, max) => { const n = parseInt(($('#' + id) || {}).value, 10); return Math.max(1, Math.min(max, isNaN(n) ? def : n)); };
+  const head = (t, cls = '') => `<div class="rw-head ${cls}">${t}</div>`;
+  const kinds = [levels, counts, rewards, creatures].filter(x => x.length).length + (e.styles ? 1 : 0);
+  let html = '';
+  /* levels and counts: two cards a row */
+  if(levels.length || counts.length){
+    if(kinds > 1) html += head('Goals');
+    levels.forEach((l, i) => {
+      const id = 'L' + i, sk = SKILL_LABEL(l.skill);
+      builders[id] = () => `${key}:${val('rwL' + i, +e.defaultParam || 50, 99)}${l.suffix || ''}`;
+      html += card({id, name:`${sk} Level`, d:esc(l.desc || ''), sprites:[iconUrl(l.skill)], on:!l.off, box:numBox('rwL' + i, e.defaultParam || 50, 99), cls:'rw-2'});
+    });
+    counts.forEach((c, i) => {
+      const id = 'C' + i;
+      builders[id] = () => `${key}:${c.prefix}${val('rwC' + i, c.def, c.max)}`;
+      html += card({id, name:c.name, d:esc(c.desc || ''), sprites:c.sprites, on:!c.off, fixed:c.fixed, box:numBox('rwC' + i, c.def, c.max), cls:'rw-2'});
+    });
+  }
+  if(e.styles){
+    html += head(esc(e.styles.name) + ' <span>used for every task here</span>');
+    html += `<div class="rw-styles">${e.styles.opts.map(([v, n]) => card({id:'S' + v, name:n, sprites:[iconUrl(v)], on:v === e.styles.def, grp:'style', cls:'rw-style'})).join('')}</div>`;
+  }
+  if(rewards.length){
+    if(kinds > 1) html += head('Rewards');
+    rewards.forEach(o => {
+      const [n, d, sprites] = e.rewards[o], id = 'R' + o;
+      builders[id] = () => `${key}:${o}`;
+      html += card({id, name:n, d:esc(d), sprites, on:o === e.firstOn || (!levels.length && !e.firstOn && o === rewards[0])});
+    });
+  }
+  if(creatures.length){
+    html += head(`Hunter Farm <span>one creature for its loot, no rumours</span><label class="rw-stop">Stop at Hunter ${numBox('rwStop', '', 99)}</label>`, 'rw-headbox');
+    creatures.forEach(c => {
+      const id = 'H' + c.id, ok = lvl(S, 'HUNTER') >= c.lvl && (!c.pre || S.done.has('QUEST:' + c.pre));
+      builders[id] = () => { const st = parseInt($('#rwStop').value, 10); return `HUNTER_FARM:${c.id}${st > 0 ? ':' + Math.min(99, st) : ''}`; };
+      const need = [c.pre && (DB['QUEST:' + c.pre] || {}).name, c.req && Object.entries(c.req).map(([k, v]) => `${v} ${SKILL_LABEL(k)}`).join(', ')].filter(Boolean);
+      html += card({id, name:c.name, sprites:[c.sprite], cls:'rw-crit' + (ok ? '' : ' rw-locked'),
+        d:`<em class="${lvl(S, 'HUNTER') >= c.lvl ? 'rw-ok' : 'rw-bad'}">${c.lvl} Hunter</em> &middot; ${esc(c.how)}${c.wild ? ' &middot; <em class="rw-bad">Wilderness</em>' : ''}${need.length ? `<br>${esc(need.join(', '))}` : ''}`,
+        title:ok ? '' : 'Not yet at the end of your list: the planner adds what it needs first'});
+    });
+  }
+  $('#rwTitle').textContent = e.name;
+  $('#rwHint').textContent = 'Click a card to switch it on or off. Each card that\'s on adds its own task.';
+  $('#rwTicon').src = e.creatures && !e.group.startsWith('Mini') ? iconUrl('HUNTER') : spriteUrl('Minigame_icon');
+  $('#rwBody').innerHTML = html;
+  const cards = () => $$('#rwBody .rw-card'), tasksOn = () => cards().filter(c => c.classList.contains('on') && builders[c.dataset.id]);
+  const style = () => { const c = $('#rwBody .rw-style.on'); return c ? ':' + c.dataset.id.slice(1) : ''; };
+  /* each card shows the task it writes, kept up to date as boxes and the style change */
+  const refresh = () => {
+    cards().forEach(c => { const b = builders[c.dataset.id], code = c.querySelector('code'); if(!code) return;
+      code.textContent = b ? b() + (c.dataset.id[0] === 'H' ? '' : style()) : '';
+      /* hunter farm cards keep their task on hover (the code line is hidden to fit) */
+      if(c.dataset.id[0] === 'H' && !c.classList.contains('rw-locked')) c.title = code.textContent; });
+    const n = tasksOn().length;
+    $('#rwGo').disabled = !n;
+    $('#rwGo').textContent = !n ? 'Pick A Card' : n > 1 ? `Add ${n} Tasks` : 'Add Task';
+  };
+  const sets = e.setOf || {};
+  $('#rwBody').onclick = ev => {
+    if(ev.target.closest('input, label')) return;
+    const c = ev.target.closest('.rw-card'); if(!c || c.classList.contains('rw-fixed')) return;
+    if(c.dataset.grp){ $$(`#rwBody .rw-card[data-grp="${c.dataset.grp}"]`).forEach(x => x.classList.toggle('on', x === c)); refresh(); return; }
+    const on = c.classList.toggle('on'), o = c.dataset.id.slice(1);
+    if(on && c.dataset.id[0] === 'R'){
+      /* a set and its own pieces turn each other off (the green log covers every other reward) */
+      Object.entries(sets).forEach(([set, parts]) => {
+        if(o === set) cards().forEach(x => { if(parts.includes(x.dataset.id.slice(1)) && x.dataset.id[0] === 'R') x.classList.remove('on'); });
+        if(parts.includes(o)) cards().forEach(x => { if(x.dataset.id === 'R' + set) x.classList.remove('on'); });
+      });
+    }
+    refresh();
+  };
+  $('#rwBody').onkeydown = ev => { if((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList.contains('rw-card')){ ev.preventDefault(); ev.target.click(); } };
+  /* typing in a card's box switches that card on */
+  $('#rwBody').oninput = ev => {
+    const c = ev.target.closest('.rw-card');
+    if(c && !c.classList.contains('on')) c.classList.add('on');
+    refresh();
+  };
+  refresh();
+  rwCb = () => {
+    const on = tasksOn();
+    if(!on.length) return;
+    const st = style();
+    const acts = on.map(c => {
+      const hunt = c.dataset.id[0] === 'H', raw = builders[c.dataset.id]() + (hunt ? '' : st);
+      const nm = c.querySelector('b').textContent;
+      return {key:hunt ? 'HUNTER_FARM' : key, raw, why:`Goal: ${hunt ? 'Hunter farm' : e.name} (${nm})`};
+    });
+    closeModal('#rwModal');
+    planAndInsert({acts, label:`${e.name} (${on.map(c => c.querySelector('b').textContent).join(', ')})`});
+  };
+  openModal('#rwModal');
+}
+
+/* The skill window: OSRS cards like the minigame window. The goal level card, then one method picked: Default
+   (the bot picks by level), each of the bot's subtasks (SUBTASKS), and for Hunter, Hunter Rumours and a hunter
+   farm on one creature to the level (HF_ methods). A method above the account's level or quests shows what it
+   needs; the plan adds those first */
+function skillMethods(s){
+  const out = [{id:'', label:'Default', desc:SKILL_DEFAULT_DESC[s] || 'The bot picks the method by level', sprites:SKILL_DEFAULT_SPRITES[s] || [iconUrl(s)], from:1}];
+  (SUBTASKS[s] || []).forEach(x => out.push({id:x.id, label:x.label, desc:x.desc, sprites:[x.sprite || iconUrl(s)], from:x.from, pre:x.pre || '', code:`:${x.suffix}`, sub:x}));
+  if(s === 'HUNTER'){
+    out.push({id:'RUMOURS', label:'Hunter Rumours', desc:'Rumours from the Hunters\' Guild masters, crafting pouches and the quetzal whistle', sprites:['Guild_hunter_headwear'], from:46, code:'MINIGAME:RUMOURS'});
+    HUNTER_CREATURES.forEach(c => out.push({id:'HF_' + c.id, label:c.name, desc:`${c.how}${c.wild ? ' (Wilderness)' : ''}`, sprites:[c.sprite], from:c.lvl, pre:c.pre || '', req:c.req, wild:c.wild, code:`HUNTER_FARM:${c.id}`, farm:1}));
+  }
+  return out;
+}
+let skCb = null;
+function openSkill(s){
+  const S = sim.end, sk = SKILL_LABEL(s), ms = skillMethods(s), cur = lvl(S, s);
+  const card = (m, i) => {
+    const qs = (m.pre ? m.pre.split(',') : []).filter(k => !S.done.has('QUEST:' + k)).map(k => (DB['QUEST:' + k] || {}).name || k);
+    const rq = Object.entries(m.req || {}).filter(([k, v]) => lvl(S, k) < v).map(([k, v]) => `${v} ${SKILL_LABEL(k)}`);
+    const need = [m.from > 1 ? `<em class="${cur >= m.from ? 'rw-ok' : 'rw-bad'}">${m.from} ${esc(sk)}</em>` : '', ...qs.concat(rq).map(x => `<em class="rw-bad">${esc(x)}</em>`)].filter(Boolean).join(' &middot; ');
+    return `<div role="button" tabindex="0" class="rw-card${i === 0 ? ' on' : ''}${m.farm ? ' rw-crit' : ''}${cur >= m.from && !qs.length && !rq.length ? '' : ' rw-locked'}" data-i="${i}" data-grp="m"${m.code ? ` title="${esc(m.code)}"` : ''}>
+      <span class="rw-sw"></span><span class="rw-ic${m.sprites.length > 2 ? ' rw-many' : ''}">${m.sprites.map(n => `<img src="${n.startsWith('http') ? n : spriteUrl(n)}" alt="" onerror="this.style.visibility='hidden'">`).join('')}</span>
+      <b>${esc(m.label)}</b><span class="rw-d">${esc(m.desc)}${need ? `<br>${need}` : ''}</span></div>`;
+  };
+  const main = ms.filter(m => !m.farm), farms = ms.filter(m => m.farm);
+  $('#rwTitle').textContent = `Train ${sk}`;
+  $('#rwTicon').src = iconUrl(s);
+  $('#rwHint').textContent = settings.autofill ? 'Pick a goal and a method. Training is split at milestones; quests are added when they save time.' : 'Pick a goal and a method: adds a single task.';
+  /* the goal card starts the methods' row: Goal over it, Method over the rest */
+  $('#rwBody').innerHTML = `<div class="rw-head rw-h1">Goal</div><div class="rw-head rw-h3">Method <span>one picked</span></div>
+    <div class="rw-card rw-fixed on rw-goal"><span class="rw-ic"><img src="${iconUrl(s)}" alt=""></span><b>${esc(sk)} Level</b><span class="rw-d">Now ${cur} at the end of your list</span>
+      <input type="number" class="rw-lvlbox" id="skLvl" min="2" max="99" value="${Math.min(99, cur + 10)}"></div>
+    ${main.map(m => card(m, ms.indexOf(m))).join('')}
+    ${farms.length ? `<div class="rw-head">Hunter Farm <span>trains on one creature until the goal, for its loot</span></div>${farms.map(m => card(m, ms.indexOf(m))).join('')}` : ''}`;
+  $('#rwBody').onclick = ev => {
+    if(ev.target.closest('input')) return;
+    const c = ev.target.closest('.rw-card[data-grp]'); if(!c) return;
+    $$('#rwBody .rw-card[data-grp]').forEach(x => x.classList.toggle('on', x === c));
+    $('#rwGo').textContent = 'Add Task';
+  };
+  $('#rwBody').onkeydown = ev => { if((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList.contains('rw-card')){ ev.preventDefault(); ev.target.click(); } };
+  $('#rwBody').oninput = null;
+  $('#rwGo').disabled = false; $('#rwGo').textContent = 'Add Task';
+  rwCb = () => {
+    const v = Math.max(2, Math.min(99, parseInt($('#skLvl').value, 10) || cur + 1));
+    const m = ms[+(($('#rwBody .rw-card[data-grp].on') || {}).dataset || {}).i || 0];
+    closeModal('#rwModal');
+    addSkillGoal(s, v, m);
+  };
+  openModal('#rwModal');
+}
+/* a skill goal with the picked method: Default plans it as usual; any other forces that method alone, after its
+   quests (The Feud for blackjacking, Eagles' Peak for box traps; below its level the default method gets there
+   first) */
+function addSkillGoal(s, v, m){
+  if(s === 'HITPOINTS' && !settings.autofill){ toast('Hitpoints has no backend task; turn Autofill on to train it through combat'); return; }
+  if(!m || !m.id){ planAndInsert({skills:[{skill:s, level:v, why:`Goal: ${v} ${SKILL_LABEL(s)}`}], label:`${SKILL_LABEL(s)} ${v}`}); return; }
+  if(v <= m.from){ toast(`${m.label} needs ${m.from} ${SKILL_LABEL(s)}: pick a goal above ${m.from}`, 'warn'); return; }
+  const why = `Goal: ${v} ${SKILL_LABEL(s)} (${m.label})`;
+  const targets = (m.pre ? m.pre.split(',') : []).map(k => 'QUEST:' + k).filter(k => DB[k] && !sim.end.done.has(k)).map(key => ({key, why:`${m.label} needs ${DB[key].name}`}));
+  if(!settings.autofill){
+    const fm = METHOD_BY_ID[m.id];
+    pushUndo(); tasks.push({raw:fm.raw.replace('{L}', v), why}); highlightIdx = tasks.length - 1; renderAll();
+    toast(`Added ${SKILL_LABEL(s)} ${v} (${m.label})`); return;
+  }
+  planAndInsert({targets, skills:[{skill:s, level:v, why, forced:m.id}], label:`${SKILL_LABEL(s)} ${v} (${m.label})`});
+}
+
 /* ---------------- Modals ---------------- */
 function openModal(sel){ $(sel).classList.remove('modal-hidden'); }
 function closeModal(sel){ $(sel).classList.add('modal-hidden'); }
@@ -9992,6 +10507,10 @@ function methodCard(s){
     ${subs.length ? `<div class="mc-sub">Subtasks</div>${subs.map(x => row({lbl:x.label, from:x.from, to:99, lo:x.rate, hi:x.rate, ms:[METHOD_BY_ID[x.id]]}, ` <code>:${x.suffix}</code>`)).join('')}` : ''}</div>`;
 }
 
+/* the hover card's Reward row: the yellow XP lamp sprite (outlined, see .tip-lamp), or the Combat icon for a
+   reward that is combat XP, not a lamp */
+const rewardIcon = txt => /lamp/i.test(txt) ? `<img class="tip-lamp" src="${LAMP_ICON}" alt="">`
+  : /combat/i.test(txt) ? `<img class="tip-lamp tip-cb" src="${CB_ICON}" alt="">` : '';
 /* Tooltip: the OSRS hover card. It's redrawn on every mouse move, so it only animates when something changes:
    tip-in when it opens (pop, title sheen, rows sliding in), tip-swap when the cursor moves to another item,
    tip-out as it closes. Sizes come from offsetWidth/Height, which the pop's scale doesn't shrink. */
@@ -10209,7 +10728,7 @@ function bind(){
       ${reqCard(e2, S)}
       <div class="rq-gap"></div>
       ${xp ? `<div class="tip-row"><span>XP reward</span><div>${xp}</div></div>` : ''}
-      ${e2.lamp ? `<div class="tip-row"><span>Reward</span><div>${esc(e2.lamp)}</div></div>` : ''}
+      ${e2.lamp ? `<div class="tip-row"><span>Reward</span><div>${rewardIcon(e2.lamp)}${esc(e2.lamp)}</div></div>` : ''}
       ${e2.note ? `<div class="tip-row"><span>Note</span><div>${esc(e2.note)}</div></div>` : ''}
       <div class="tip-foot">Click to add${settings.autofill ? ' with prerequisites and training' : ' as a single task'}</div>`, e.clientX, e.clientY);
   });
@@ -10338,6 +10857,9 @@ function bind(){
   $$('.modal-backdrop').forEach(m => m.addEventListener('mousedown', e => { if(e.target === m) m.classList.add('modal-hidden'); }));
   $('#paramOk').addEventListener('click', () => paramCb && paramCb());
   $('#dangerOk').addEventListener('click', () => dangerCb && dangerCb());
+  $('#mfGo').addEventListener('click', () => mfCb && mfCb());
+  $('#rwGo').addEventListener('click', () => rwCb && rwCb());
+  $('#mfReset').addEventListener('click', () => { settings.mfCfg = null; save(); if(mfOnGo) mfOptions(mfOnGo); });
   $('#paramModal').addEventListener('keydown', e => { if(e.key === 'Enter') paramCb && paramCb(); });
   $('#editSave').addEventListener('click', saveEdit);
   $('#editInput').addEventListener('input', () => { $('#editReqs').innerHTML = reqPreview($('#editInput').value, sim.states[editIdx] || sim.end); });

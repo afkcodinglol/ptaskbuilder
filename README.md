@@ -45,7 +45,11 @@ Use it online at **https://afkcodinglol.github.io/ptaskbuilder/**, or run it off
    Base 70s no). Pures leave Defence at 1 and can't plan a Max cape. With Autofill off, each button adds one
    training task per skill. Slayer comes before combat training in these plans, since it trains combat too
    (see Slayer trains combat below).
-4. Click goals in the library (Quests, Skills, Diaries, Milestones, Repeating); the Skills tab adds training
+4. Click goals in the library (Quests, Skills, Diaries, Milestones, Repeating, Minigames). A skill opens a
+   window of cards: the goal level, and one method (Default, where the bot picks by level, or one of the bot's
+   subtasks, such as blackjacking or the Mess hall). Hunter also offers Hunter Rumours and a hunter farm on any
+   of twelve creatures, which trains on that creature alone to the goal (`HUNTER_FARM:RED_CHINCHOMPA:85`), after
+   its quests (Eagles' Peak for box traps). The Skills tab adds training
    (planned with your settings: Autofill, questing and the rest).
 5. Run **Optimize**, then **Export** and paste the list into your account builder.
 
@@ -55,7 +59,8 @@ The layout follows the window size. Wide windows show Library, Task plan and Sta
 narrower window (a half-screen window, a laptop) the page scrolls instead. Library and Task plan each get
 about a screen of height, and Stats goes full width underneath. Very narrow windows stack all three panels.
 
-Buttons sink slightly when pressed. The page makes no sounds.
+The whole page is styled like the game's interface: stone windows and panels, stone buttons, dark input
+slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pressed. The page makes no sounds.
 
 ## Features
 
@@ -316,7 +321,7 @@ Buttons sink slightly when pressed. The page makes no sounds.
   (OSRS Wiki), so they're no longer bought for it, and later quests that need a hammer or saw use those.
   Sailing port tasks then pay for the first purchases (general store tools now have prices), with a quest
   in between (the inventory clean-up after Sailing). Coins are tracked through the list (quest costs, approximate shop prices, steel tools
-  (the steel axe only after Ardougne Easy, the one way the bot's gather for it works; before that the bot keeps its axe),
+  (the steel axe only after Ardougne Easy, the one way the bot's gather for it works; before that the bot keeps its axe; a logs or ore gather below 6 Woodcutting or Mining trains to 6 first, since the bot's gather fails below that),
   coin rewards, and food: swordfish and lobsters from Alfonse the Waiter at the Shrimp and Parrot in Brimhaven,
   bought in the shop's own ratio (3 swordfish at 104 coins and 3 lobsters at 91 a world, swordfish in whole
   worlds of 3 and lobsters for the rest; about 97 coins each), with an `ACQUIRE:Swordfish,1-12&Lobster,1-15` gather right before the first fight the
@@ -531,12 +536,26 @@ Buttons sink slightly when pressed. The page makes no sounds.
   too, with 64 Agility, 75 Smithing, 53 Fishing, 25 Herblore, 66 Magic, 67 Hunter and 68 Slayer. Between a
   Rock... (partial) and the boss kills are left to you, and a hardcore ironman never gets Mage Arena I), Milestones (dragon defender, Piety, Rogues' outfit and the like, then unlocks such as Barrows
   gloves, Mithril gloves, Ancient Magicks and Prifddinas) and Repeating (farming and birdhouse runs, Kingdom
-  of Miscellania, minigames, and other repeatable tasks; one already in your task list shows Added, with how
-  many times when it is in more than once), and three profile tabs, whole task lists for one kind of account:
+  of Miscellania and other repeatable tasks; one already in your task list shows Added, with how
+  many times when it is in more than once), Minigames (Wintertodt, Motherlode Mine, Giant's Foundry, Arceuus Library, Hunter Rumours, Vale Totems, Mage
+  Training Arena and Pest Control). Every minigame opens an OSRS window of cards, each with its sprite and
+  name, switched on and off; every card that's on adds its own task, planned together, and shows the task it
+  writes. Level cards have their level box (the Arceuus Library has one for Magic and one for Runecraft,
+  `:RC`); Motherlode Mine and Giant's Foundry add a card per reward (coal bag, gem bag, the prospector set or
+  its pieces; the double ammo mould, the smiths outfit pieces, the colossal blade); Mage Training Arena has a
+  card for each of its options (green log, efficient, infinity robes, each piece); a set and its own pieces
+  turn each other off. Pest Control has its target points and a row of five combat styles (one picked, added
+  to the task). Hunter Rumours has a Hunter level card, a Rumours Done card (`COUNT:50`) and hunter farm cards:
+  twelve creatures from the OSRS Wiki (ruby harvest, sapphire glacialis, swamp lizard, spotted and dashing
+  kebbits, orange, red and black salamanders, grey, red and black chinchompas, herbiboar), each with its Hunter
+  level (green when the account has it), method, quests (Eagles' Peak for box traps, Bone Voyage and 31
+  Herblore for herbiboar) and a Wilderness warning, and a Stop at Hunter box (`HUNTER_FARM:RED_CHINCHOMPA:85`).
+  The hunter farm in Repeating opens the same creature cards. The bot's docs only name the chinchompas: the
+  other creature ids follow the same pattern (the name in capitals). and three profile tabs, whole task lists for one kind of account:
   Goldfarm Profiles (below), Pure Profiles and Main Profiles (none yet: a preset joins one with `profile:'pure'`
-  or `profile:'main'`). The tabs sit in three rows (Quests, Skills, Diaries; Milestones, Repeating; the three
+  or `profile:'main'`). The tabs sit in three rows (Quests, Skills, Diaries; Milestones, Repeating, Minigames; the three
   profile tabs), each with an OSRS Wiki sprite: the quest tab icon, the stats icon, the Achievement Diaries
-  icon, a dragon defender, a grimy ranarr weed, a coin pouch, a dragon scimitar and a helm of Neitiznot.
+  icon, a dragon defender, a grimy ranarr weed, the minigame map icon, a coin pouch, a dragon scimitar and a helm of Neitiznot.
   Clicking a goldfarm profile turns Autofill Skilling/Questing on (it plans the quests and training).
   Every goldfarm profile also brings each skill to at least 10 and the account to at least 500 total level
   (`GOLD_STEALTH`), so it doesn't look like a bot: the cheapest level ups first, quests added where they save
@@ -559,6 +578,16 @@ Buttons sink slightly when pressed. The page makes no sounds.
   never moved ahead of them; the black chinchompa farm (Wilderness) is planned on hardcore ironmen too.
   **Zulrah**: 80 Ranged and 80 Magic, ending with 45 Prayer (trained last, after the other levels), nothing else of its own (the levels in every skill and 500 total come
   with every goldfarm profile).
+  **Master Farmer Thief** (the [OSRS Wiki's master farmer guide](https://oldschool.runescape.wiki/w/Money_making_guide/Pickpocketing_master_farmers)):
+  clicking it opens its own options window first, every option a card with its sprite (like Motherlode Mine's), remembered for next time and separate from Planner Settings:
+  Shadow Veil (A Kingdom Divided, no stuns on a failed pickpocket), Rogues' Outfit (double seeds), Training
+  Style (Quest + Skill or Skill Only: Quest XP Before Training for this profile alone), the Thieving goal (99
+  by default, for the Thieving cape: no failed pickpockets; 38 is the least), and Farming training (rarer
+  herb seeds; 85 by default) with its method: herb and tree runs, herb runs or tree runs (each stops at the
+  goal; farm runs give XP in the background, so the list can end below it while they keep going), or Planner
+  Picks (a Farming goal like the Skills tab's). Farm runs the plan needs anyway stay (ironman Herblore for A
+  Kingdom Divided comes from the herb runs). The bot has no master farmer task, so the list ends at the
+  Thieving goal.
   **Blast Furnace**: the coal bag from Motherlode Mine first, 50 Mining, then Smithing to 41 on gold bars at
   the Blast Furnace (forced, after the 50 Mining), where the bot gets the ice gloves itself. Mithril gloves (worn at 1 Defence, the pure's gloves)
   need 5 RFD subquests, Another Cook's Quest counting as the first: the planner tries every set of freeing

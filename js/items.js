@@ -204,6 +204,10 @@ const TOOL_ITEMS = new Set(["Chef's hat",'Hammer','Pickaxe','Spade','Chisel','Kn
 /* Ironman tool upgrade bought before the first Mining / Woodcutting work */
 const STEEL_TOOL = {MINING:'Steel pickaxe', WOODCUTTING:'Steel axe'};
 const TOOL_PRICE = {'Steel pickaxe':500, 'Steel axe':200};
+/* a steel axe or pickaxe needs 6 in its skill: below that the bot owns a tool it can't use, and an ACQUIRE
+   for logs failed on a 3 Woodcutting account (the user, 2026-12-12), so a logs or ore gather below 6 trains
+   the skill to 6 first */
+const STEEL_LEVEL = 6;
 /* Coin rewards from quests (OSRS Wiki), and the quick coin quests in the order they are used */
 /* coin rewards (OSRS Wiki quest reward sections; Pirate's Treasure's casket holds 450) */
 const COIN_REWARDS = {ERNEST_THE_CHICKEN:300, X_MARKS_THE_SPOT:200, DORICS_QUEST:180, SHEEP_SHEARER:60, PRINCE_ALI_RESCUE:700, SHEEP_HERDER:3100,
@@ -1669,6 +1673,11 @@ function addAcquires(list, start, o){
     if(mergeGather(raw, why)) return;
     raw.slice(8).split('&').forEach(part => { const m = part.match(/^(.*),\s*(\d+)\s*-\s*\d+$/); if(m) kept[m[1].trim().toLowerCase()] = +m[2]; });
     const sk = gatherSkillOf(raw);
+    if(sk && lvl(S, sk) < STEEL_LEVEL){
+      const rw = `SKILL:${sk}:${STEEL_LEVEL}`, pw = parseRaw(rw), mw = taskMinutes(S, pw, o);
+      out.push({raw:rw, why:`${SKILL_LABEL(sk)} ${STEEL_LEVEL} first: the bot's gather fails below that (a ${STEEL_TOOL[sk].toLowerCase()} needs ${STEEL_LEVEL})`});
+      applyTask(S, pw); placed(pw, mw);
+    }
     if(sk) ensureSteel(sk);
     out.push(qi ? {raw, why, qi} : {raw, why});
     applyTask(S, parseRaw(raw));
