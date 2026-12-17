@@ -339,7 +339,7 @@ act('MINIGAME:MTA','Mage Training Arena',{param:'option',options:['GREENLOG','EF
   setOf:{GREENLOG:['EFFICIENT', 'ROBES', 'B2P', 'WAND', 'BOOK', 'TOP', 'BOTTOM', 'HAT', 'BOOTS', 'GLOVES', 'POUCH'],
     EFFICIENT:['B2P', 'WAND', 'BOOK', 'BOOTS', 'POUCH'], ROBES:['HAT', 'TOP', 'BOTTOM', 'BOOTS']}, firstOn:'EFFICIENT'});
 act('MINIGAME:PEST_CONTROL','Pest Control',{req:'CB:40',param:'number',defaultParam:'250',note:'Target points; add :RANGED, :MAGIC etc. for style',
-  counts:[{id:'', name:'Target Points', desc:'Plays until the account has this many points, on the highest lander its combat allows', def:250, max:9999, prefix:'', sprites:['Void_knight_top'], fixed:1}],
+  counts:[{id:'', name:'Target Points', desc:'Plays until the account has this many points, on the highest lander its combat allows (up to 4,000 a task)', def:250, max:4000, prefix:'', sprites:['Void_knight_top'], fixed:1}],
   styles:{name:'Combat Style', def:'STRENGTH', opts:[['ATTACK', 'Attack'], ['STRENGTH', 'Strength'], ['DEFENCE', 'Defence'], ['RANGED', 'Ranged'], ['MAGIC', 'Magic']]}});
 act('REPEATING:BIRDHOUSES','Birdhouse runs',{group:'Repeating',pre:'BONE_VOYAGE',req:'HUN:9',param:'level',defaultParam:'99',background:1});
 act('REPEATING:TREE_RUNS','Tree runs',{group:'Repeating',req:'FAR:15',ipre:'REPEATING:COMPOST_RUNS,MINIGAME:WINTERTODT',param:'level',defaultParam:'99',background:1,note:'Ironmen: seeds from Wintertodt, super compost from compost runs. Mains: bought saplings, with fruit trees and hardwood trees too'});
