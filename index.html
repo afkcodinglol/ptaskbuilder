@@ -1286,6 +1286,35 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .acq-x:disabled{opacity:.3;cursor:default}
 .acq-add{align-self:flex-start;display:flex;align-items:center;gap:8px}
 .acq-add small{font-size:.62rem;color:#c8b48a;font-weight:400}
+/* Quest Items: a card that opens a searchable grid of quest item sprites */
+.osw-rw.osw-acq.acq-wide{width:min(860px,97vw)}
+.acq-cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acq-qcard{flex-direction:row;justify-content:flex-start;gap:10px;padding:8px 10px;text-align:left}
+.acq-qhead{grid-column:1/-1;padding:4px 2px 0;font-size:.66rem;font-weight:700;color:#ff981f;text-shadow:1px 1px 0 #000;border-bottom:1px solid #3f362a}
+.acq-qq .sk-xs{width:12px;height:12px;vertical-align:-2px;margin-right:1px}
+.acq-qcard .rw-ic{width:auto;padding:0 6px;gap:4px;display:flex}
+.acq-qtxt{display:flex;flex-direction:column;gap:2px;flex:1}
+.acq-qtxt b{font-size:.84rem}
+.acq-qarrow{color:#ff981f;font-size:.7rem;margin-right:14px}
+.acq-qpanel{display:flex;flex-direction:column;gap:6px;padding:8px;background:#2e271e;border:1px solid #1c1710;box-shadow:inset 0 0 0 1px #4a3f31,inset 0 2px 8px rgba(0,0,0,.5)}
+.acq-qbar{display:flex;align-items:center;gap:10px}
+.acq-qfind{flex:1;padding:6px 9px}
+.acq-qcount{font-size:.64rem;color:#c8b48a;white-space:nowrap}
+.acq-qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:5px;max-height:min(300px,32vh);overflow-y:auto;padding:2px}
+.acq-qi{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 5px;cursor:pointer;text-align:center;
+  background:linear-gradient(#433929,#362e23);border:1px solid #1c1710;box-shadow:inset 0 0 0 1px #57493a;border-radius:2px}
+.acq-qi:hover{background:linear-gradient(#4f4331,#3e3428)}
+.acq-qi.on{background:linear-gradient(#55472c,#3b3020);box-shadow:inset 0 0 0 1px #a88f55,0 0 10px -3px rgba(255,200,80,.55)}
+.acq-qi.on .acq-qn{color:#ffff00}
+.acq-qi.on::after{content:'\2713';position:absolute;top:2px;right:4px;font-size:.66rem;color:#3fbf3f;text-shadow:1px 1px 0 #000}
+.acq-qi.acq-qlock .acq-qimg{opacity:.55}
+.acq-qi.acq-qlock::before{content:'';position:absolute;top:4px;left:4px;width:6px;height:6px;border-radius:50%;background:#ff5a45;box-shadow:0 0 4px #ff5a45}
+.acq-qimg{width:36px;height:32px;display:grid;place-items:center}
+.acq-qimg img{max-width:32px;max-height:30px;image-rendering:pixelated;filter:drop-shadow(1px 1px 0 #000)}
+.acq-qn{font-size:.62rem;line-height:1.2;color:#ff981f}
+.acq-qq{font-size:.58rem;color:#c8b48a}
+.acq-qnone{grid-column:1/-1;padding:14px;text-align:center;color:#c8b48a;font-size:.7rem}
+.acq-qnote{font-size:.6rem;color:#c8b48a}
 .acq-badcode{color:#ff7a66!important}
 .acq-msg{min-height:14px;font-size:.66rem;color:#ff7a66;text-align:right}
 .acq-msg:empty{display:none}
@@ -1472,7 +1501,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-17 09:07">v1.214</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-17 09:16">v1.215</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -10285,7 +10314,7 @@ function openRewards(e){
     });
   }
   $('#rwTitle').textContent = e.name;
-  $('#rwModal .osw').classList.remove('osw-skw', 'osw-acq');
+  $('#rwModal .osw').classList.remove('osw-skw', 'osw-acq', 'acq-wide');
   $('#rwHint').textContent = 'Click a card to switch it on or off. Each card that\'s on adds its own task.';
   $('#rwTicon').src = e.creatures && !e.group.startsWith('Mini') ? iconUrl('HUNTER') : spriteUrl('Minigame_icon');
   $('#rwBody').innerHTML = html;
@@ -10373,7 +10402,7 @@ function openSkill(s){
   const main = ms.filter(m => !m.farm), farms = ms.filter(m => m.farm);
   $('#rwTitle').textContent = `Train ${sk}`;
   $('#rwModal .osw').classList.add('osw-skw');
-  $('#rwModal .osw').classList.remove('osw-acq');
+  $('#rwModal .osw').classList.remove('osw-acq', 'acq-wide');
   $('#rwModal .osw').classList.remove('rw-few');
   /* the cards' column is as wide as its cards (2 to 4 across): the rest goes to the route and methods */
   /* only the default method: no method to pick, so the goal card is the whole choice (it says what trains it) */
@@ -10409,8 +10438,8 @@ function openSkill(s){
 /* The Acquire window: one row per item (sprite, name with every gatherable item suggested, Min and Max),
    how the bot gets it and whether this account can yet. The bot gathers when the item drops below Min and
    stops at Max; rows are joined with & into one task (items from the same source, such as one shop) */
-const ACQ_HOW = [['MINING', 'Mined'], ['SMITHING', 'Smelted or smithed'], ['WOODCUTTING', 'Chopped'], ['CRAFTING', 'Crafted'],
-  ['HERBLORE', 'Cleaned or mixed'], ['FLETCHING', 'Fletched'], ['COOKING', 'Cooked']];
+const ACQ_HOW = [['HERBLORE', 'Cleaned or mixed'], ['FLETCHING', 'Fletched'], ['CRAFTING', 'Crafted'], ['SMITHING', 'Smelted or smithed'],
+  ['COOKING', 'Cooked'], ['WOODCUTTING', 'Chopped'], ['MINING', 'Mined']];
 /* the gatherable item a typed name means: case, apostrophes and extra spaces ignored (chef's hat = Chefs hat) */
 const acqKey = name => { const n = cleanName(name).toLowerCase(); return n ? Object.keys(ACQUIRE_ITEMS).find(k => acquireName(k).toLowerCase() === n) || null : null; };
 /* what can be typed in an item name: letters, digits, spaces and brackets (Guam potion (unf)); an apostrophe,
@@ -10428,13 +10457,61 @@ function acqInfo(name, S){
     .concat(d.pre.map(k => `<em class="${S.done.has(k) ? 'rw-ok' : 'rw-bad'}">${esc(DB[k] ? DB[k].name : k)}</em>`));
   return {cls:canAcquire(key, S) ? 'acq-ok' : 'acq-no', txt:`${how}${need.length ? ': ' + need.join(' ') : ''}`, key};
 }
+/* Every item the supported quests need that the bot's ACQUIRE can gather: its total over every quest (the
+   quest cape's worth) and the quests that use it. Items it can't gather (milk, eggs, coins) are left out */
+let QI_CACHE = null;
+function questItemList(){
+  if(QI_CACHE) return QI_CACHE;
+  const m = new Map();
+  for(const [id, its] of Object.entries(QUEST_ITEMS)){
+    const q = DB['QUEST:' + id];
+    if(!q) continue;
+    for(const it of its){
+      if(!ACQUIRE_ITEMS[it.name] || NOT_BUYABLE[acquireName(it.name).toLowerCase()]) continue;
+      const nm = acquireName(it.name), tool = TOOL_ITEMS.has(it.name);
+      const x = m.get(nm) || {key:it.name, name:nm, total:0, quests:[], tool};
+      /* a tool is kept, so one does for every quest; anything else is used up and adds up */
+      x.total = tool ? Math.max(x.total, it.qty) : x.total + it.qty;
+      x.quests.push(`${q.name}${it.qty > 1 ? ' ×' + it.qty : ''}`);
+      m.set(nm, x);
+    }
+  }
+  QI_CACHE = [...m.values()].sort((a, b) => a.name.localeCompare(b.name));
+  QI_CACHE.left = new Set(Object.values(QUEST_ITEMS).flat().map(x => acquireName(x.name))).size - QI_CACHE.length;
+  return QI_CACHE;
+}
+/* Skilling materials: what the bot gathers by skill (logs, ores, bars, jewellery, bows, herbs and potions,
+   fish) and the supplies it buys for training (runes, seeds, glass, feathers, vials), by group */
+const SM_GROUPS = [['WOODCUTTING', 'Logs'], ['MINING', 'Ores'], ['SMITHING', 'Bars'], ['CRAFTING', 'Crafting'], ['FLETCHING', 'Bows'],
+  ['HERBLORE', 'Herbs and potions'], ['COOKING', 'Food']];
+const SM_EXTRA = {Runes:/ rune$/, Fish:/^Raw |^(Swordfish|Lobster)$/, Seeds:/ seed$/,
+  Supplies:/^(Molten glass|Feather|Fishing bait|Vial of water|Eye of newt|Steel nails|Compost|Bucket of water|Jug of water|Bow string|Oak longbow|Willow longbow)$/};
+let SM_CACHE = null;
+function skillMatList(){
+  if(SM_CACHE) return SM_CACHE;
+  const out = [], seen = new Set();
+  for(const [key, d] of Object.entries(ACQUIRE_ITEMS)){
+    const name = acquireName(key);
+    if(seen.has(name) || NOT_BUYABLE[name.toLowerCase()]) continue;
+    let grp = (ACQ_HOW.find(([sk]) => d.req[sk]) || [])[0];
+    grp = grp ? SM_GROUPS.find(([sk]) => sk === grp)[1] : (Object.entries(SM_EXTRA).find(([, re]) => re.test(key)) || [])[0];
+    if(!grp) continue;
+    const sk = (ACQ_HOW.find(([k]) => d.req[k]) || [])[0];
+    seen.add(name);
+    out.push({key, name, grp, lvl:sk ? d.req[sk] : 0, sk, total:/ rune$/.test(key) ? 1000 : 100});
+  }
+  const order = SM_GROUPS.map(g => g[1]).concat(Object.keys(SM_EXTRA));
+  SM_CACHE = out.sort((a, b) => order.indexOf(a.grp) - order.indexOf(b.grp) || a.lvl - b.lvl || a.name.localeCompare(b.name));
+  return SM_CACHE;
+}
 function openAcquire(seed){
   const S = sim.end, o = $('#rwModal .osw');
-  o.classList.remove('osw-skw', 'rw-few'); o.classList.add('osw-acq');
+  o.classList.remove('osw-skw', 'rw-few', 'acq-wide'); o.classList.add('osw-acq');
   $('#rwTitle').textContent = 'Acquire Items';
   $('#rwTicon').src = spriteUrl(TASK_SPRITES.ACQUIRE);
   $('#rwHint').textContent = 'Mostly for ironmen: the bot gathers an item when you have fewer than Min, until you have Max.';
   const names = [...new Set(Object.keys(ACQUIRE_ITEMS).map(acquireName))].sort();
+  let qiOpen = null, qiFind = '', untouched = !seed;
   const rows = (seed || 'Oak logs,50-800').split('&').map(part => {
     const m = part.match(/^(.*?),\s*(\d+)\s*-\s*(\d+)\s*$/);
     return m ? {name:m[1].trim(), min:+m[2], max:+m[3]} : {name:part.trim(), min:1, max:1};
@@ -10448,11 +10525,37 @@ function openAcquire(seed){
       <button class="acq-x" title="Remove this item"${rows.length > 1 ? '' : ' disabled'}>&#10005;</button></div>`;
   const draw = () => {
     $('#rwBody').innerHTML = `<datalist id="acqItems">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+      <div class="acq-cards">${[['quest', 'Quest Items', ['Quest_List_tab_icon', 'Quest_point_cape'], `Every item the ${Object.keys(QUEST_ITEMS).length} supported quests need that the bot can gather`],
+        ['skill', 'Skilling Materials', ['Magic_logs'], 'Logs, ores, bars, herbs, potions, bows, fish, runes and other supplies the bot can gather']].map(([id, nm, sp, d]) =>
+        `<div role="button" tabindex="0" class="rw-card acq-qcard${qiOpen === id ? ' on' : ''}" data-src="${id}"><span class="rw-sw"></span>
+        <span class="rw-ic">${sp.map(x => `<img src="${spriteUrl(x)}" alt="">`).join('')}</span>
+        <span class="acq-qtxt"><b>${nm}</b><span class="rw-d">${d}</span></span><span class="acq-qarrow">${qiOpen === id ? '&#9650;' : '&#9660;'}</span></div>`).join('')}</div>
+      ${qiOpen ? `<div class="acq-qpanel"><div class="acq-qbar"><input class="modal-input acq-qfind" id="qiFind" placeholder="${qiOpen === 'quest' ? 'Search items or quests (e.g. rope, dragon slayer)' : 'Search materials or skills (e.g. yew, herblore)'}" value="${esc(qiFind)}" spellcheck="false">
+        <span class="acq-qcount" id="qiCount"></span></div><div class="acq-qgrid" id="qiGrid"></div>
+        <div class="acq-qnote">${qiOpen === 'quest' ? `Adds the item as 1 to its total for every quest (the quest cape's worth; a tool just once). ${questItemList().left} quest items the bot can't gather (milk, eggs, coins) aren't listed.`
+          : 'Adds the material as 1 to 100 (runes 1 to 1,000): change Max to how many you want. A red dot: this account can\'t gather it yet at the end of the list.'}</div></div>` : ''}
       <div class="acq-how-to"><span><b>Below Min</b> the task starts</span><span class="acq-arrow">&#9654;</span><span><b>Up to Max</b> it gathers</span><span class="acq-sep"></span><span>e.g. Min 20, Max 100: under 20 oak logs, it gathers back to 100</span></div>
       <div class="acq-list">${rows.map(rowHtml).join('')}</div>
       <button class="osw-btn acq-add">+ Add An Item <small>from the same source, such as one shop</small></button>
       <div class="acq-code"><span>Task</span><code id="acqCode"></code></div><div class="acq-msg" id="acqMsg"></div>`;
     refresh();
+    if(qiOpen) grid();
+  };
+  const grid = () => {
+    const f = qiFind.trim().toLowerCase(), quest = qiOpen === 'quest', all = quest ? questItemList() : skillMatList();
+    const list = !f ? all : all.filter(x => x.name.toLowerCase().includes(f)
+      || (quest ? x.quests.some(q => q.toLowerCase().includes(f)) : x.grp.toLowerCase().includes(f) || (x.sk && SKILL_LABEL(x.sk).toLowerCase().includes(f))));
+    const have = new Set(rows.map(r => acqKey(r.name)).filter(Boolean).map(acquireName));
+    let last = '';
+    $('#qiGrid').innerHTML = list.map(x => {
+      const ok = canAcquire(x.key, sim.end), need = ok ? '' : acqInfo(x.name, sim.end).txt.replace(/<[^>]+>/g, '').replace(/^[^:]*: ?/, '');
+      const head = !quest && x.grp !== last ? `<div class="acq-qhead">${esc(last = x.grp)}</div>` : '';
+      const tip = quest ? `${x.name}: ${x.total} for every quest${x.tool ? ' (a tool, kept)' : ''}\n${x.quests.join(', ')}` : `${x.name}${x.sk ? `: ${x.lvl} ${SKILL_LABEL(x.sk)}` : ''}`;
+      return `${head}<div role="button" tabindex="0" class="acq-qi${have.has(x.name) ? ' on' : ''}${ok ? '' : ' acq-qlock'}" data-k="${esc(x.name)}" title="${esc(tip + (need ? '\nNeeds ' + need : ''))}">
+        <span class="acq-qimg"><img loading="lazy" src="${spriteSrc('ACQUIRE', 'ACQUIRE:' + x.key)}" alt="" onerror="this.style.visibility='hidden'"></span>
+        <span class="acq-qn">${esc(x.name)}</span><span class="acq-qq">${quest ? '&times;' + x.total : x.sk && x.lvl > 1 ? `${skillImg(x.sk)}${x.lvl}` : '&nbsp;'}</span></div>`;
+    }).join('') || '<div class="acq-qnone">Nothing matches</div>';
+    $('#qiCount').textContent = `${list.length} of ${all.length}`;
   };
   const read = () => $$('#rwBody .acq-row').forEach((el, i) => {
     const r = rows[i];
@@ -10484,14 +10587,36 @@ function openAcquire(seed){
     $('#rwGo').disabled = !ok;
     $('#rwGo').textContent = rows.filter(r => r.name).length > 1 ? `Add Task (${rows.filter(r => r.name).length} Items)` : 'Add Task';
   };
-  $('#rwBody').oninput = refresh;
-  $('#rwBody').onkeydown = null;
+  $('#rwBody').oninput = ev => {
+    if(ev.target.id === 'qiFind'){ qiFind = ev.target.value; grid(); return; }
+    untouched = false; refresh(); if(qiOpen) grid();
+  };
+  $('#rwBody').onkeydown = ev => { if((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('.acq-qcard,.acq-qi')){ ev.preventDefault(); ev.target.click(); } };
   $('#rwBody').onchange = ev => {
     if(!ev.target.classList.contains('acq-in')) return;
     const k = acqKey(ev.target.value);
     if(k && ev.target.value !== acquireName(k)){ ev.target.value = acquireName(k); refresh(); }
   };
   $('#rwBody').onclick = ev => {
+    const qc = ev.target.closest('.acq-qcard');
+    if(qc){ read(); qiOpen = qiOpen === qc.dataset.src ? null : qc.dataset.src; qiFind = ''; o.classList.toggle('acq-wide', !!qiOpen); draw(); if(qiOpen) setTimeout(() => $('#qiFind') && $('#qiFind').focus(), 20); return; }
+    const qi = ev.target.closest('.acq-qi');
+    if(qi){
+      read();
+      const it = (qiOpen === 'quest' ? questItemList() : skillMatList()).find(x => x.name === qi.dataset.k), at = rows.findIndex(r => { const k = acqKey(r.name); return k && acquireName(k) === it.name; });
+      if(at >= 0){ rows.splice(at, 1); if(!rows.length) rows.push({name:'', min:1, max:1}); }
+      else {
+        /* the example row (Oak logs) or an empty one is used first */
+        if(untouched){ rows.length = 0; untouched = false; }
+        const blank = rows.findIndex(r => !r.name);
+        const row = {name:it.name, min:1, max:it.total};
+        if(blank >= 0) rows[blank] = row; else rows.push(row);
+      }
+      const y = $('#qiGrid').scrollTop;
+      draw();
+      $('#qiGrid').scrollTop = y;
+      return;
+    }
     if(ev.target.closest('.acq-add')){ read(); rows.push({name:'', min:1, max:100}); draw(); const ins = $$('#rwBody .acq-in'); ins[ins.length - 1].focus(); return; }
     const x = ev.target.closest('.acq-x');
     if(x && rows.length > 1){ read(); rows.splice(+x.closest('.acq-row').dataset.i, 1); draw(); }

@@ -52,7 +52,10 @@ Use it online at **https://afkcodinglol.github.io/ptaskbuilder/**, or run it off
    its quests (Eagles' Peak for box traps). Acquire Item (in Other) opens a window of item rows: the item (every item the
    bot can gather is suggested, with its sprite, how the bot gets it and the levels or quests it needs), and
    Min and Max: the task starts when you have fewer than Min and gathers until Max. Add more rows for items
-   from the same source; they join with `&` into one task. The Skills tab adds training
+   from the same source; they join with `&` into one task. Two cards above the rows open sprite pickers with a search box:
+   Quest Items (every item the supported quests need that the bot can gather, added as 1 to its total for
+   every quest, a tool once) and Skilling Materials (logs, ores, bars, bows, herbs and potions, fish, runes,
+   seeds and supplies, by group with their levels). Clicking a sprite adds or removes its row. The Skills tab adds training
    (planned with your settings: Autofill, questing and the rest).
 5. Run **Optimize**, then **Export** and paste the list into your account builder.
 
