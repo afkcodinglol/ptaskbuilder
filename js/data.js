@@ -81,7 +81,7 @@ function act(key, name, ex){
     rec:{}, ireq:{}, irec:{}, any:null, note:ex.note || '', skill:ex.skill || null, method:ex.method || null,
     ipre:keyList(ex.ipre),
     param:ex.param || null, options:ex.options || null, example:ex.example || '', group:ex.group || 'Minigames',
-    defaultParam:ex.defaultParam || '', background:!!ex.background, ban:ex.ban || '', rewards:ex.rewards || null, setOf:ex.setOf || null, levelDesc:ex.levelDesc || '', levels:ex.levels || null, counts:ex.counts || null,
+    defaultParam:ex.defaultParam || '', background:!!ex.background, alias:!!ex.alias, ban:ex.ban || '', rewards:ex.rewards || null, setOf:ex.setOf || null, levelDesc:ex.levelDesc || '', levels:ex.levels || null, counts:ex.counts || null,
     styles:ex.styles || null, creatures:!!ex.creatures, firstOn:ex.firstOn || ''};
 }
 
@@ -325,7 +325,8 @@ act('MINIGAME:LIBRARY','Arceuus Library',{skill:'MAGIC',method:'LIB_MAG',pre:'X_
   levels:[{skill:'MAGIC', suffix:'', desc:'Trains Magic at the Arceuus Library'}, {skill:'RUNECRAFT', suffix:':RC', desc:'Trains Runecraft at the Arceuus Library', off:1}]});
 act('MINIGAME:RUMOURS','Hunter Rumours',{skill:'HUNTER',method:'RUMOURS',req:'HUN:46',param:'level',defaultParam:'70',note:'Or a number of rumours instead of a level: MINIGAME:RUMOURS:COUNT:50',
   levelDesc:'Crafts hunter pouches as needed, and the quetzal whistle after 10 rumours', counts:[{id:'COUNT', name:'Rumours Done', desc:'Until this many rumours are done in all', def:50, max:9999, prefix:'COUNT:', sprites:['Guild_hunter_headwear'], off:1}], creatures:1});
-act('MINIGAME:HUNTER_RUMOURS','Hunter Rumours (alt)',{skill:'HUNTER',method:'RUMOURS',req:'HUN:46',param:'level',defaultParam:'70',
+/* the bot's other name for Hunter Rumours: read in imported lists, not listed in the library */
+act('MINIGAME:HUNTER_RUMOURS','Hunter Rumours (alt)',{alias:1,skill:'HUNTER',method:'RUMOURS',req:'HUN:46',param:'level',defaultParam:'70',
   levelDesc:'Crafts hunter pouches as needed, and the quetzal whistle after 10 rumours', counts:[{id:'COUNT', name:'Rumours Done', desc:'Until this many rumours are done in all', def:50, max:9999, prefix:'COUNT:', sprites:['Guild_hunter_headwear'], off:1}], creatures:1});
 act('MINIGAME:VALE_TOTEMS','Vale Totems',{skill:'FLETCHING',method:'VALE',req:'FLE:20',param:'level',defaultParam:'60',levelDesc:'Fletches at the Vale Totems until that Fletching level'});
 act('MINIGAME:MTA','Mage Training Arena',{param:'option',options:['GREENLOG','EFFICIENT','ROBES','B2P','WAND','BOOK','TOP','BOTTOM','HAT','BOOTS','GLOVES','POUCH'],defaultParam:'EFFICIENT',

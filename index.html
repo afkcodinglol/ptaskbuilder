@@ -1428,7 +1428,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-17 08:09">v1.208</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-17 08:49">v1.209</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -1836,7 +1836,7 @@ function act(key, name, ex){
     rec:{}, ireq:{}, irec:{}, any:null, note:ex.note || '', skill:ex.skill || null, method:ex.method || null,
     ipre:keyList(ex.ipre),
     param:ex.param || null, options:ex.options || null, example:ex.example || '', group:ex.group || 'Minigames',
-    defaultParam:ex.defaultParam || '', background:!!ex.background, ban:ex.ban || '', rewards:ex.rewards || null, setOf:ex.setOf || null, levelDesc:ex.levelDesc || '', levels:ex.levels || null, counts:ex.counts || null,
+    defaultParam:ex.defaultParam || '', background:!!ex.background, alias:!!ex.alias, ban:ex.ban || '', rewards:ex.rewards || null, setOf:ex.setOf || null, levelDesc:ex.levelDesc || '', levels:ex.levels || null, counts:ex.counts || null,
     styles:ex.styles || null, creatures:!!ex.creatures, firstOn:ex.firstOn || ''};
 }
 
@@ -2080,7 +2080,8 @@ act('MINIGAME:LIBRARY','Arceuus Library',{skill:'MAGIC',method:'LIB_MAG',pre:'X_
   levels:[{skill:'MAGIC', suffix:'', desc:'Trains Magic at the Arceuus Library'}, {skill:'RUNECRAFT', suffix:':RC', desc:'Trains Runecraft at the Arceuus Library', off:1}]});
 act('MINIGAME:RUMOURS','Hunter Rumours',{skill:'HUNTER',method:'RUMOURS',req:'HUN:46',param:'level',defaultParam:'70',note:'Or a number of rumours instead of a level: MINIGAME:RUMOURS:COUNT:50',
   levelDesc:'Crafts hunter pouches as needed, and the quetzal whistle after 10 rumours', counts:[{id:'COUNT', name:'Rumours Done', desc:'Until this many rumours are done in all', def:50, max:9999, prefix:'COUNT:', sprites:['Guild_hunter_headwear'], off:1}], creatures:1});
-act('MINIGAME:HUNTER_RUMOURS','Hunter Rumours (alt)',{skill:'HUNTER',method:'RUMOURS',req:'HUN:46',param:'level',defaultParam:'70',
+/* the bot's other name for Hunter Rumours: read in imported lists, not listed in the library */
+act('MINIGAME:HUNTER_RUMOURS','Hunter Rumours (alt)',{alias:1,skill:'HUNTER',method:'RUMOURS',req:'HUN:46',param:'level',defaultParam:'70',
   levelDesc:'Crafts hunter pouches as needed, and the quetzal whistle after 10 rumours', counts:[{id:'COUNT', name:'Rumours Done', desc:'Until this many rumours are done in all', def:50, max:9999, prefix:'COUNT:', sprites:['Guild_hunter_headwear'], off:1}], creatures:1});
 act('MINIGAME:VALE_TOTEMS','Vale Totems',{skill:'FLETCHING',method:'VALE',req:'FLE:20',param:'level',defaultParam:'60',levelDesc:'Fletches at the Vale Totems until that Fletching level'});
 act('MINIGAME:MTA','Mage Training Arena',{param:'option',options:['GREENLOG','EFFICIENT','ROBES','B2P','WAND','BOOK','TOP','BOTTOM','HAT','BOOTS','GLOVES','POUCH'],defaultParam:'EFFICIENT',
@@ -8831,12 +8832,12 @@ function libItems(){
   const kind = {profiles:true, pureprofiles:'pure', mainprofiles:'main'}[tab];
   if(kind) return PRESETS.map((p, i) => i).filter(i => PRESETS[i].profile === kind).map(preset);
   if(tab === 'repeating'){
-    const acts = Object.values(DB).filter(e => e.type === 'ACTIVITY'), item = e => ({id:e.key, name:e.name, entry:e});
+    const acts = Object.values(DB).filter(e => e.type === 'ACTIVITY' && !e.alias), item = e => ({id:e.key, name:e.name, entry:e});
     return [{header:'Runs and Kingdom'}].concat(acts.filter(e => e.group === 'Repeating').map(item),
       [{header:'Other'}], acts.filter(e => e.group === 'Other').map(item));
   }
   /* minigames have their own tab (the minigame map icon) */
-  if(tab === 'minigames') return Object.values(DB).filter(e => e.type === 'ACTIVITY' && e.group === 'Minigames').map(e => ({id:e.key, name:e.name, entry:e}));
+  if(tab === 'minigames') return Object.values(DB).filter(e => e.type === 'ACTIVITY' && e.group === 'Minigames' && !e.alias).map(e => ({id:e.key, name:e.name, entry:e}));
   if(tab === 'quests' && settings.libCombat){
     const S = sim.end, sk = settings.libCombat;
     const items = sortQuests(Object.values(DB).filter(e => e.type === 'QUEST' && !S.done.has(e.key) && combatXpOf(e, sk).any && !(settings.defPure && pureBlocked(e.key, S)) && !(e.noIron && settings.mode === 'iron'))

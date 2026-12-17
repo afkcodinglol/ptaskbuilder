@@ -1336,12 +1336,12 @@ function libItems(){
   const kind = {profiles:true, pureprofiles:'pure', mainprofiles:'main'}[tab];
   if(kind) return PRESETS.map((p, i) => i).filter(i => PRESETS[i].profile === kind).map(preset);
   if(tab === 'repeating'){
-    const acts = Object.values(DB).filter(e => e.type === 'ACTIVITY'), item = e => ({id:e.key, name:e.name, entry:e});
+    const acts = Object.values(DB).filter(e => e.type === 'ACTIVITY' && !e.alias), item = e => ({id:e.key, name:e.name, entry:e});
     return [{header:'Runs and Kingdom'}].concat(acts.filter(e => e.group === 'Repeating').map(item),
       [{header:'Other'}], acts.filter(e => e.group === 'Other').map(item));
   }
   /* minigames have their own tab (the minigame map icon) */
-  if(tab === 'minigames') return Object.values(DB).filter(e => e.type === 'ACTIVITY' && e.group === 'Minigames').map(e => ({id:e.key, name:e.name, entry:e}));
+  if(tab === 'minigames') return Object.values(DB).filter(e => e.type === 'ACTIVITY' && e.group === 'Minigames' && !e.alias).map(e => ({id:e.key, name:e.name, entry:e}));
   if(tab === 'quests' && settings.libCombat){
     const S = sim.end, sk = settings.libCombat;
     const items = sortQuests(Object.values(DB).filter(e => e.type === 'QUEST' && !S.done.has(e.key) && combatXpOf(e, sk).any && !(settings.defPure && pureBlocked(e.key, S)) && !(e.noIron && settings.mode === 'iron'))
