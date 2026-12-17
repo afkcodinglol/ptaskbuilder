@@ -2860,14 +2860,17 @@ function openSkill(s){
   $('#rwTitle').textContent = `Train ${sk}`;
   $('#rwModal .osw').classList.add('osw-skw');
   /* the cards' column is as wide as its cards (2 to 4 across): the rest goes to the route and methods */
-  $('#rwBody').style.setProperty('--skc', farms.length ? 4 : Math.max(2, Math.min(4, main.length + 1)));
+  /* only the default method: no method to pick, so the goal card is the whole choice (it says what trains it) */
+  const solo = ms.length === 1;
+  $('#rwBody').style.setProperty('--skc', farms.length ? 4 : solo ? 1 : Math.max(2, Math.min(4, main.length + 1)));
   $('#rwTicon').src = iconUrl(s);
-  $('#rwHint').textContent = settings.autofill ? 'Pick a goal and a method. Training is split at milestones; quests are added when they save time.' : 'Pick a goal and a method: adds a single task.';
+  const what = ms.length === 1 ? 'Pick a goal' : 'Pick a goal and a method';
+  $('#rwHint').textContent = settings.autofill ? `${what}. Training is split at milestones; quests are added when they save time.` : `${what}: adds a single task.`;
   /* the goal card starts the methods' row: Goal over it, Method over the rest */
-  $('#rwBody').innerHTML = `<div class="rw-grid sk-cards"><div class="rw-head rw-h1">Goal</div><div class="rw-head rw-h3">Method <span>one picked</span></div>
-    <div class="rw-card rw-fixed on rw-goal"><span class="rw-ic"><img src="${iconUrl(s)}" alt=""></span><b>${esc(sk)} Level</b><span class="rw-d">Now ${cur} at the end of your list</span>
+  $('#rwBody').innerHTML = `<div class="rw-grid sk-cards"><div class="rw-head rw-h1">Goal</div>${solo ? '' : '<div class="rw-head rw-h3">Method <span>one picked</span></div>'}
+    <div class="rw-card rw-fixed on rw-goal"><span class="rw-ic"><img src="${iconUrl(s)}" alt=""></span><b>${esc(sk)} Level</b><span class="rw-d">Now ${cur} at the end of your list${solo ? `<br><em class="rw-ok">${esc(ms[0].desc)}</em>` : ''}</span>
       <input type="number" class="rw-lvlbox" id="skLvl" min="2" max="99" value="${Math.min(99, cur + 10)}"></div>
-    ${main.map(m => card(m, ms.indexOf(m))).join('')}
+    ${solo ? '' : main.map(m => card(m, ms.indexOf(m))).join('')}
     ${farms.length ? `<div class="rw-head">Hunter Farm <span>trains on one creature until the goal, for its loot</span></div>${farms.map(m => card(m, ms.indexOf(m))).join('')}` : ''}</div>
     <div class="sk-info"><div class="rw-head">Your Route <span>level by level</span></div><div class="rw-mc rw-route" id="skRoute"></div>
     <div class="rw-head">All Methods <span>${settings.mode === 'iron' ? 'for ironmen' : 'for main accounts'}</span></div><div class="rw-mc">${methodCard(s)}</div></div>`;
