@@ -531,9 +531,9 @@ function missHtml(m, i){
   return esc(missText(m));
 }
 /* Requirement chips for an entry at a given state */
-function reqChips(e, S, max){
+function reqChips(e, S, max, over){
   if(!e) return '';
-  const o = opts({showRec:true});
+  const o = opts(Object.assign({showRec:true}, over));
   const m = mergedReqs(e, o);
   const chips = [];
   for(const [k, {v, rec}] of Object.entries(m)){
@@ -557,7 +557,7 @@ function reqChips(e, S, max){
 /* The library hover card's requirements: what is still missing as a list (your level next to the one
    needed), then what is already met as small chips, then the quests (missing in red, done in green) */
 function reqCard(e, S){
-  const o = opts({showRec:true}), miss = [], rec = [], met = [];
+  const o = opts({showRec:true, mode:'main'}), miss = [], rec = [], met = [];
   for(const [k, {v, rec:r}] of Object.entries(mergedReqs(e, o))){
     let have, icon, name;
     if(k === 'QP'){ have = S.qp; icon = `<img src="${QP_ICON}" class="sk-xs" alt="">`; name = 'Quest points'; }
@@ -573,11 +573,15 @@ function reqCard(e, S){
   const qMiss = quests.filter(q => !q.ok).length;
   let any = '';
   if(e.any){ const [n, list] = e.any; const have = list.filter(k => S.done.has(k)).length; if(have < n) any = `<div class="rq-row bad"><span class="rq-name">Kudos quests</span><span class="rq-lv"><b>${have}</b> / ${n}</span></div>`; }
-  const nMiss = miss.length + qMiss + (any ? 1 : 0);
+  /* ironman-only requirements: their own section led by the ironman helm; on an ironman they count as missing */
+  const iron = e.type === 'QUEST' || (e.ireq && Object.keys(e.ireq).length) || (e.ipre || []).length ? ironReqs(e, S) : [];
+  const ironMiss = settings.mode === 'iron' ? iron.filter(x => !x.ok).length : 0;
+  const nMiss = miss.length + qMiss + (any ? 1 : 0) + ironMiss;
   return `<div class="rq-sum ${nMiss ? 'bad' : 'ok'}">${nMiss ? `${nMiss} missing` : 'Every requirement met'}</div>
     ${miss.length || any ? `<div class="rq-head">Missing levels</div><div class="rq-grid">${miss.map(x => row(x, 'bad')).join('')}${any}</div>` : ''}
     ${rec.length ? `<div class="rq-head">Recommended</div><div class="rq-grid">${rec.map(x => row(x, 'warn')).join('')}</div>` : ''}
     ${quests.length ? `<div class="rq-head">Quests${qMiss ? ` (${qMiss} missing)` : ''}</div><div class="rq-chips">${quests.map(q => `<span class="chip ${q.ok ? 'ok' : 'bad'}">${q.ok ? '&#10003; ' : ''}${esc(DB[q.k] ? DB[q.k].name : q.k)}</span>`).join('')}</div>` : ''}
+    ${iron.length ? `<div class="rq-head rq-iron">${ironHelm()}Ironman${settings.mode === 'iron' ? '' : ' <span>(not this account)</span>'}</div><div class="rq-chips">${iron.map(x => x.html).join('')}</div>` : ''}
     ${met.length ? `<div class="rq-head">Met</div><div class="rq-chips">${met.map(x => `<span class="chip ok">${x.icon}${x.v}</span>`).join('')}</div>` : ''}`;
 }
 
@@ -2924,15 +2928,30 @@ let editIdx = -1;
 function reqPreview(raw, S){
   const p = parseRaw(raw);
   if(p.entry && p.kind !== 'STARTER'){
-    const chips = reqChips(p.entry, S);
+    /* the account's own requirements (main account rules), then a line of the ironman ones */
+    const chips = reqChips(p.entry, S, 0, {mode:'main'});
     const pres = p.entry.pre.map(k => `<span class="chip ${S.done.has(k) ? 'ok' : 'bad'}">${esc(DB[k].name)}</span>`).join('');
-    return (chips + pres) || 'No requirements.';
+    const iron = ironReqs(p.entry, S).map(x => x.html).join('');
+    return `<div class="req-line">${(chips + pres) || 'No requirements.'}</div>${iron ? `<div class="req-line req-iron" title="Ironman requirements">${ironHelm()}${iron}</div>` : ''}`;
   }
   if(p.kind === 'SKILL' && p.skill && p.level){
     return `Currently ${lvl(S, p.skill)} ${SKILL_LABEL(p.skill)}, training to ${p.level}.`;
   }
   return 'No requirements known for this task.';
 }
+/* What only an ironman needs for a task: the quest's ironman levels and quests, quests that unlock its
+   items, and the levels to gather its items itself (15 Mining for Doric's iron ore, the item in the title) */
+function ironReqs(e, S){
+  const chip = (ok, label, title) => ({ok, html:`<span class="chip ${ok ? 'ok' : 'bad'}"${title ? ` title="${esc(title)}"` : ''}>${ok ? '&#10003; ' : ''}${label}</span>`});
+  const out = [];
+  for(const [k, v] of Object.entries(e.ireq || {})) if(SKILLS.includes(k)) out.push(chip(lvl(S, k) >= v, `${skillImg(k)}${v}`, 'Ironman requirement'));
+  const qs = [...new Set((e.ipre || []).concat(typeof gatherPre === 'function' ? gatherPre(e) : []))];
+  for(const k of qs) out.push(chip(S.done.has(k), esc(DB[k] ? DB[k].name : k), 'Ironman: needed for its items'));
+  if(typeof gatherNeeds === 'function') for(const g of gatherNeeds(e, S, opts({mode:'iron', gatherReqs:true})))
+    if(!(e.ireq || {})[g.skill]) out.push(chip(false, `${skillImg(g.skill)}${g.need}`, `To gather ${g.gather}`));
+  return out;
+}
+const ironHelm = () => `<img class="req-helm" src="${spriteUrl('Ironman_helm')}" alt="Ironman" onerror="this.style.visibility='hidden'">`;
 function openEdit(i){
   editIdx = i;
   $('#editInput').value = tasks[i].raw;
@@ -3285,8 +3304,19 @@ function bind(){
       return;
     }
     const e2 = DB[it.dataset.id];
-    if(!e2 || e2.type === 'ACTIVITY'){ hideTip(); return; }
+    if(!e2){ hideTip(); return; }
     const S = sim.end;
+    /* Repeating tasks and minigames: their requirements, the skill they train and the note, like a quest */
+    if(e2.type === 'ACTIVITY'){
+      const cards = e2.group === 'Minigames' || e2.creatures;
+      showTip(`<div class="tip-title">${esc(e2.name)}</div>
+        ${reqCard(e2, S)}
+        <div class="rq-gap"></div>
+        ${e2.skill ? `<div class="tip-row"><span>Trains</span><div>${skillImg(e2.skill)}${SKILL_LABEL(e2.skill)} <span class="mc-at">${lvl(S, e2.skill)} at the end of the list</span></div></div>` : ''}
+        ${e2.note ? `<div class="tip-row"><span>Note</span><div>${esc(e2.note)}</div></div>` : ''}
+        <div class="tip-foot">${cards ? 'Click to pick its options' : `Click to add${settings.autofill ? ' with prerequisites and training' : ' as a single task'}`}</div>`, e.clientX, e.clientY);
+      return;
+    }
     const xp = Object.entries(e2.xp).map(([s, x]) => `${skillImg(s)}${x.toLocaleString()}`).join(' ');
     showTip(`<div class="tip-title">${esc(e2.name)}</div>
       ${reqCard(e2, S)}
