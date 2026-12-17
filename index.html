@@ -1286,6 +1286,9 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .acq-x:disabled{opacity:.3;cursor:default}
 .acq-add{align-self:flex-start;display:flex;align-items:center;gap:8px}
 .acq-add small{font-size:.62rem;color:#c8b48a;font-weight:400}
+.acq-badcode{color:#ff7a66!important}
+.acq-msg{min-height:14px;font-size:.66rem;color:#ff7a66;text-align:right}
+.acq-msg:empty{display:none}
 .acq-code{display:flex;align-items:center;gap:8px;font-size:.62rem;color:#ff981f;text-transform:uppercase;letter-spacing:.3px}
 .acq-code code{flex:1;padding:5px 8px;font:.72rem Consolas,monospace;color:#ffff00;text-transform:none;letter-spacing:0;background:#1c1710;border:1px solid #0f0c08;
   box-shadow:inset 0 1px 3px rgba(0,0,0,.8);overflow-wrap:anywhere}
@@ -1469,7 +1472,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-17 09:00">v1.212</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-17 09:03">v1.213</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -10408,12 +10411,17 @@ function openSkill(s){
    stops at Max; rows are joined with & into one task (items from the same source, such as one shop) */
 const ACQ_HOW = [['MINING', 'Mined'], ['SMITHING', 'Smelted or smithed'], ['WOODCUTTING', 'Chopped'], ['CRAFTING', 'Crafted'],
   ['HERBLORE', 'Cleaned or mixed'], ['FLETCHING', 'Fletched'], ['COOKING', 'Cooked']];
+/* the gatherable item a typed name means: case, apostrophes and extra spaces ignored (chef's hat = Chefs hat) */
+const acqKey = name => { const n = cleanName(name).toLowerCase(); return n ? Object.keys(ACQUIRE_ITEMS).find(k => acquireName(k).toLowerCase() === n) || null : null; };
+/* what can be typed in an item name: letters, digits, spaces and brackets (Guam potion (unf)); an apostrophe,
+   comma, & or - would break the task or name no item, so they never get in */
+const acqTidy = v => v.replace(/[^A-Za-z0-9 ()]/g, '').replace(/^\s+/, '').replace(/\s{2,}/g, ' ');
 function acqInfo(name, S){
   const n = name.trim().toLowerCase();
   if(!n) return {cls:'', txt:'Type an item, or pick one from the list'};
   if(NOT_BUYABLE[n]) return {cls:'rw-bad', txt:`Can't be gathered: ${NOT_BUYABLE[n]}`};
-  const key = Object.keys(ACQUIRE_ITEMS).find(k => k.toLowerCase() === n || acquireName(k).toLowerCase() === n);
-  if(!key) return {cls:'acq-unk', txt:'Not a known gather: the bot may not support it'};
+  const key = acqKey(n);
+  if(!key) return {cls:'acq-unk', txt:'Not an item the bot can gather: pick one from the list'};
   const d = ACQUIRE_ITEMS[key], how = (ACQ_HOW.find(([sk]) => d.req[sk]) || [null, 'Bought from a shop'])[1];
   const need = Object.entries(d.req).filter(([sk, v]) => v > 1).map(([sk, v]) => `<em class="${lvl(S, sk) >= v ? 'rw-ok' : 'rw-bad'}">${skillImg(sk)}${v}</em>`)
     .concat(d.pre.map(k => `<em class="${S.done.has(k) ? 'rw-ok' : 'rw-bad'}">${esc(DB[k] ? DB[k].name : k)}</em>`));
@@ -10442,16 +10450,19 @@ function openAcquire(seed){
       <div class="acq-how-to"><span><b>Below Min</b> the task starts</span><span class="acq-arrow">&#9654;</span><span><b>Up to Max</b> it gathers</span><span class="acq-sep"></span><span>e.g. Min 20, Max 100: under 20 oak logs, it gathers back to 100</span></div>
       <div class="acq-list">${rows.map(rowHtml).join('')}</div>
       <button class="osw-btn acq-add">+ Add An Item <small>from the same source, such as one shop</small></button>
-      <div class="acq-code"><span>Task</span><code id="acqCode"></code></div>`;
+      <div class="acq-code"><span>Task</span><code id="acqCode"></code></div><div class="acq-msg" id="acqMsg"></div>`;
     refresh();
   };
   const read = () => $$('#rwBody .acq-row').forEach((el, i) => {
     const r = rows[i];
-    r.name = el.querySelector('.acq-in').value.trim();
+    const inp = el.querySelector('.acq-in'), t = acqTidy(inp.value);
+    if(t !== inp.value){ const c = Math.max(0, (inp.selectionStart || 0) - (inp.value.length - t.length)); inp.value = t; try{ inp.setSelectionRange(c, c); }catch(_){} }
+    r.name = t.trim();
     r.min = Math.max(1, parseInt(el.querySelector('.acq-min').value, 10) || 1);
     r.max = Math.max(r.min, parseInt(el.querySelector('.acq-max').value, 10) || r.min);
   });
-  const raw = () => 'ACQUIRE:' + rows.filter(r => r.name).map(r => `${r.name},${r.min}-${r.max}`).join('&');
+  const good = r => { const k = acqKey(r.name); return k && !NOT_BUYABLE[acquireName(k).toLowerCase()] ? k : null; };
+  const raw = () => 'ACQUIRE:' + rows.filter(r => r.name).map(r => `${acquireName(good(r) || r.name)},${r.min}-${r.max}`).join('&');
   const refresh = () => {
     read();
     $$('#rwBody .acq-row').forEach((el, i) => {
@@ -10464,13 +10475,21 @@ function openAcquire(seed){
       const mx = el.querySelector('.acq-max');
       mx.classList.toggle('acq-warn', (parseInt(mx.value, 10) || 0) < r.min);
     });
-    const ok = rows.some(r => r.name);
-    $('#acqCode').textContent = ok ? raw() : 'ACQUIRE:';
+    const named = rows.filter(r => r.name), bad = named.filter(r => !good(r)).length;
+    const ok = named.length && !bad;
+    $('#acqCode').textContent = named.length ? raw() : 'ACQUIRE:';
+    $('#acqCode').classList.toggle('acq-badcode', !!bad);
+    $('#acqMsg').textContent = !named.length ? 'Name an item to gather' : bad ? `${bad === 1 ? 'One item isn\'t' : bad + ' items aren\'t'} one the bot can gather: pick from the list` : '';
     $('#rwGo').disabled = !ok;
     $('#rwGo').textContent = rows.filter(r => r.name).length > 1 ? `Add Task (${rows.filter(r => r.name).length} Items)` : 'Add Task';
   };
   $('#rwBody').oninput = refresh;
   $('#rwBody').onkeydown = null;
+  $('#rwBody').onchange = ev => {
+    if(!ev.target.classList.contains('acq-in')) return;
+    const k = acqKey(ev.target.value);
+    if(k && ev.target.value !== acquireName(k)){ ev.target.value = acquireName(k); refresh(); }
+  };
   $('#rwBody').onclick = ev => {
     if(ev.target.closest('.acq-add')){ read(); rows.push({name:'', min:1, max:100}); draw(); const ins = $$('#rwBody .acq-in'); ins[ins.length - 1].focus(); return; }
     const x = ev.target.closest('.acq-x');
@@ -10478,7 +10497,8 @@ function openAcquire(seed){
   };
   rwCb = () => {
     read();
-    if(!rows.some(r => r.name)) return;
+    const named = rows.filter(r => r.name);
+    if(!named.length || named.some(r => !good(r))) return;
     const v = raw();
     closeModal('#rwModal');
     planAndInsert({acts:[{key:'ACQUIRE', raw:v, why:`Goal: ${rows.filter(r => r.name).map(r => r.name).join(', ')}`}], label:'Acquire items'});
