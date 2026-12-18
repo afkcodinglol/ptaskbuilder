@@ -1541,6 +1541,9 @@ function lampGlow(){
 }
 function renderAll(){
   lampGlow();
+  /* lamps on a skill too low to redeem them come off (the lamp stays in the inventory) */
+  const live = stripDeadLamps(tasks, startState(), opts());
+  if(live !== tasks) tasks.splice(0, tasks.length, ...live);
   sim = simulate(tasks, startState(), opts());
   renderBoard();
   renderStats();

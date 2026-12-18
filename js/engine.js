@@ -2554,6 +2554,28 @@ function relampList(list, start, o){
   if(simulate(next, start, o).issues > s0.issues) return assignOpenLamps(list, start, o);
   return next;
 }
+/* A lamp set on a skill the account can't redeem it on at that point (Ardougne Easy's lamp needs a skill
+   of 30+) stops the bot (the user, 2026-12-18): the skill comes off the task, and the lamp stays in the
+   inventory. Checked after the quest's own XP, the way the bot redeems it. */
+function stripDeadLamps(list, start, o){
+  const S = cloneState(start);
+  let changed = false;
+  const out = list.map(t => {
+    const p = parseRaw(t.raw);
+    if(p.lampSkill && p.entry && (p.kind === 'QUEST' || p.kind === 'DIARY') && !S.done.has(p.key)){
+      const T = cloneState(S);
+      for(const [s, x] of Object.entries(p.entry.xp || {})) T.xp[s] += x;
+      if(lampGain(p.entry, p.lampSkill, T) <= 0){
+        const need = (p.entry.lamps[0] || {}).min || 1;
+        changed = true;
+        t = Object.assign({}, t, {raw:p.entry.raw, why:((t.why || '').split(' | ').filter(x => !/^Lamps? on /.test(x)).join(' | ') + ` | Lamp kept: ${SKILL_LABEL(p.lampSkill)} is under ${need} here, so it can't be redeemed`).replace(/^ \| /, '')});
+      }
+    }
+    applyTask(S, parseRaw(t.raw));
+    return t;
+  });
+  return changed ? out : list;
+}
 /* Quests with XP lamps that have no skill chosen yet get the skill whose later training the
    lamps shorten the most (suffix such as QUEST:THE_TOURIST_TRAP:SMITHING). */
 function assignLamps(list, start, o){
