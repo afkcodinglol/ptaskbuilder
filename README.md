@@ -328,7 +328,10 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
   Sailing port tasks then pay for the first purchases (general store tools now have prices), with a quest
   in between (the inventory clean-up after Sailing). Coins are tracked through the list (quest costs, approximate shop prices, steel tools
   (the steel axe only after Ardougne Easy, the one way the bot's gather for it works; before that the bot keeps its axe; a logs or ore gather below 6 Woodcutting or Mining trains to 6 first, since the bot's gather fails below that),
-  coin rewards, and food: swordfish and lobsters from Alfonse the Waiter at the Shrimp and Parrot in Brimhaven,
+  coin rewards, and food). **Food is cakes now** (`ACQUIRE:Cake,10-56`): 56 stolen at a cake stall (5 Thieving,
+  no coins) before the first task that eats, which is usually the first Sailing (the bot takes food to sea now,
+  about 10 an hour by guess); the bot steals more whenever the bank drops below 10. The rest of this paragraph is
+  how food worked before (swordfish and lobsters from Alfonse the Waiter at the Shrimp and Parrot in Brimhaven,
   bought in the shop's own ratio (3 swordfish at 104 coins and 3 lobsters at 91 a world, swordfish in whole
   worlds of 3 and lobsters for the rest; about 97 coins each), with an `ACQUIRE:Swordfish,1-12&Lobster,1-15` gather right before the first fight the
   bank's food won't cover (Ernest the Chicken and Client of Kourend, which the bot won't start without food). The
