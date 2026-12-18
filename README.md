@@ -361,12 +361,12 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
   stealing valuables about 15% faster, so the coin chunks wait for it (coins needed right away first).
   With Quest XP before training on (it covers Canifis rooftop), those chunks stop at 40 and the outfit waits for quests to reach 50. Stealing valuables also drops blessed bone statuettes (12/6,250 per valuable, 125
   shards each: Thieving 50 to 60 banks about 920 shards, 4,600 Prayer XP). Ironman Prayer from 30 is now a
-  `SKILL:PRAYER:<level>:SHARDS` task: shards banked from stealing valuables are used first (5 XP each),
-  then dragon bones, safespotted from blue dragons in Taverley Dungeon (`ACQUIRE:Dragon bones`, about 40 an
+  `SKILL:PRAYER:<level>:SHARDS` task on dragon bones, safespotted from blue dragons in Taverley Dungeon (`ACQUIRE:Dragon bones`, about 40 an
   hour, a guess) and made into shards by the Prayer task (50 shards, 250 XP a bone). That needs Dragon Slayer
   I (no 43 Prayer: the bot does it on a low-level account), Children of the Sun and 5 Agility, which the
-  planner pulls in. Stealing valuables isn't added just for shards (43 Prayer would take about 75 Thieving)
-  unless dragon bones are out of reach. Quest points for a quest (Dragon Slayer I's 32) come from the
+  planner always pulls in first. Shards already banked from stealing valuables earlier in the list (5 XP
+  each) only lower the dragon bones gathered; stealing valuables is never added for shards (43 Prayer would
+  take about 75 Thieving). Quest points for a quest (Dragon Slayer I's 32) come from the
   quests that give the most points per minute (Romeo & Juliet, Merlin's Crystal, Druidic Ritual...). Bought supplies
   count toward coins too: molten glass (sand and soda ash, 10 coins), sawmill planks for quests and
   Mahogany Homes (100 / 250 / 500 / 1,500), and big costs are earned ahead at a pace of 60 minutes

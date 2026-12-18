@@ -1502,7 +1502,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-18 08:48">v1.231</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-18 08:51">v1.232</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -2289,11 +2289,10 @@ const METHODS = {
   HITPOINTS: [],
   PRAYER: [M(1,99,250000,'Dragon bones at gilded altar',{irate:8000,ilabel:'Bones at altar (limited supply)',gp:1}),
            /* Ironmen from 30: the bot's Prayer task makes banked bones into blessed bone shards (5 XP a shard).
-              Shards banked from stealing valuables go first (no supplies), then dragon bones gathered by
-              safespotting blue dragons in Taverley Dungeon (Dragon Slayer I, 5 Agility; the user, 2026-12-18):
-              50 shards, 250 XP a bone. Stealing valuables is no longer done just for shards: 43 Prayer would
-              take about 75 Thieving. The rate is the Prayer task itself; the bone gather is timed apart */
-           M(30,99,0,'Banked blessed bone shards',{irate:200000,isuffix:':SHARDS',stock:'Blessed bone shards',stockPer:5,ilabel:'Blessed bone shards (banked from stealing valuables)'}),
+              The method is always dragon bones, safespotted from blue dragons in Taverley Dungeon (Dragon Slayer I,
+              5 Agility; the user, 2026-12-18): 50 shards, 250 XP a bone. Shards already banked from stealing
+              valuables earlier in the list only lower the bones gathered; stealing is never done for shards
+              (43 Prayer would take about 75 Thieving). The rate is the Prayer task; the bone gather is timed apart */
            M(30,99,0,'Dragon bones into blessed bone shards',{irate:150000,isuffix:':SHARDS',gp:1,pre:'DRAGON_SLAYER_I,CHILDREN_OF_THE_SUN',req:'AGI:5',ilabel:'Dragon bones made into blessed bone shards (blue dragons, safespotted)'})],
   /* Ironmen leave Imp Catcher (it waits for Children of the Sun) out of the Magic route: Witch's Potion plus the X Marks the Spot and Client of Kourend lamps on Magic reach 10 */
   MAGIC: [M(1,7,0,'No method: quest XP',{unlock:'WITCHS_POTION,IMP_CATCHER',iunlock:'WITCHS_POTION,X_MARKS_THE_SPOT,CLIENT_OF_KOUREND'}),
@@ -3399,88 +3398,20 @@ function createPlanner(start, o){
     return {raw:`MINIGAME:WINTERTODT:${b}`, why:`Wintertodt while farm runs earn ${T} Farming (about ${Math.ceil(hours)}h of runs left): more seeds`};
   }
   P.emit = emit;
-  /* Ironman Prayer from 30: blessed bone shards banked from stealing valuables (statuettes) first. Short of
-     them: Prayer quests, then dragon bones made into shards (their quests and Agility first). Stealing
-     valuables for shards is the last resort, only when dragon bones are out of reach */
+  /* Ironman Prayer from 30 is always dragon bones made into blessed bone shards (the user, 2026-12-18):
+     Dragon Slayer I (its 32 quest points from quick high-point quests), Children of the Sun (the Teomat)
+     and 5 Agility (the Taverley Dungeon pipe) come first, every time. Shards banked from stealing valuables
+     earlier in the list only lower the bones gathered (trainingSupplies); stealing is never added for them */
   function shardStep(s, cur, T){
     if(s !== 'PRAYER' || o.mode !== 'iron' || cur < 30) return null;
-    const m = METHODS.PRAYER.find(x => x.stock && x.from <= cur && cur < x.to);
-    if(!m || stockLevelSafe(m, S) > cur) return null;
-    /* Prayer from quests first (the user's rule: quests to 43): any quest that gives Prayer XP or a
-       Prayer lamp and can be done right now with no training */
-    let best = null;
-    if(cur < prayerTop(o)){
-      /* a Prayer quest already in this plan comes first (it is done anyway): Holy Grail, One Small Favour */
-      for(const k of planned){
-        const e = DB[k];
-        if(!e || e.type !== 'QUEST' || S.done.has(k) || excluded(k) || unlockTried.has(k)) continue;
-        const gain = (e.xp.PRAYER || 0) + lampGainFor(e, 'PRAYER', S, o);
-        if(gain <= 0 || (best && gain <= best.gain)) continue;
-        let need = 0, herb = 0;
-        for(const x of closure(k, '', new Map()).keys()) if(!S.done.has(x) && DB[x]){ const r = mergedReqs(DB[x], o); need = Math.max(need, (r.PRAYER || {}).v || 0); if(r.HERBLORE && !r.HERBLORE.rec) herb = Math.max(herb, r.HERBLORE.v); }
-        if(need > cur || herb > Math.max(lvl(S, 'HERBLORE'), HERB_QUEST_LEVEL)) continue;
-        best = {k, gain};
-      }
-      if(!best) for(const e of Object.values(DB)){
-        if(e.type !== 'QUEST' || S.done.has(e.key) || excluded(e.key) || unlockTried.has(e.key)) continue;
-        const gain = (e.xp.PRAYER || 0) + lampGainFor(e, 'PRAYER', S, o);
-        if(gain <= 0 || (best && gain <= best.gain)) continue;
-        let ok = true;
-        for(const x of closure(e.key, '', new Map()).keys()) if(!S.done.has(x) && (excluded(x) || missingReqs(DB[x], S, o).some(q => !q.rec && q.t !== 'pre'))){ ok = false; break; }
-        if(ok) best = {k:e.key, gain};
-      }
-    }
-    if(best){ unlockTried.add(best.k); return {unlock:[best.k], why:`Prayer toward ${T}: ${best.gain.toLocaleString()} Prayer XP from ${DB[best.k].name}`}; }
-    /* Dragon bones made into shards (blue dragons in Taverley Dungeon): Dragon Slayer I, Children of the Sun
-       (the Teomat) and 5 Agility come first; Prayer then trains on gathered dragon bones (the user,
-       2026-12-18), not on stealing valuables for shards */
     const dm = METHODS.PRAYER.find(x => x.label === 'Dragon bones into blessed bone shards');
-    if(dm && dm.from <= cur && cur < dm.to){
-      const pres = dm.pre.filter(k => !S.done.has(k));
-      if(pres.every(k => DB[k] && !excluded(k))){
-        const left = pres.filter(k => !unlockTried.has(k));
-        if(left.length){ left.forEach(k => unlockTried.add(k)); return {unlock:left, why:`Prayer toward ${T}: dragon bones from blue dragons, made into blessed bone shards`}; }
-        if(!pres.length && lvl(S, 'AGILITY') < 5) return skillChunk('AGILITY', 5, `Prayer toward ${T}: 5 Agility for the Taverley Dungeon pipe to the blue dragons`);
-        if(!pres.length) return null;
-      }
-    }
-    if(cur < prayerTop(o)){
-      /* then quests whose requirements need training, when that takes less time than stealing the
-         same Prayer XP in shards (37.5 Thieving XP per Prayer XP) */
-      if(!best && typeof SHARDS_PER_THIEVING_XP !== 'undefined'){
-        const th = bestMethod('THIEVING', Math.max(50, lvl(S, 'THIEVING')), S, o, true);
-        const thRate = th ? methRate(th, o) : 60000;
-        let bestRate = 0;
-        for(const e of Object.values(DB)){
-          if(e.type !== 'QUEST' || S.done.has(e.key) || excluded(e.key) || unlockTried.has(e.key)) continue;
-          const gain = Math.min((e.xp.PRAYER || 0) + lampGainFor(e, 'PRAYER', S, o), xpFor(T) - S.xp.PRAYER);
-          if(gain < 1000) continue;
-          const need = {}; let mins = 0, bad = false;
-          for(const x of closure(e.key, '', new Map()).keys()){
-            if(S.done.has(x)) continue;
-            if(excluded(x)){ bad = true; break; }
-            mins += entryMinutes(DB[x], o);
-            for(const [sk, v] of Object.entries(mergedReqs(DB[x], o))) if(SKILLS.includes(sk) && !v.rec) need[sk] = Math.max(need[sk] || 0, v.v);
-          }
-          if(bad || (need.PRAYER || 0) > cur) continue;
-          if(need.HERBLORE > Math.max(lvl(S, 'HERBLORE'), HERB_QUEST_LEVEL)) continue;
-          for(const [sk, v] of Object.entries(need)){ const t = reqTrainMinutes(S, sk, v, o); if(!isFinite(t)){ bad = true; break; } mins += t; }
-          if(bad) continue;
-          const shardMins = gain / m.stockPer / SHARDS_PER_THIEVING_XP / thRate * 60;
-          if(mins > shardMins) continue;
-          const rate = gain / Math.max(10, mins);
-          if(rate > bestRate){ bestRate = rate; best = {k:e.key, gain}; }
-        }
-      }
-      if(best){ unlockTried.add(best.k); return {unlock:[best.k], why:`Prayer toward ${T}: ${best.gain.toLocaleString()} Prayer XP from ${DB[best.k].name} before stealing for shards`}; }
-    }
-    if(typeof SHARDS_PER_THIEVING_XP === 'undefined' || lvl(S, 'THIEVING') >= 99) return null;
-    const goal = Math.min(T, cur + 1 + Math.floor((T - cur) / 2));
-    const shards = (xpFor(goal) - S.xp.PRAYER) / m.stockPer / 0.85 - ((S.items || {})[m.stock.toLowerCase()] || 0);
-    const thXp = Math.max(S.xp.THIEVING, xpFor(50)) + shards / SHARDS_PER_THIEVING_XP;
-    let L = lvlOf(thXp); if(xpFor(L) < thXp) L++;
-    L = Math.min(99, Math.max(lvl(S, 'THIEVING') + 1, L));
-    return skillChunk('THIEVING', L, `Stealing valuables for blessed bone shards: ${goal} Prayer (about ${Math.ceil(shards)} shards from statuettes)`);
+    if(!dm || !(dm.from <= cur && cur < dm.to)) return null;
+    const why = `Prayer toward ${T}: dragon bones from blue dragons (Taverley Dungeon), made into blessed bone shards`;
+    const pres = dm.pre.filter(k => !S.done.has(k) && DB[k] && !excluded(k));
+    const left = pres.filter(k => !unlockTried.has(k));
+    if(left.length){ left.forEach(k => unlockTried.add(k)); return {unlock:left, why}; }
+    if(lvl(S, 'AGILITY') < 5) return skillChunk('AGILITY', 5, `${why}: 5 Agility for the pipe to the blue dragons`);
+    return null;
   }
   /* Ironman Herblore: herbs come from herb runs. With none banked, the runs are switched on and
      Wintertodt passes the time while they collect (its supply crates hold herbs too) */
@@ -6367,10 +6298,14 @@ function trainingSupplies(S, p, o, bridge, all){
   const need = new Map(), madeXp = new Set();
   const add = (n, q) => need.set(n, (need.get(n) || 0) + q);
   const logs = logTable(p);
+  /* ironman Prayer: blessed bone shards already banked (stealing valuables earlier in the list) are used
+     first, 5 XP each, so they lower the dragon bones gathered */
+  let shardXp = p.skill === 'PRAYER' ? ((T.items || {})['blessed bone shards'] || 0) * 5 : 0;
   for(let l = lvlOf(startXp); l < p.level; l++){
     const lo = Math.max(startXp, XP[l]), hi = XP[l + 1];
     if(hi <= lo) continue;
-    const gain = hi - lo;
+    let gain = hi - lo;
+    if(shardXp > 0){ const u = Math.min(shardXp, gain); shardXp -= u; gain -= u; if(gain <= 0) continue; }
     const m = logs === VALE_LOGS ? null : bestMethod(p.skill, l, T, o, !!all, true);   /* costs (all): quest unlocks may be re-added later */
     if(logs !== VALE_LOGS && (!m || !m.gp)) continue;   /* gp-free methods need nothing gathered */
     if(p.skill === 'FLETCHING' && p.kind === 'SKILL'){

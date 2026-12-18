@@ -460,11 +460,10 @@ const METHODS = {
   HITPOINTS: [],
   PRAYER: [M(1,99,250000,'Dragon bones at gilded altar',{irate:8000,ilabel:'Bones at altar (limited supply)',gp:1}),
            /* Ironmen from 30: the bot's Prayer task makes banked bones into blessed bone shards (5 XP a shard).
-              Shards banked from stealing valuables go first (no supplies), then dragon bones gathered by
-              safespotting blue dragons in Taverley Dungeon (Dragon Slayer I, 5 Agility; the user, 2026-12-18):
-              50 shards, 250 XP a bone. Stealing valuables is no longer done just for shards: 43 Prayer would
-              take about 75 Thieving. The rate is the Prayer task itself; the bone gather is timed apart */
-           M(30,99,0,'Banked blessed bone shards',{irate:200000,isuffix:':SHARDS',stock:'Blessed bone shards',stockPer:5,ilabel:'Blessed bone shards (banked from stealing valuables)'}),
+              The method is always dragon bones, safespotted from blue dragons in Taverley Dungeon (Dragon Slayer I,
+              5 Agility; the user, 2026-12-18): 50 shards, 250 XP a bone. Shards already banked from stealing
+              valuables earlier in the list only lower the bones gathered; stealing is never done for shards
+              (43 Prayer would take about 75 Thieving). The rate is the Prayer task; the bone gather is timed apart */
            M(30,99,0,'Dragon bones into blessed bone shards',{irate:150000,isuffix:':SHARDS',gp:1,pre:'DRAGON_SLAYER_I,CHILDREN_OF_THE_SUN',req:'AGI:5',ilabel:'Dragon bones made into blessed bone shards (blue dragons, safespotted)'})],
   /* Ironmen leave Imp Catcher (it waits for Children of the Sun) out of the Magic route: Witch's Potion plus the X Marks the Spot and Client of Kourend lamps on Magic reach 10 */
   MAGIC: [M(1,7,0,'No method: quest XP',{unlock:'WITCHS_POTION,IMP_CATCHER',iunlock:'WITCHS_POTION,X_MARKS_THE_SPOT,CLIENT_OF_KOUREND'}),

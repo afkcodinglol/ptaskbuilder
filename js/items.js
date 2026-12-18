@@ -1044,10 +1044,14 @@ function trainingSupplies(S, p, o, bridge, all){
   const need = new Map(), madeXp = new Set();
   const add = (n, q) => need.set(n, (need.get(n) || 0) + q);
   const logs = logTable(p);
+  /* ironman Prayer: blessed bone shards already banked (stealing valuables earlier in the list) are used
+     first, 5 XP each, so they lower the dragon bones gathered */
+  let shardXp = p.skill === 'PRAYER' ? ((T.items || {})['blessed bone shards'] || 0) * 5 : 0;
   for(let l = lvlOf(startXp); l < p.level; l++){
     const lo = Math.max(startXp, XP[l]), hi = XP[l + 1];
     if(hi <= lo) continue;
-    const gain = hi - lo;
+    let gain = hi - lo;
+    if(shardXp > 0){ const u = Math.min(shardXp, gain); shardXp -= u; gain -= u; if(gain <= 0) continue; }
     const m = logs === VALE_LOGS ? null : bestMethod(p.skill, l, T, o, !!all, true);   /* costs (all): quest unlocks may be re-added later */
     if(logs !== VALE_LOGS && (!m || !m.gp)) continue;   /* gp-free methods need nothing gathered */
     if(p.skill === 'FLETCHING' && p.kind === 'SKILL'){
