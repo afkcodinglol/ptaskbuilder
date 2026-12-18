@@ -399,6 +399,8 @@ const GLASS_XP = [[17.5, 1, 4], [19, 4, 12], [25, 12, 42], [42.5, 42, 46], [52.5
 const SUPPLIES = {
   'PRAYER|Dragon bones at gilded altar': {items:[['Dragon bones', 252]]},
   'PRAYER|Blessed bone shards': {items:[['Blessed bone shards', 5], ['Jug of sunfire wine', 2000]]},
+  /* ironman Prayer: a dragon bone breaks into 50 blessed bone shards, 250 XP with sunfire wine */
+  'PRAYER|Dragon bones into blessed bone shards': {items:[['Dragon bones', 250]]},
   'MAGIC|Enchant sapphire jewellery': {items:[['Cosmic rune', 17.5], ['Water rune', 17.5], ['Sapphire ring', 17.5]]},
   'MAGIC|Enchant emerald jewellery': {items:[['Cosmic rune', 37], ['Air rune', 37 / 3], ['Emerald ring', 37]]},
   'MAGIC|Enchant topaz jewellery': {items:[['Cosmic rune', 59], ['Fire rune', 59 / 5], ['Topaz bracelet', 59]]},
@@ -820,6 +822,7 @@ function acquireMinutes(S, raw){
     /* chopping the logs and fletching them: about 4,000 arrow shafts or 250 unstrung bows an hour */
     else if(id === 'arrow shaft') t += (max - have) / 4000 * 60;
     else if(FLETCH_BOW_IDS.has(id)) t += (max - have) / 250 * 60;
+    else if(id === 'dragon bones') t += (max - have) / 40 * 60;   /* safespotting blue dragons: about 40 bones an hour (a guess) */
     else if(FOOD_IDS.has(id)) food[id] = max - have;
   });
   /* food: the walk to a cake stall, then about 15 cakes a minute */

@@ -752,16 +752,17 @@ function createPlanner(start, o){
     return {raw:`MINIGAME:WINTERTODT:${b}`, why:`Wintertodt while farm runs earn ${T} Farming (about ${Math.ceil(hours)}h of runs left): more seeds`};
   }
   P.emit = emit;
-  /* Ironman Prayer from 30: blessed bone shards banked from stealing valuables (statuettes). Short of
-     them, stealing valuables comes first, enough Thieving for the shards (and coins) the Prayer needs */
+  /* Ironman Prayer from 30: blessed bone shards banked from stealing valuables (statuettes) first. Short of
+     them: Prayer quests, then dragon bones made into shards (their quests and Agility first). Stealing
+     valuables for shards is the last resort, only when dragon bones are out of reach */
   function shardStep(s, cur, T){
     if(s !== 'PRAYER' || o.mode !== 'iron' || cur < 30) return null;
     const m = METHODS.PRAYER.find(x => x.stock && x.from <= cur && cur < x.to);
     if(!m || stockLevelSafe(m, S) > cur) return null;
     /* Prayer from quests first (the user's rule: quests to 43): any quest that gives Prayer XP or a
        Prayer lamp and can be done right now with no training */
+    let best = null;
     if(cur < prayerTop(o)){
-      let best = null;
       /* a Prayer quest already in this plan comes first (it is done anyway): Holy Grail, One Small Favour */
       for(const k of planned){
         const e = DB[k];
@@ -781,6 +782,22 @@ function createPlanner(start, o){
         for(const x of closure(e.key, '', new Map()).keys()) if(!S.done.has(x) && (excluded(x) || missingReqs(DB[x], S, o).some(q => !q.rec && q.t !== 'pre'))){ ok = false; break; }
         if(ok) best = {k:e.key, gain};
       }
+    }
+    if(best){ unlockTried.add(best.k); return {unlock:[best.k], why:`Prayer toward ${T}: ${best.gain.toLocaleString()} Prayer XP from ${DB[best.k].name}`}; }
+    /* Dragon bones made into shards (blue dragons in Taverley Dungeon): Dragon Slayer I, Children of the Sun
+       (the Teomat) and 5 Agility come first; Prayer then trains on gathered dragon bones (the user,
+       2026-12-18), not on stealing valuables for shards */
+    const dm = METHODS.PRAYER.find(x => x.label === 'Dragon bones into blessed bone shards');
+    if(dm && dm.from <= cur && cur < dm.to){
+      const pres = dm.pre.filter(k => !S.done.has(k));
+      if(pres.every(k => DB[k] && !excluded(k))){
+        const left = pres.filter(k => !unlockTried.has(k));
+        if(left.length){ left.forEach(k => unlockTried.add(k)); return {unlock:left, why:`Prayer toward ${T}: dragon bones from blue dragons, made into blessed bone shards`}; }
+        if(!pres.length && lvl(S, 'AGILITY') < 5) return skillChunk('AGILITY', 5, `Prayer toward ${T}: 5 Agility for the Taverley Dungeon pipe to the blue dragons`);
+        if(!pres.length) return null;
+      }
+    }
+    if(cur < prayerTop(o)){
       /* then quests whose requirements need training, when that takes less time than stealing the
          same Prayer XP in shards (37.5 Thieving XP per Prayer XP) */
       if(!best && typeof SHARDS_PER_THIEVING_XP !== 'undefined'){
@@ -1531,8 +1548,23 @@ function createPlanner(start, o){
       }
       return c;
     };
+    /* quick quests that give a lot of quest points first (the user, 2026-12-18: easy quests for Dragon
+       Slayer I's 32): quest points per minute, the quest and its prerequisites together (prerequisite
+       quests already planned or done cost nothing); the optimal order breaks ties */
+    const qpRate = new Map();
+    const rateOf = e => {
+      if(qpRate.has(e.key)) return qpRate.get(e.key);
+      let qp = 0, mins = 0;
+      for(const kk of closure(e.key, '', new Map()).keys()){
+        if(S.done.has(kk) || needed.has(kk) || !DB[kk]) continue;
+        qp += DB[kk].qp || 0; mins += entryMinutes(DB[kk], o);
+      }
+      const r = qp / Math.max(5, mins);
+      qpRate.set(e.key, r);
+      return r;
+    };
     const cands = Object.values(DB).filter(e => e.type === 'QUEST' && e.qp > 0 && !S.done.has(e.key) && !needed.has(e.key))
-      .sort((a, b) => pri(a.key) - pri(b.key));
+      .sort((a, b) => rateOf(b) - rateOf(a) || pri(a.key) - pri(b.key));
     for(const e of cands){
       if(proj >= qpNeed) break;
       if(needed.has(e.key)) continue;

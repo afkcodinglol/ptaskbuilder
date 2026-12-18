@@ -129,7 +129,7 @@ q('A_PORCINE_OF_INTEREST','A Porcine of Interest',1,'n','','','SLA:1000',{rec:'M
 q('ANIMAL_MAGNETISM','Animal Magnetism',1,'i','SLA:18,CRA:19,RNG:30,WC:35','THE_RESTLESS_GHOST,ERNEST_THE_CHICKEN,PRIEST_IN_PERIL','CRA:1000,FLE:1000,SLA:1000,WC:2500');
 q('MERLINS_CRYSTAL',"Merlin's Crystal",6,'i','MAG:35,HP:20','','FM:1000');
 q('HOLY_GRAIL','Holy Grail',2,'i','ATT:20,MAG:35,HP:20','MERLINS_CRYSTAL','DEF:15300,PRA:11000',{melee:'ATT:40,STR:40',note:'Black Knight Titan is fought in melee with Excalibur: 40 Attack and 40 Strength'});
-q('DRAGON_SLAYER_I','Dragon Slayer I',2,'e','QP:32,MAG:41','','DEF:18650,STR:18650',{rec:'PRA:43'});
+q('DRAGON_SLAYER_I','Dragon Slayer I',2,'e','QP:32,MAG:41','','DEF:18650,STR:18650',{note:'The bot does it on a low-level account now (no 43 Prayer; the user, 2026-12-18)'});
 q('LOST_CITY','Lost City',3,'e','CRA:31,WC:36,MAG:39','','CRA:1500,WC:1500');
 q('WHAT_LIES_BELOW','What Lies Below',1,'i','RC:35,MAG:35,HP:20,MIN:42','RUNE_MYSTERIES','DEF:2000,RC:8000');
 q('THE_DIG_SITE','The Dig Site',2,'i','AGI:10,HER:10,THI:25','DRUIDIC_RITUAL','HER:2000,MIN:15300');
@@ -459,10 +459,13 @@ const METHODS = {
   RANGED: CRAB.map(([a,b,r]) => M(a,b,Math.round(r*1.05),'Crabs (ranged)')),
   HITPOINTS: [],
   PRAYER: [M(1,99,250000,'Dragon bones at gilded altar',{irate:8000,ilabel:'Bones at altar (limited supply)',gp:1}),
-           /* Ironmen from 30: the bot's Prayer task gets bones and makes them into blessed bone shards itself
-              (the user, 2026-12-18), so it no longer runs only on shards banked from stealing valuables (those
-              still go first). 25,000 XP an hour is a guess with the bone gathering included */
-           M(30,99,0,'Bones into blessed bone shards',{irate:25000,isuffix:':SHARDS',ilabel:'Bones made into blessed bone shards (the bot gets the bones)'})],
+           /* Ironmen from 30: the bot's Prayer task makes banked bones into blessed bone shards (5 XP a shard).
+              Shards banked from stealing valuables go first (no supplies), then dragon bones gathered by
+              safespotting blue dragons in Taverley Dungeon (Dragon Slayer I, 5 Agility; the user, 2026-12-18):
+              50 shards, 250 XP a bone. Stealing valuables is no longer done just for shards: 43 Prayer would
+              take about 75 Thieving. The rate is the Prayer task itself; the bone gather is timed apart */
+           M(30,99,0,'Banked blessed bone shards',{irate:200000,isuffix:':SHARDS',stock:'Blessed bone shards',stockPer:5,ilabel:'Blessed bone shards (banked from stealing valuables)'}),
+           M(30,99,0,'Dragon bones into blessed bone shards',{irate:150000,isuffix:':SHARDS',gp:1,pre:'DRAGON_SLAYER_I,CHILDREN_OF_THE_SUN',req:'AGI:5',ilabel:'Dragon bones made into blessed bone shards (blue dragons, safespotted)'})],
   /* Ironmen leave Imp Catcher (it waits for Children of the Sun) out of the Magic route: Witch's Potion plus the X Marks the Spot and Client of Kourend lamps on Magic reach 10 */
   MAGIC: [M(1,7,0,'No method: quest XP',{unlock:'WITCHS_POTION,IMP_CATCHER',iunlock:'WITCHS_POTION,X_MARKS_THE_SPOT,CLIENT_OF_KOUREND'}),
           M(7,27,25000,'Enchant sapphire jewellery',{irate:10000,gp:1}), M(27,49,40000,'Enchant emerald jewellery',{irate:14000,gp:1}),
@@ -583,7 +586,7 @@ const SUBTASKS = {
     {suffix:'COOK', sprite:'Lobster', label:'Regular food', desc:'Prioritises regular food cooking', from:1, rate:40000},
     {suffix:'BANK', sprite:'Raw_lobster', label:'Cook banked food', desc:'Cooks raw food from the bank (meant for ironmen)', from:1, rate:60000, native:1}],
   PRAYER: [
-    {suffix:'SHARDS', sprite:'Blessed_bone_shards', label:'Blessed bone shards', desc:'Blessed bone shards (the ironman default; the bot makes its bones into shards)', from:30, rate:25000, native:1}],
+    {suffix:'SHARDS', sprite:'Blessed_bone_shards', label:'Blessed bone shards', desc:'Blessed bone shards (the ironman default; banked shards, then dragon bones made into shards)', from:30, rate:150000, native:1}],
   THIEVING: [
     {suffix:'BJ', sprite:'Willow_blackjack', label:'Blackjacking', desc:'Blackjacking (needs The Feud)', from:45, rate:150000, pre:'THE_FEUD'},
     {suffix:'VARLAMORE', sprite:'Sunbeam_ale', label:'Stealing valuables', desc:'Stealing valuables in Varlamore (needs Children of the Sun)', from:50, rate:72000, pre:'CHILDREN_OF_THE_SUN'}],
