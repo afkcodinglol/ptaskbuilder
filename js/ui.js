@@ -2981,7 +2981,9 @@ function openAcquire(seed){
     const have = new Set(rows.map(r => acqKey(r.name)).filter(Boolean).map(acquireName));
     let last = '';
     $('#qiGrid').innerHTML = list.map(x => {
-      const ok = canAcquire(x.key, sim.end), need = ok ? '' : acqInfo(x.name, sim.end).txt.replace(/<[^>]+>/g, '').replace(/^[^:]*: ?/, '');
+      const ok = canAcquire(x.key, sim.end), d = ACQUIRE_ITEMS[x.key];
+      const need = ok || !d ? '' : Object.entries(d.req).filter(([k, v]) => v > 1 && lvl(sim.end, k) < v).map(([k, v]) => `${v} ${SKILL_LABEL(k)}`)
+        .concat(d.pre.filter(k => !sim.end.done.has(k)).map(k => DB[k] ? DB[k].name : k)).join(', ');
       const head = !quest && x.grp !== last ? `<div class="acq-qhead">${esc(last = x.grp)}</div>` : '';
       const tip = quest ? `${x.name}: ${x.total} for every quest${x.tool ? ' (a tool, kept)' : ''}\n${x.quests.join(', ')}` : `${x.name}${x.sk ? `: ${x.lvl} ${SKILL_LABEL(x.sk)}` : ''}`;
       return `${head}<div role="button" tabindex="0" class="acq-qi${have.has(x.name) ? ' on' : ''}${ok ? '' : ' acq-qlock'}" data-k="${esc(x.name)}" title="${esc(tip + (need ? '\nNeeds ' + need : ''))}">
@@ -3359,7 +3361,7 @@ document.addEventListener('mouseover', e => {
     o.textContent = el.dataset.otip;
     o.classList.remove('on'); void o.offsetWidth; o.classList.add('on');
     otipPlace();
-  }, OTIP_WAIT);
+  }, el.closest('.osw-acq') ? 0 : OTIP_WAIT);   /* the Acquire window's item tiles: at once (the user, 2026-12-18) */
 });
 document.addEventListener('mousemove', e => {
   if(!otipEl) return;
