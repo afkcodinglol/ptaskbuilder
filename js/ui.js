@@ -2877,13 +2877,15 @@ const acqKey = name => { const n = cleanName(name).toLowerCase(); return n ? Obj
    comma, & or - would break the task or name no item, so they never get in */
 const acqTidy = v => v.replace(/[^A-Za-z0-9 ()]/g, '').replace(/^\s+/, '').replace(/\s{2,}/g, ' ').toLowerCase().replace(/^[a-z]/, c => c.toUpperCase());
 /* (a capital first letter and the rest lowercase, as every bot item name and wiki sprite file is: iron ORE -> Iron ore) */
+/* items the bot doesn't buy or make with a skill */
+const ACQ_HOW_ITEM = {'Dragon bones':'Blue dragons, Taverley Dungeon', 'Cake':'Stolen at a cake stall'};
 function acqInfo(name, S){
   const n = name.trim().toLowerCase();
   if(!n) return {cls:'', txt:'Type an item, or pick one from the list'};
   if(NOT_BUYABLE[n]) return {cls:'rw-bad', txt:`Can't be gathered: ${NOT_BUYABLE[n]}`};
   const key = acqKey(n);
   if(!key) return {cls:'acq-unk', txt:'Not an item the bot can gather: pick one from the list'};
-  const d = ACQUIRE_ITEMS[key], how = (ACQ_HOW.find(([sk]) => d.req[sk]) || [null, 'Bought from a shop'])[1];
+  const d = ACQUIRE_ITEMS[key], how = ACQ_HOW_ITEM[key] || (ACQ_HOW.find(([sk]) => d.req[sk]) || [null, 'Bought from a shop'])[1];
   const need = Object.entries(d.req).filter(([sk, v]) => v > 1).map(([sk, v]) => `<em class="${lvl(S, sk) >= v ? 'rw-ok' : 'rw-bad'}">${skillImg(sk)}${v}</em>`)
     .concat(d.pre.map(k => `<em class="${S.done.has(k) ? 'rw-ok' : 'rw-bad'}">${esc(DB[k] ? DB[k].name : k)}</em>`));
   return {cls:canAcquire(key, S) ? 'acq-ok' : 'acq-no', txt:`${how}${need.length ? ': ' + need.join(' ') : ''}`, key};
@@ -2915,7 +2917,7 @@ function questItemList(){
    fish) and the supplies it buys for training (runes, seeds, glass, feathers, vials), by group */
 const SM_GROUPS = [['WOODCUTTING', 'Logs'], ['MINING', 'Ores'], ['SMITHING', 'Bars'], ['CRAFTING', 'Crafting'], ['FLETCHING', 'Bows'],
   ['HERBLORE', 'Herbs and potions'], ['COOKING', 'Food']];
-const SM_EXTRA = {Runes:/ rune$/, Fish:/^Raw |^(Swordfish|Lobster)$/, Seeds:/ seed$/,
+const SM_EXTRA = {Runes:/ rune$/, Fish:/^Raw |^(Swordfish|Lobster)$/, Bones:/^Dragon bones$/, Seeds:/ seed$/,
   Supplies:/^(Molten glass|Feather|Fishing bait|Vial of water|Eye of newt|Steel nails|Compost|Bucket of water|Jug of water|Bow string|Oak longbow|Willow longbow)$/};
 let SM_CACHE = null;
 function skillMatList(){
@@ -2996,7 +2998,9 @@ function openAcquire(seed){
     r.min = Math.max(1, parseInt(el.querySelector('.acq-min').value, 10) || 1);
     r.max = Math.max(r.min, parseInt(el.querySelector('.acq-max').value, 10) || r.min);
   });
-  const good = r => { const k = acqKey(r.name); return k && !NOT_BUYABLE[acquireName(k).toLowerCase()] ? k : null; };
+  /* an item a quest unlocks (dragon bones: Dragon Slayer I) can't be added until the list gets there */
+  const locked = k => { const d = ACQUIRE_ITEMS[k]; return !!(d && d.pre.length && !canAcquire(k, S)); };
+  const good = r => { const k = acqKey(r.name); return k && !NOT_BUYABLE[acquireName(k).toLowerCase()] && !locked(k) ? k : null; };
   const raw = () => 'ACQUIRE:' + rows.filter(r => r.name).map(r => `${acquireName(good(r) || r.name)},${r.min}-${r.max}`).join('&');
   const refresh = () => {
     read();
@@ -3010,11 +3014,11 @@ function openAcquire(seed){
       const mx = el.querySelector('.acq-max');
       mx.classList.toggle('acq-warn', (parseInt(mx.value, 10) || 0) < r.min);
     });
-    const named = rows.filter(r => r.name), bad = named.filter(r => !good(r)).length;
+    const named = rows.filter(r => r.name), bad = named.filter(r => !good(r)).length, lockedN = named.filter(r => acqKey(r.name) && locked(acqKey(r.name))).length;
     const ok = named.length && !bad;
     $('#acqCode').textContent = named.length ? raw() : 'ACQUIRE:';
     $('#acqCode').classList.toggle('acq-badcode', !!bad);
-    $('#acqMsg').textContent = !named.length ? 'Name an item to gather' : bad ? `${bad === 1 ? 'One item isn\'t' : bad + ' items aren\'t'} one the bot can gather: pick from the list` : '';
+    $('#acqMsg').textContent = !named.length ? 'Name an item to gather' : lockedN === bad && bad ? `Your list doesn't meet ${bad === 1 ? 'this item\'s' : 'these items\''} requirements yet: add those first` : bad ? `${bad === 1 ? 'One item isn\'t' : bad + ' items aren\'t'} one the bot can gather: pick from the list` : '';
     $('#rwGo').disabled = !ok;
     $('#rwGo').textContent = rows.filter(r => r.name).length > 1 ? `Add Task (${rows.filter(r => r.name).length} Items)` : 'Add Task';
   };
@@ -3034,6 +3038,7 @@ function openAcquire(seed){
     const qi = ev.target.closest('.acq-qi');
     if(qi){
       read();
+      if(qi.classList.contains('acq-qlock') && locked(acqKey(qi.dataset.k)) && !rows.some(r => acqKey(r.name) === acqKey(qi.dataset.k))) return;
       const it = (qiOpen === 'quest' ? questItemList() : skillMatList()).find(x => x.name === qi.dataset.k), at = rows.findIndex(r => { const k = acqKey(r.name); return k && acquireName(k) === it.name; });
       if(at >= 0){ rows.splice(at, 1); if(!rows.length) rows.push({name:'', min:1, max:1}); }
       else {

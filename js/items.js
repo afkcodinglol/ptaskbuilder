@@ -478,6 +478,9 @@ const ACQUIRE_ITEMS = (() => {
   add('Shantay pass|Desert shirt|Desert robe|Desert boots|Bronze med helm|Iron chainbody');
   /* swamp paste: shops (Khazard General Store 42, Seb's Shipyard Supplies 39, charter ship traders 75) */
   add('Swamp paste');
+  /* dragon bones: the bot kills blue dragons in Taverley Dungeon (the user, 2026-12-18): Dragon Slayer I and
+     5 Agility (the pipe shortcut) */
+  add('Dragon bones', 'AGI:5', 'DRAGON_SLAYER_I');
   /* strung bows: archery shops (Lowe's in Varrock, Brian's in Rimmington; OSRS Wiki): oak longbow 160,
      willow longbow 320, so no Fletching level or bow string is needed */
   add('Oak longbow|Willow longbow');
