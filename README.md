@@ -378,8 +378,9 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
   combat training) and The Forsaken Tower (a memoirs page worth 20 teleport charges), with no combat
   training (24 Hitpoints from Witch's House).
   The other page quests (The Queen of Thieves, The Depths of Despair, Tale of the Righteous, The Ascent
-  of Arceuus) are woven in only on long lists: 20 charges last a long time, so another page goes in about
-  every 20 hours of tasks, at the first task where it needs no training. A page is never worth training
+  of Arceuus) are woven in as the book runs down: the bot spends about one charge a task travelling (a list
+  ran dry 24 tasks after The Forsaken Tower, in Prince Ali Rescue), so another page goes in every 16 tasks
+  (4 charges to spare), at the first task where it needs no training. A page is never worth training
   for, so one out of reach is left out. With the ironman starter in the list (it does
   these quests) the opener is left out. Without the opener (the starter in the list) The Ascent of Arceuus
   still gets its 12 Hunter from quests, not training: early quests that give Hunter XP, the Natural History

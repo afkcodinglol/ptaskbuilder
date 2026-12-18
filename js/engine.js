@@ -1818,12 +1818,14 @@ function needsCombat(list){
 
 /* ---------------- Kharedst's memoirs pages ----------------
    Client of Kourend gives Kharedst's memoirs (teleports around Kourend); each of these quests gives a page
-   worth 20 charges. The ironman opener does The Forsaken Tower; 20 charges last a long list, so another
-   page goes in only after MEMOIR_GAP minutes of tasks since the last one, at the first task where the
-   account can do it with no training (once Client of Kourend is done). A page is never worth training
+   worth 20 charges. The ironman opener does The Forsaken Tower. The bot spends charges on its travel
+   between tasks: a list ran dry 24 tasks after The Forsaken Tower's page, partway into Prince Ali Rescue
+   (the user, 2026-12-18), so about one charge a task. Another page goes in MEMOIR_TASKS tasks after the
+   last one (4 charges to spare), at the first task where the account can do it with no training (once
+   Client of Kourend is done). A page is never worth training
    for: one out of reach waits (a page quest the plan already has moves up the same way). */
 const MEMOIR_PAGES = ['THE_FORSAKEN_TOWER', 'THE_QUEEN_OF_THIEVES', 'THE_DEPTHS_OF_DESPAIR', 'TALE_OF_THE_RIGHTEOUS', 'THE_ASCENT_OF_ARCEUUS'];
-const MEMOIR_GAP = 1200;   /* about 20 hours of tasks per page */
+const MEMOIR_TASKS = 16;   /* tasks a page's 20 charges cover, with 4 to spare */
 const MEMOIR_WHY = "Kharedst's memoirs page: 20 more Kourend teleport charges";
 function weaveMemoir(list, start, o){
   if(o.mode !== 'iron') return list;
@@ -1833,7 +1835,7 @@ function weaveMemoir(list, start, o){
   const ready = (k, S) => !S.done.has(k) && !missingReqs(DB[k], S, o).some(m => o.enforceRec || !m.rec);
   const orig = list;
   list = list.slice();
-  let lastT = 0, from = 0, changed = false;
+  let lastI = 0, from = 0, changed = false;
   /* The Ascent of Arceuus needs 12 Hunter (1,584 XP) and no Hunter training goes into it: Hunter XP from
      quests the list already has early counts first (not Sheep Herder: it got bot accounts banned); short of
      12, the Natural History Quiz (1,000 Hunter XP) goes in right after the opener, and if that is still
@@ -1881,10 +1883,7 @@ function weaveMemoir(list, start, o){
     }
   }
   for(let guard = 0; guard < 12 && pend.length; guard++){
-    const sim = simulate(list, start, o), times = [];
-    let T = 0;
-    sim.rows.forEach((r, i) => { times[i] = T; T += r.minutes || 0; });
-    times[list.length] = T;
+    const sim = simulate(list, start, o);
     /* nothing goes inside the opener or before the ironman starter, or between a gather and its task */
     let floor = 0;
     list.forEach((t, i) => { if(t.hc || sim.rows[i].p.kind === 'STARTER') floor = i + 1; });
@@ -1893,19 +1892,18 @@ function weaveMemoir(list, start, o){
       const p = sim.rows[i].p;
       /* pages done by an earlier task (the ironman starter does three) */
       const gone = pend.filter(k => sim.states[i].done.has(k));
-      if(gone.length){ pend = pend.filter(k => !gone.includes(k)); lastT = times[i]; if(!pend.length) break; }
+      if(gone.length){ pend = pend.filter(k => !gone.includes(k)); lastI = i; if(!pend.length) break; }
       if(p.kind === 'QUEST' && pend.includes(p.key)){
         /* a page quest already here (nothing earlier could take it) */
-        pend = pend.filter(k => k !== p.key); lastT = times[i]; from = i + 1; continue;
+        pend = pend.filter(k => k !== p.key); lastI = i; from = i + 1; continue;
       }
       if(i < floor || (i > 0 && /^ACQUIRE:/i.test(list[i - 1].raw))) continue;
       const S = sim.states[i];
       if(!S.done.has('QUEST:CLIENT_OF_KOUREND')) continue;
-      const gap = times[i] - lastT;
-      if(gap < MEMOIR_GAP) continue;
+      if(i - lastI < MEMOIR_TASKS) continue;
       const at = k => { const j = list.findIndex((t, n) => n >= i && parseRaw(t.raw).key === k && parseRaw(t.raw).kind === 'QUEST'); return j < 0 ? 1e9 : j; };
       const can = pend.filter(k => ready(k, S)).sort((a, b) => at(a) - at(b));
-      let add = null, k = null, spent = 0;
+      let add = null, k = null;
       if(can.length){
         k = can[0];
         const j = at(k), old = j < 1e9 ? list[j] : null;
@@ -1918,7 +1916,7 @@ function weaveMemoir(list, start, o){
       list.splice(i, 0, ...add);
       pend = pend.filter(x => x !== k);
       from = i + add.length;
-      lastT = times[i] + spent;
+      lastI = i;
       acted = changed = true;
     }
     if(!acted) break;
