@@ -360,11 +360,10 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
   in short chunks right after the unlock and the rogue outfit comes next: its double house keys make
   stealing valuables about 15% faster, so the coin chunks wait for it (coins needed right away first).
   With Quest XP before training on (it covers Canifis rooftop), those chunks stop at 40 and the outfit waits for quests to reach 50. Stealing valuables also drops blessed bone statuettes (12/6,250 per valuable, 125
-  shards each: Thieving 50 to 60 banks about 920 shards, 4,600 Prayer XP). Ironman Prayer from 30 runs
-  on those banked shards: Prayer quests come first (ones already in the plan, then ones worth their
-  training), and any Prayer still short gets stealing valuables for the shards it needs. Prayer training
-  uses the banked shards up (5 XP each): about 68,000 shards from Thieving 50 to 99 reach Prayer 59 or so,
-  and Prayer past that is bones at an altar. Bought supplies
+  shards each: Thieving 50 to 60 banks about 920 shards, 4,600 Prayer XP). Ironman Prayer from 30 is now a
+  plain `SKILL:PRAYER:<level>:SHARDS` task at any level: the bot gets bones and makes them into blessed bone
+  shards itself (about 25,000 XP an hour, a guess), so no stealing valuables goes in for shards any more.
+  Shards banked from stealing valuables are still used up first (5 XP each). Bought supplies
   count toward coins too: molten glass (sand and soda ash, 10 coins), sawmill planks for quests and
   Mahogany Homes (100 / 250 / 500 / 1,500), and big costs are earned ahead at a pace of 60 minutes
   of stealing per 90 minutes of other tasks.

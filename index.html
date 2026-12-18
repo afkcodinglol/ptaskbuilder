@@ -1502,7 +1502,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-18 08:36">v1.227</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-18 08:41">v1.228</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -2288,9 +2288,10 @@ const METHODS = {
   RANGED: CRAB.map(([a,b,r]) => M(a,b,Math.round(r*1.05),'Crabs (ranged)')),
   HITPOINTS: [],
   PRAYER: [M(1,99,250000,'Dragon bones at gilded altar',{irate:8000,ilabel:'Bones at altar (limited supply)',gp:1}),
-           /* Blessed bone shards come from stealing valuables (blessed bone statuettes): Prayer from 30 runs
-              on the shards banked so far; the planner adds stealing valuables when it needs more */
-           M(30,99,0,'Banked blessed bone shards',{irate:200000,isuffix:':SHARDS',stock:'Blessed bone shards',stockPer:5,ilabel:'Blessed bone shards (banked from stealing valuables)'})],
+           /* Ironmen from 30: the bot's Prayer task gets bones and makes them into blessed bone shards itself
+              (the user, 2026-12-18), so it no longer runs only on shards banked from stealing valuables (those
+              still go first). 25,000 XP an hour is a guess with the bone gathering included */
+           M(30,99,0,'Bones into blessed bone shards',{irate:25000,isuffix:':SHARDS',ilabel:'Bones made into blessed bone shards (the bot gets the bones)'})],
   /* Ironmen leave Imp Catcher (it waits for Children of the Sun) out of the Magic route: Witch's Potion plus the X Marks the Spot and Client of Kourend lamps on Magic reach 10 */
   MAGIC: [M(1,7,0,'No method: quest XP',{unlock:'WITCHS_POTION,IMP_CATCHER',iunlock:'WITCHS_POTION,X_MARKS_THE_SPOT,CLIENT_OF_KOUREND'}),
           M(7,27,25000,'Enchant sapphire jewellery',{irate:10000,gp:1}), M(27,49,40000,'Enchant emerald jewellery',{irate:14000,gp:1}),
@@ -2411,7 +2412,7 @@ const SUBTASKS = {
     {suffix:'COOK', sprite:'Lobster', label:'Regular food', desc:'Prioritises regular food cooking', from:1, rate:40000},
     {suffix:'BANK', sprite:'Raw_lobster', label:'Cook banked food', desc:'Cooks raw food from the bank (meant for ironmen)', from:1, rate:60000, native:1}],
   PRAYER: [
-    {suffix:'SHARDS', sprite:'Blessed_bone_shards', label:'Blessed bone shards', desc:'Blessed bone shards (the ironman default; shards come from stealing valuables)', from:30, rate:200000, native:1}],
+    {suffix:'SHARDS', sprite:'Blessed_bone_shards', label:'Blessed bone shards', desc:'Blessed bone shards (the ironman default; the bot makes its bones into shards)', from:30, rate:25000, native:1}],
   THIEVING: [
     {suffix:'BJ', sprite:'Willow_blackjack', label:'Blackjacking', desc:'Blackjacking (needs The Feud)', from:45, rate:150000, pre:'THE_FEUD'},
     {suffix:'VARLAMORE', sprite:'Sunbeam_ale', label:'Stealing valuables', desc:'Stealing valuables in Varlamore (needs Children of the Sun)', from:50, rate:72000, pre:'CHILDREN_OF_THE_SUN'}],
