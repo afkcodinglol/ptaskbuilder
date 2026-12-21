@@ -2881,7 +2881,7 @@ const acqKey = name => { const n = cleanName(name).toLowerCase(); return n ? Obj
 const acqTidy = v => v.replace(/[^A-Za-z0-9 ()]/g, '').replace(/^\s+/, '').replace(/\s{2,}/g, ' ').toLowerCase().replace(/^[a-z]/, c => c.toUpperCase());
 /* (a capital first letter and the rest lowercase, as every bot item name and wiki sprite file is: iron ORE -> Iron ore) */
 /* items the bot doesn't buy or make with a skill */
-const ACQ_HOW_ITEM = {'Dragon bones':'Blue dragons, Taverley Dungeon', 'Cake':'Stolen at a cake stall'};
+const ACQ_HOW_ITEM = {'Dragon bones':'Blue dragons, Taverley Dungeon', 'Cake':'Stolen at a cake stall', 'Soda ash':'Giant seaweed cooked first, then bought'};
 function acqInfo(name, S){
   const n = name.trim().toLowerCase();
   if(!n) return {cls:'', txt:'Type an item, or pick one from the list'};
@@ -2921,7 +2921,7 @@ function questItemList(){
 const SM_GROUPS = [['WOODCUTTING', 'Logs'], ['MINING', 'Ores'], ['SMITHING', 'Bars'], ['CRAFTING', 'Crafting'], ['FLETCHING', 'Bows'],
   ['HERBLORE', 'Herbs and potions'], ['COOKING', 'Food']];
 const SM_EXTRA = {Runes:/ rune$/, Fish:/^Raw |^(Swordfish|Lobster)$/, Bones:/^Dragon bones$/, Seeds:/ seed$/,
-  Supplies:/^(Molten glass|Feather|Fishing bait|Vial of water|Eye of newt|Steel nails|Compost|Bucket of water|Jug of water|Bow string|Oak longbow|Willow longbow)$/};
+  Supplies:/^(Molten glass|Soda ash|Feather|Fishing bait|Vial of water|Eye of newt|Steel nails|Compost|Bucket of water|Jug of water|Bow string|Oak longbow|Willow longbow)$/};
 let SM_CACHE = null;
 function skillMatList(){
   if(SM_CACHE) return SM_CACHE;

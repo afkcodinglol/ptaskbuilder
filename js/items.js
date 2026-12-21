@@ -234,7 +234,7 @@ const SHOP_PRICE = {'Air rune':5, 'Water rune':5, 'Earth rune':5, 'Fire rune':5,
      sawmill fee (OSRS Wiki), logs gathered */
   'Molten glass':10, 'Swamp paste':42, 'Plank':100, 'Raw shrimps':5, 'Raw herring':10,
   'Bread':12, 'Cake':0, 'Pot of flour':10, 'Cabbage':1, 'Onion':3, 'Lemon':2, 'Raw chicken':1, 'Stew':20, 'Papyrus':10,
-  'Bag of salt':10, 'Empty sack':1, 'Seaweed':5, 'Compost':20, 'Raw cod':10, 'Raw sardine':10, 'Raw mackerel':15, 'Raw tuna':40,
+  'Bag of salt':10, 'Empty sack':1, 'Seaweed':5, 'Soda ash':5, 'Compost':20, 'Raw cod':10, 'Raw sardine':10, 'Raw mackerel':15, 'Raw tuna':40,
   'Raw shark':170, 'Pink skirt':2, 'Fake beard':1, 'Kharidian headpiece':1, 'Bolt of cloth':650, 'Bronze axe':16, 'Steel longsword':500,
   'Steel mace':225, 'Steel warhammer':640, 'Steel dagger':125, 'Black dagger':240, 'Mithril 2h sword':2600, 'Black full helm':1372,
   'Black platebody':3840, 'Black platelegs':1920, 'Steel platebody':2000, 'Steel platelegs':1000, 'Cooked meat':4, 'Cup of tea':10,
@@ -488,6 +488,8 @@ const ACQUIRE_ITEMS = (() => {
   add('Oak longbow|Willow longbow');
   /* other quest items NPC shops sell (OSRS Wiki shop tables; shops behind a late unlock left out) */
   add('Cake', 'THI:5');   /* stolen at a cake stall: the bot's food gather (the user, 2026-12-18) */
+  /* soda ash: the bot cooks banked giant seaweed into it first, then buys the rest (the user, 2026-12-21) */
+  add('Soda ash');
   add('Bread|Pot of flour|Cabbage|Onion|Lemon|Raw chicken|Stew|Papyrus|Bag of salt|Empty sack|Seaweed|Compost');
   add('Raw cod|Raw sardine|Raw mackerel|Raw tuna|Raw shark');   /* Frankie's Fishing Emporium */
   add('Pink skirt|Fake beard|Kharidian headpiece|Bolt of cloth');

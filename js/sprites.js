@@ -71,7 +71,7 @@ const TASK_SPRITES = {
   "DIARY:KANDARIN_EASY":"Kandarin_headgear_1", "DIARY:FREMENNIK_EASY":"Fremennik_sea_boots_1",
   "MILESTONE:DRAGON_DEFENDER":"Dragon_defender", "MILESTONE:RUNE_DEFENDER":"Rune_defender",
   "MILESTONE:FAIRY_RINGS":"Fairy_ring_icon", "MILESTONE:UNLOCK_PIETY":"Piety", "MILESTONE:ROGUES_OUTFIT":"Rogue_mask",
-  "MILESTONE:ROCK_CAKE":"Dwarven_rock_cake_(hot)", "MILESTONE:BLACK_MASK":"Black_mask", "IRON_STARTER_PART1":"Ironman_chat_badge",
+  "MILESTONE:ROCK_CAKE":"Dwarven_rock_cake_(hot)", "MILESTONE:BLACK_MASK":"Black_mask", "MILESTONE:ANTIDRAGON_SHIELD":"Anti-dragon_shield", "IRON_STARTER_PART1":"Ironman_chat_badge",
   "MINIGAME:WINTERTODT":"Bruma_torch", "MINIGAME:MLM":"Prospector_helmet", "MINIGAME:GF":"Colossal_blade",
   "MINIGAME:LIBRARY":"Dark_manuscript", "MINIGAME:RUMOURS":"Guild_hunter_headwear",
   "MINIGAME:HUNTER_RUMOURS":"Guild_hunter_headwear", "MINIGAME:VALE_TOTEMS":"Fletching_knife", "MINIGAME:MTA":"Master_wand",

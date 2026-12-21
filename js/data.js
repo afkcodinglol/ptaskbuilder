@@ -304,6 +304,7 @@ ms('UNLOCK_PIETY','Piety and Chivalry','ATT:60,STR:50','KINGS_RANSOM','e',{note:
 DB['MILESTONE:UNLOCK_PIETY'].xp = parseKV('ATT:20000,STR:20000,DEF:20000,HP:20000');
 ms('ROGUES_OUTFIT',"Rogues' outfit",'AGI:50,THI:50','','e');
 ms('ROCK_CAKE','Dwarven rock cake','','RFD_DWARF','n');
+ms('ANTIDRAGON_SHIELD','Anti-dragon shield','QP:32','','n',{note:'Bought from the Duke of Lumbridge (needs 32 quest points)'});
 ms('BLACK_MASK','Black mask','SLA:58','CABIN_FEVER','m',{note:'Farms cave horrors until a black mask drops'});
 
 /* Minigames, repeating tasks and other backend tasks */

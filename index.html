@@ -1502,7 +1502,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-18 09:34">v1.237</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-21 10:08">v1.238</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -2133,6 +2133,7 @@ ms('UNLOCK_PIETY','Piety and Chivalry','ATT:60,STR:50','KINGS_RANSOM','e',{note:
 DB['MILESTONE:UNLOCK_PIETY'].xp = parseKV('ATT:20000,STR:20000,DEF:20000,HP:20000');
 ms('ROGUES_OUTFIT',"Rogues' outfit",'AGI:50,THI:50','','e');
 ms('ROCK_CAKE','Dwarven rock cake','','RFD_DWARF','n');
+ms('ANTIDRAGON_SHIELD','Anti-dragon shield','QP:32','','n',{note:'Bought from the Duke of Lumbridge (needs 32 quest points)'});
 ms('BLACK_MASK','Black mask','SLA:58','CABIN_FEVER','m',{note:'Farms cave horrors until a black mask drops'});
 
 /* Minigames, repeating tasks and other backend tasks */
@@ -5510,7 +5511,7 @@ const SHOP_PRICE = {'Air rune':5, 'Water rune':5, 'Earth rune':5, 'Fire rune':5,
      sawmill fee (OSRS Wiki), logs gathered */
   'Molten glass':10, 'Swamp paste':42, 'Plank':100, 'Raw shrimps':5, 'Raw herring':10,
   'Bread':12, 'Cake':0, 'Pot of flour':10, 'Cabbage':1, 'Onion':3, 'Lemon':2, 'Raw chicken':1, 'Stew':20, 'Papyrus':10,
-  'Bag of salt':10, 'Empty sack':1, 'Seaweed':5, 'Compost':20, 'Raw cod':10, 'Raw sardine':10, 'Raw mackerel':15, 'Raw tuna':40,
+  'Bag of salt':10, 'Empty sack':1, 'Seaweed':5, 'Soda ash':5, 'Compost':20, 'Raw cod':10, 'Raw sardine':10, 'Raw mackerel':15, 'Raw tuna':40,
   'Raw shark':170, 'Pink skirt':2, 'Fake beard':1, 'Kharidian headpiece':1, 'Bolt of cloth':650, 'Bronze axe':16, 'Steel longsword':500,
   'Steel mace':225, 'Steel warhammer':640, 'Steel dagger':125, 'Black dagger':240, 'Mithril 2h sword':2600, 'Black full helm':1372,
   'Black platebody':3840, 'Black platelegs':1920, 'Steel platebody':2000, 'Steel platelegs':1000, 'Cooked meat':4, 'Cup of tea':10,
@@ -5764,6 +5765,8 @@ const ACQUIRE_ITEMS = (() => {
   add('Oak longbow|Willow longbow');
   /* other quest items NPC shops sell (OSRS Wiki shop tables; shops behind a late unlock left out) */
   add('Cake', 'THI:5');   /* stolen at a cake stall: the bot's food gather (the user, 2026-12-18) */
+  /* soda ash: the bot cooks banked giant seaweed into it first, then buys the rest (the user, 2026-12-21) */
+  add('Soda ash');
   add('Bread|Pot of flour|Cabbage|Onion|Lemon|Raw chicken|Stew|Papyrus|Bag of salt|Empty sack|Seaweed|Compost');
   add('Raw cod|Raw sardine|Raw mackerel|Raw tuna|Raw shark');   /* Frankie's Fishing Emporium */
   add('Pink skirt|Fake beard|Kharidian headpiece|Bolt of cloth');
@@ -7542,7 +7545,7 @@ const TASK_SPRITES = {
   "DIARY:KANDARIN_EASY":"Kandarin_headgear_1", "DIARY:FREMENNIK_EASY":"Fremennik_sea_boots_1",
   "MILESTONE:DRAGON_DEFENDER":"Dragon_defender", "MILESTONE:RUNE_DEFENDER":"Rune_defender",
   "MILESTONE:FAIRY_RINGS":"Fairy_ring_icon", "MILESTONE:UNLOCK_PIETY":"Piety", "MILESTONE:ROGUES_OUTFIT":"Rogue_mask",
-  "MILESTONE:ROCK_CAKE":"Dwarven_rock_cake_(hot)", "MILESTONE:BLACK_MASK":"Black_mask", "IRON_STARTER_PART1":"Ironman_chat_badge",
+  "MILESTONE:ROCK_CAKE":"Dwarven_rock_cake_(hot)", "MILESTONE:BLACK_MASK":"Black_mask", "MILESTONE:ANTIDRAGON_SHIELD":"Anti-dragon_shield", "IRON_STARTER_PART1":"Ironman_chat_badge",
   "MINIGAME:WINTERTODT":"Bruma_torch", "MINIGAME:MLM":"Prospector_helmet", "MINIGAME:GF":"Colossal_blade",
   "MINIGAME:LIBRARY":"Dark_manuscript", "MINIGAME:RUMOURS":"Guild_hunter_headwear",
   "MINIGAME:HUNTER_RUMOURS":"Guild_hunter_headwear", "MINIGAME:VALE_TOTEMS":"Fletching_knife", "MINIGAME:MTA":"Master_wand",
@@ -10482,7 +10485,7 @@ const acqKey = name => { const n = cleanName(name).toLowerCase(); return n ? Obj
 const acqTidy = v => v.replace(/[^A-Za-z0-9 ()]/g, '').replace(/^\s+/, '').replace(/\s{2,}/g, ' ').toLowerCase().replace(/^[a-z]/, c => c.toUpperCase());
 /* (a capital first letter and the rest lowercase, as every bot item name and wiki sprite file is: iron ORE -> Iron ore) */
 /* items the bot doesn't buy or make with a skill */
-const ACQ_HOW_ITEM = {'Dragon bones':'Blue dragons, Taverley Dungeon', 'Cake':'Stolen at a cake stall'};
+const ACQ_HOW_ITEM = {'Dragon bones':'Blue dragons, Taverley Dungeon', 'Cake':'Stolen at a cake stall', 'Soda ash':'Giant seaweed cooked first, then bought'};
 function acqInfo(name, S){
   const n = name.trim().toLowerCase();
   if(!n) return {cls:'', txt:'Type an item, or pick one from the list'};
@@ -10522,7 +10525,7 @@ function questItemList(){
 const SM_GROUPS = [['WOODCUTTING', 'Logs'], ['MINING', 'Ores'], ['SMITHING', 'Bars'], ['CRAFTING', 'Crafting'], ['FLETCHING', 'Bows'],
   ['HERBLORE', 'Herbs and potions'], ['COOKING', 'Food']];
 const SM_EXTRA = {Runes:/ rune$/, Fish:/^Raw |^(Swordfish|Lobster)$/, Bones:/^Dragon bones$/, Seeds:/ seed$/,
-  Supplies:/^(Molten glass|Feather|Fishing bait|Vial of water|Eye of newt|Steel nails|Compost|Bucket of water|Jug of water|Bow string|Oak longbow|Willow longbow)$/};
+  Supplies:/^(Molten glass|Soda ash|Feather|Fishing bait|Vial of water|Eye of newt|Steel nails|Compost|Bucket of water|Jug of water|Bow string|Oak longbow|Willow longbow)$/};
 let SM_CACHE = null;
 function skillMatList(){
   if(SM_CACHE) return SM_CACHE;
