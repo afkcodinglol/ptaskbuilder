@@ -55,6 +55,10 @@ Use it online at **https://afkcodinglol.github.io/ptaskbuilder/**, or run it off
    would take a stat past its goal are left out unless you included them (an ironman's dragon bones need Dragon
    Slayer I, so about 35 Defence). A pure's Defence box is off. The total level comes first: a warning says when a goal is missed or passed, and by how
    much, and the end stats show that stat in red.
+   An ironman's gathers, coin tasks and food are counted while the list is picked, and made again whenever it is
+   trimmed to the goal, so none is left for a task that went. Any Cooking on an ironman is all of 1 to 35 on
+   bought fish, with the Sailing that pays for them (about 90 levels on a new account, food included), so
+   small goals leave Cooking out unless you included it.
    The list there works like the main one: drag cards, type a position, click to edit, right-click to insert,
    change lamps, delete, Fix here, and Undo (its own steps). Training Style picks what the list is made for:
    All-Rounder levels up as many different skills as it can, Fast Track (the default) reaches the goal in the
@@ -339,7 +343,7 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
   task doesn't bank first, so it could run out of room (food it just bought) and crash. A quest or
   skill task starts with an inventory clean-up, so one always goes between them: the Sailing, with the coin
   tasks that lead up to it, moves up to just before the quest or skill task ahead of it (kept when the list
-  stays valid and about as quick), on every rebuild, Shuffle and Optimize included.
+  stays valid and about as quick; never ahead of the Thieving that steals its cakes), on every rebuild, Shuffle and Optimize included.
 - **Ironman coins**: a new account (no Stats entered) has 25 coins in its bank; one with entered or
   looked-up Stats starts from 0 coins (the hiscores have levels, not the bank: those used to count as a
   million coins, so the first swordfish were bought with coins the account didn't have). The bot only knows

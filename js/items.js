@@ -2131,9 +2131,11 @@ function bankAfterSailing(list, start, o){
   for(let i = 0; i < cur.length - 1; i++){
     if(!isSail(cur[i]) || !isAcq(cur[i + 1])) continue;
     s0 = s0 || simulate(cur, start, o);
-    const ok = cand => { const s1 = simulate(cand, start, o); if(s1.issues > s0.issues || s1.total > s0.total * 1.01 + 5) return false; cur = cand; s0 = s1; return true; };
+    const ok = cand => { const s1 = simulate(cand, start, o); if(s1.issues > s0.issues || s1.total > s0.total * 1.01 + 5 || foodLate(s1, o) > foodLate(s0, o)) return false; cur = cand; s0 = s1; return true; };
+    /* (Thieving that steals the cakes it takes to sea stays ahead of it as well) */
+    const cakes = k => { const p = parseRaw(cur[k].raw); return p.kind === 'SKILL' && p.skill === 'THIEVING' && lvl(s0.states[k], 'THIEVING') < CAKE_TOP && !(cur[k].why || '').startsWith(BANK_WHY); };
     let j = i - 1;
-    while(j >= 0 && lead(cur[j])) j--;
+    while(j >= 0 && (lead(cur[j]) || cakes(j))) j--;
     const T = j >= 0 ? cur[j] : null, pt = T && parseRaw(T.raw);
     /* never the quest that paid for the coin tasks or the task that opened the bank (X Marks the Spot, Thieving 5) */
     if(T && pt.kind !== 'STARTER' && !isSail(T) && !isCoinWhy(T.why) && !(T.why || '').startsWith(BANK_WHY) && ok(cur.slice(0, j).concat(cur.slice(j + 1, i + 1), [T], cur.slice(i + 1)))) continue;
