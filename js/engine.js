@@ -790,13 +790,35 @@ function createPlanner(start, o){
 
   /* quest points after quest k with everything it needs (o.qpKeep: quests still to come whose points are kept free) */
   const chains = new Map();
-  function qpWith(k){
+  /* quest k and what it needs, not done yet */
+  function chainOf(k){
     if(!chains.has(k)){
       const acc = new Set(), add = x => { if(acc.has(x) || !DB[x]) return; acc.add(x); preOf(DB[x]).forEach(add); };
       add(k);
       chains.set(k, [...acc]);
     }
-    const open = chains.get(k).filter(x => !S.done.has(x)), qpOf = l => l.reduce((n, x) => n + (DB[x].qp || 0), 0);
+    return chains.get(k).filter(x => !S.done.has(x));
+  }
+  /* whether quest k with everything it needs takes a stat past its goal (o.lvMax): by the levels it asks for, by
+     its XP, or by the Slayer it needs, which trains combat too */
+  const slayerPast = new Map();
+  function statPast(k){
+    const xp = Object.fromEntries(Object.keys(o.lvMax).map(s => [s, S.xp[s]]));
+    let slay = 0;
+    for(const x of chainOf(k).reverse()){
+      const m = mergedReqs(DB[x], o), need = s => m[s] && (!m[s].rec || o.enforceRec) ? m[s].v : 0;
+      slay = Math.max(slay, need('SLAYER'));
+      for(const s in xp) xp[s] = Math.max(xp[s], xpFor(Math.max(1, need(s)))) + (DB[x].xp[s] || 0);
+    }
+    const past = L => Object.keys(xp).some(s => L(s) > Math.max(o.lvMax[s], lvl(S, s)));
+    if(past(s => lvlOf(xp[s]))) return true;
+    if(slay <= lvl(S, 'SLAYER')) return false;
+    const id = [slay, S.xp.SLAYER, S.xp.HITPOINTS].concat(Object.keys(xp).map(s => S.xp[s])).join();
+    if(!slayerPast.has(id)){ const T = cloneState(S); applyTask(T, parseRaw(`SKILL:SLAYER:${slay}`)); slayerPast.set(id, past(s => lvl(T, s))); }
+    return slayerPast.get(id);
+  }
+  function qpWith(k){
+    const open = chainOf(k), qpOf = l => l.reduce((n, x) => n + (DB[x].qp || 0), 0);
     /* a quest that asks for quest points itself brings the account to those first */
     const asks = Math.max(0, ...open.map(x => (DB[x].req || {}).QP || 0));
     return Math.max(S.qp + qpOf(open), asks + (DB[k].qp || 0)) + qpOf((o.qpKeep || []).filter(x => DB[x] && !S.done.has(x) && !open.includes(x)));
@@ -806,6 +828,7 @@ function createPlanner(start, o){
     if(!e) return true;
     if(o.noQuests && e.type === 'QUEST') return true;   /* a Total Level Goal with Questing off */
     if(o.qpMax && e.type === 'QUEST' && qpWith(k) > o.qpMax) return true;   /* its quest point goal */
+    if(o.lvMax && !o.lvOpen && e.type === 'QUEST' && statPast(k)) return true;   /* its combat stat goals (o.lvOpen: may go past) */
     if(e.partner && !o.partner) return true;
     if(e.noIron && o.mode === 'iron') return true;
     if(deepBlocked(k, o)) return true;   /* hardcore ironmen stay out of the deep Wilderness */
@@ -968,8 +991,19 @@ function createPlanner(start, o){
   const gainText = g => Object.entries(g.gains).map(([sk, x]) => `+${Math.round(x).toLocaleString()} ${SKILL_LABEL(sk)}${sk === g.lampSkill ? ' (incl. lamps)' : ''}`).join(', ');
 
   /* --- Training --- */
+  /* o.lvMax: the levels a Total Level Goal's combat stats end at ({ATTACK: 60}). A stat on its goal leaves the
+     training to one with room left; when none has, it goes past */
+  const statTop = s => { const g = (o.lvMax || {})[s]; return g && g > lvl(S, s) ? g : 99; };
+  const statRoom = s => lvl(S, s) < ((o.lvMax || {})[s] || 99);
+  /* the stat to train for combat levels or Hitpoints */
+  function pickCombat(hp){
+    if(!o.lvMax || statRoom('ATTACK') || statRoom('STRENGTH')) return pickMelee();
+    const l = ['DEFENCE', 'RANGED', 'MAGIC'].filter(s => statRoom(s) && !(o.defPure && s === 'DEFENCE') && !(hp && !COMBAT_TRAIN.has(s)));
+    return l.find(s => o.lvMax[s]) || l[0] || pickMelee();
+  }
   function pickMelee(){
     const a = lvl(S, 'ATTACK'), s = lvl(S, 'STRENGTH');
+    if(o.lvMax && statRoom('ATTACK') !== statRoom('STRENGTH')) return statRoom('ATTACK') ? 'ATTACK' : 'STRENGTH';
     if(a === s) return (J && rng() < 0.5) ? 'ATTACK' : 'STRENGTH';
     return a < s ? 'ATTACK' : 'STRENGTH';
   }
@@ -1307,21 +1341,21 @@ function createPlanner(start, o){
   }
   function nextChunk(j){
     if(j.special === 'hp'){
-      const s = pickMelee();
+      const s = pickCombat(true);
       const need = (xpFor(j.target) - S.xp.HITPOINTS) * 3 + 1;
       let T = lvlOf(S.xp[s] + need); if(xpFor(T) < S.xp[s] + need) T++;
-      return skillChunk(s, Math.min(99, T), j.why);
+      return skillChunk(s, Math.min(statTop(s), T), j.why);
     }
     if(j.special === 'cb'){
-      const s = pickMelee();
+      const s = pickCombat();
       const C = cloneState(S); let T = lvl(S, s);
-      while(T < 99 && combatLevel(C) < j.target){ T++; raise(C, s, T); }
+      while(T < statTop(s) && combatLevel(C) < j.target){ T++; raise(C, s, T); }
       return skillChunk(s, T, j.why);
     }
     if(j.special === 'sum'){
       const a = lvl(S, 'ATTACK'), st = lvl(S, 'STRENGTH');
-      const s = a <= st ? 'ATTACK' : 'STRENGTH';
-      return skillChunk(s, Math.min(99, lvl(S, s) + (j.target - a - st)), j.why);
+      const s = o.lvMax ? pickMelee() : a <= st ? 'ATTACK' : 'STRENGTH';
+      return skillChunk(s, Math.min(statTop(s), lvl(S, s) + (j.target - a - st)), j.why);
     }
     return skillChunk(j.skill, j.target, j.why, j.forced, j.bgOk);
   }
@@ -2624,7 +2658,7 @@ function assignLamps(list, start, o){
       let best = null;
       /* Ironmen: lamps go on Prayer whenever the lamp allows it: Prayer is the slowest and costliest
          skill for an ironman to train (bones are scarce). Lamps a quest needs for a level are already set. */
-      if(o.mode === 'iron' && !(o.prayMax && lvl(after, 'PRAYER') >= o.prayMax) && lampGainFor(p.entry, 'PRAYER', after, o) > 0) best = {s:'PRAYER', sv:0};
+      if(o.mode === 'iron' && !((o.lvMax || {}).PRAYER && lvl(after, 'PRAYER') >= o.lvMax.PRAYER) && lampGainFor(p.entry, 'PRAYER', after, o) > 0) best = {s:'PRAYER', sv:0};
       if(!best) for(const [s, top] of Object.entries(later)){
         /* combat-skill training also gives Hitpoints that later combat levels count on: leave it alone */
         if(COMBAT_TRAIN.has(s) || s === 'SLAYER') continue;

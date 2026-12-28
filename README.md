@@ -47,11 +47,13 @@ Use it online at **https://afkcodinglol.github.io/ptaskbuilder/**, or run it off
    (see Slayer trains combat below).
    **Total Level Goal**, under those, opens a window that makes a random list for a total level you type.
    Randomize makes another one, and the list, its end stats and its time are shown before anything is added.
-   Under it, Quest Points, Combat Level and Prayer Level are optional goals. Quests are picked until the quest
-   points are reached, and never go more than 5 past them unless your included tasks need more (with Questing
-   off they are only a limit). Combat and Prayer are trained to their goals, and the rest of the training,
-   Slayer too, and lamps don't take them past it. The total level comes first: a warning says when a goal is
-   missed or passed, and by how much.
+   Under it, Quest Points and each combat stat (Attack, Strength, Defence, Ranged, Magic, Prayer) are optional
+   goals. Quests are picked until the quest points are reached, and never go more than 5 past them unless your
+   included tasks need more (with Questing off they are only a limit). Each stat with a goal is trained to it,
+   and the rest of the training, Slayer too, and lamps don't take it past; stats left empty are free. Quests that
+   would take a stat past its goal are left out unless you included them (an ironman's dragon bones need Dragon
+   Slayer I, so about 35 Defence). A pure's Defence box is off. The total level comes first: a warning says when a goal is missed or passed, and by how
+   much, and the end stats show that stat in red.
    The list there works like the main one: drag cards, type a position, click to edit, right-click to insert,
    change lamps, delete, Fix here, and Undo (its own steps). Training Style picks what the list is made for:
    All-Rounder levels up as many different skills as it can, Fast Track (the default) reaches the goal in the

@@ -617,6 +617,7 @@ body.has-bg select option{background:#21242b}
 .sk .sk-input{width:28px;text-align:left;padding-left:2px}
 .sk-top{top:3px;left:4px}
 .sk.up .sk-bot{color:#00ff00}
+.sk.tl-miss .sk-bot{color:#ff7a66}
 .panel-title .sk-reset{margin-left:auto;padding:2px 8px;font-size:.7rem;text-transform:none;letter-spacing:0;white-space:nowrap;gap:0}
 .acct-panel .panel-title{justify-content:flex-start;gap:8px}
 .set-btns{flex-wrap:nowrap;flex-shrink:0}
@@ -775,12 +776,15 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .tl-goal input{width:112px;height:36px;text-align:center;outline:none;font:700 1.15rem Verdana,sans-serif}
 .tl-goal input:focus{border-color:#ff981f}
 .tl-range{font-size:.68rem;color:#c8b48a}
-.tl-goals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:4px}
-.tl-goals label{display:grid;gap:4px;min-width:0;font-weight:700;font-size:.62rem;color:#ff981f;text-align:center}
-.tl-goals label span{display:grid;justify-items:center;gap:3px;white-space:nowrap}
-.tl-goals img{width:18px;height:18px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(1px 1px 0 rgba(0,0,0,.8))}
-.tl-goals input{width:100%;height:30px;text-align:center;outline:none;font:700 .9rem Verdana,sans-serif}
-.tl-goals input::placeholder{color:#8f7d5c;font-weight:400;font-size:.76rem}
+.tl-goalqp{margin-top:4px}
+.tl-goalqp input{height:30px;font-size:.95rem}
+.tl-goalh{margin-top:4px;font-weight:700;font-size:.88rem;color:#ff981f}
+.tl-goals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tl-goals label{display:grid;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:4px;min-width:0}
+.tl-goals img{width:20px;height:20px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(1px 1px 0 rgba(0,0,0,.8))}
+.tl-goals input{width:100%;height:30px;padding:0 2px;text-align:center;outline:none;font:700 .9rem Verdana,sans-serif}
+.tl-goalqp input::placeholder,.tl-goals input::placeholder{color:#8f7d5c;font-weight:400;font-size:.66rem}
+.tl-goals input:disabled{opacity:.45;cursor:not-allowed}
 .tl-goals input:focus{border-color:#ff981f}
 .tl-range b{color:#ffff00}
 .tl-err{font-size:.7rem;line-height:1.4;color:#ff7a66}
@@ -1587,7 +1591,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-28 12:06">v1.250</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-28 12:18">v1.251</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -1698,10 +1702,15 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <div class="osw-panel tl-goalbox">
         <label class="tl-goal"><span>Total Level</span><input id="tlGoal" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label>
         <div class="tl-range">Your list ends at <b id="tlNow"></b>. Highest: <b id="tlMax"></b></div>
+        <label class="tl-goal tl-goalqp" title="Quest points the list gets to. Empty: any"><span>Quest Points</span><input id="tlQp" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Any"></label>
+        <div class="tl-goalh">Combat Stats</div>
         <div class="tl-goals">
-          <label title="Quest points the list gets to. Empty: any"><span><img src="https://oldschool.runescape.wiki/images/Quest_point_icon.png" alt="" onerror="this.style.visibility='hidden'">Quest Points</span><input id="tlQp" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Any"></label>
-          <label title="Combat level the list ends at. Empty: any"><span><img src="https://oldschool.runescape.wiki/images/Combat_icon.png" alt="" onerror="this.style.visibility='hidden'">Combat Level</span><input id="tlCb" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Any"></label>
-          <label title="Prayer level the list ends at. Empty: any"><span><img src="https://oldschool.runescape.wiki/images/Prayer_icon.png" alt="" onerror="this.style.visibility='hidden'">Prayer Level</span><input id="tlPray" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Any"></label>
+          <label title="Attack level the list ends at. Empty: any"><img src="https://oldschool.runescape.wiki/images/Attack_icon.png" alt="Attack" onerror="this.style.visibility='hidden'"><input id="tlATTACK" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Attack" aria-label="Attack level goal"></label>
+          <label title="Strength level the list ends at. Empty: any"><img src="https://oldschool.runescape.wiki/images/Strength_icon.png" alt="Strength" onerror="this.style.visibility='hidden'"><input id="tlSTRENGTH" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Strength" aria-label="Strength level goal"></label>
+          <label title="Defence level the list ends at. Empty: any"><img src="https://oldschool.runescape.wiki/images/Defence_icon.png" alt="Defence" onerror="this.style.visibility='hidden'"><input id="tlDEFENCE" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Defence" aria-label="Defence level goal"></label>
+          <label title="Ranged level the list ends at. Empty: any"><img src="https://oldschool.runescape.wiki/images/Ranged_icon.png" alt="Ranged" onerror="this.style.visibility='hidden'"><input id="tlRANGED" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Ranged" aria-label="Ranged level goal"></label>
+          <label title="Magic level the list ends at. Empty: any"><img src="https://oldschool.runescape.wiki/images/Magic_icon.png" alt="Magic" onerror="this.style.visibility='hidden'"><input id="tlMAGIC" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Magic" aria-label="Magic level goal"></label>
+          <label title="Prayer level the list ends at. Empty: any"><img src="https://oldschool.runescape.wiki/images/Prayer_icon.png" alt="Prayer" onerror="this.style.visibility='hidden'"><input id="tlPRAYER" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Prayer" aria-label="Prayer level goal"></label>
         </div>
         <div class="tl-range" id="tlGoalNote" hidden>With Questing off, quest points are only a limit.</div>
         <div class="tl-err" id="tlErr" role="alert" hidden></div>
@@ -3588,13 +3597,35 @@ function createPlanner(start, o){
 
   /* quest points after quest k with everything it needs (o.qpKeep: quests still to come whose points are kept free) */
   const chains = new Map();
-  function qpWith(k){
+  /* quest k and what it needs, not done yet */
+  function chainOf(k){
     if(!chains.has(k)){
       const acc = new Set(), add = x => { if(acc.has(x) || !DB[x]) return; acc.add(x); preOf(DB[x]).forEach(add); };
       add(k);
       chains.set(k, [...acc]);
     }
-    const open = chains.get(k).filter(x => !S.done.has(x)), qpOf = l => l.reduce((n, x) => n + (DB[x].qp || 0), 0);
+    return chains.get(k).filter(x => !S.done.has(x));
+  }
+  /* whether quest k with everything it needs takes a stat past its goal (o.lvMax): by the levels it asks for, by
+     its XP, or by the Slayer it needs, which trains combat too */
+  const slayerPast = new Map();
+  function statPast(k){
+    const xp = Object.fromEntries(Object.keys(o.lvMax).map(s => [s, S.xp[s]]));
+    let slay = 0;
+    for(const x of chainOf(k).reverse()){
+      const m = mergedReqs(DB[x], o), need = s => m[s] && (!m[s].rec || o.enforceRec) ? m[s].v : 0;
+      slay = Math.max(slay, need('SLAYER'));
+      for(const s in xp) xp[s] = Math.max(xp[s], xpFor(Math.max(1, need(s)))) + (DB[x].xp[s] || 0);
+    }
+    const past = L => Object.keys(xp).some(s => L(s) > Math.max(o.lvMax[s], lvl(S, s)));
+    if(past(s => lvlOf(xp[s]))) return true;
+    if(slay <= lvl(S, 'SLAYER')) return false;
+    const id = [slay, S.xp.SLAYER, S.xp.HITPOINTS].concat(Object.keys(xp).map(s => S.xp[s])).join();
+    if(!slayerPast.has(id)){ const T = cloneState(S); applyTask(T, parseRaw(`SKILL:SLAYER:${slay}`)); slayerPast.set(id, past(s => lvl(T, s))); }
+    return slayerPast.get(id);
+  }
+  function qpWith(k){
+    const open = chainOf(k), qpOf = l => l.reduce((n, x) => n + (DB[x].qp || 0), 0);
     /* a quest that asks for quest points itself brings the account to those first */
     const asks = Math.max(0, ...open.map(x => (DB[x].req || {}).QP || 0));
     return Math.max(S.qp + qpOf(open), asks + (DB[k].qp || 0)) + qpOf((o.qpKeep || []).filter(x => DB[x] && !S.done.has(x) && !open.includes(x)));
@@ -3604,6 +3635,7 @@ function createPlanner(start, o){
     if(!e) return true;
     if(o.noQuests && e.type === 'QUEST') return true;   /* a Total Level Goal with Questing off */
     if(o.qpMax && e.type === 'QUEST' && qpWith(k) > o.qpMax) return true;   /* its quest point goal */
+    if(o.lvMax && !o.lvOpen && e.type === 'QUEST' && statPast(k)) return true;   /* its combat stat goals (o.lvOpen: may go past) */
     if(e.partner && !o.partner) return true;
     if(e.noIron && o.mode === 'iron') return true;
     if(deepBlocked(k, o)) return true;   /* hardcore ironmen stay out of the deep Wilderness */
@@ -3766,8 +3798,19 @@ function createPlanner(start, o){
   const gainText = g => Object.entries(g.gains).map(([sk, x]) => `+${Math.round(x).toLocaleString()} ${SKILL_LABEL(sk)}${sk === g.lampSkill ? ' (incl. lamps)' : ''}`).join(', ');
 
   /* --- Training --- */
+  /* o.lvMax: the levels a Total Level Goal's combat stats end at ({ATTACK: 60}). A stat on its goal leaves the
+     training to one with room left; when none has, it goes past */
+  const statTop = s => { const g = (o.lvMax || {})[s]; return g && g > lvl(S, s) ? g : 99; };
+  const statRoom = s => lvl(S, s) < ((o.lvMax || {})[s] || 99);
+  /* the stat to train for combat levels or Hitpoints */
+  function pickCombat(hp){
+    if(!o.lvMax || statRoom('ATTACK') || statRoom('STRENGTH')) return pickMelee();
+    const l = ['DEFENCE', 'RANGED', 'MAGIC'].filter(s => statRoom(s) && !(o.defPure && s === 'DEFENCE') && !(hp && !COMBAT_TRAIN.has(s)));
+    return l.find(s => o.lvMax[s]) || l[0] || pickMelee();
+  }
   function pickMelee(){
     const a = lvl(S, 'ATTACK'), s = lvl(S, 'STRENGTH');
+    if(o.lvMax && statRoom('ATTACK') !== statRoom('STRENGTH')) return statRoom('ATTACK') ? 'ATTACK' : 'STRENGTH';
     if(a === s) return (J && rng() < 0.5) ? 'ATTACK' : 'STRENGTH';
     return a < s ? 'ATTACK' : 'STRENGTH';
   }
@@ -4105,21 +4148,21 @@ function createPlanner(start, o){
   }
   function nextChunk(j){
     if(j.special === 'hp'){
-      const s = pickMelee();
+      const s = pickCombat(true);
       const need = (xpFor(j.target) - S.xp.HITPOINTS) * 3 + 1;
       let T = lvlOf(S.xp[s] + need); if(xpFor(T) < S.xp[s] + need) T++;
-      return skillChunk(s, Math.min(99, T), j.why);
+      return skillChunk(s, Math.min(statTop(s), T), j.why);
     }
     if(j.special === 'cb'){
-      const s = pickMelee();
+      const s = pickCombat();
       const C = cloneState(S); let T = lvl(S, s);
-      while(T < 99 && combatLevel(C) < j.target){ T++; raise(C, s, T); }
+      while(T < statTop(s) && combatLevel(C) < j.target){ T++; raise(C, s, T); }
       return skillChunk(s, T, j.why);
     }
     if(j.special === 'sum'){
       const a = lvl(S, 'ATTACK'), st = lvl(S, 'STRENGTH');
-      const s = a <= st ? 'ATTACK' : 'STRENGTH';
-      return skillChunk(s, Math.min(99, lvl(S, s) + (j.target - a - st)), j.why);
+      const s = o.lvMax ? pickMelee() : a <= st ? 'ATTACK' : 'STRENGTH';
+      return skillChunk(s, Math.min(statTop(s), lvl(S, s) + (j.target - a - st)), j.why);
     }
     return skillChunk(j.skill, j.target, j.why, j.forced, j.bgOk);
   }
@@ -5422,7 +5465,7 @@ function assignLamps(list, start, o){
       let best = null;
       /* Ironmen: lamps go on Prayer whenever the lamp allows it: Prayer is the slowest and costliest
          skill for an ironman to train (bones are scarce). Lamps a quest needs for a level are already set. */
-      if(o.mode === 'iron' && !(o.prayMax && lvl(after, 'PRAYER') >= o.prayMax) && lampGainFor(p.entry, 'PRAYER', after, o) > 0) best = {s:'PRAYER', sv:0};
+      if(o.mode === 'iron' && !((o.lvMax || {}).PRAYER && lvl(after, 'PRAYER') >= o.lvMax.PRAYER) && lampGainFor(p.entry, 'PRAYER', after, o) > 0) best = {s:'PRAYER', sv:0};
       if(!best) for(const [s, top] of Object.entries(later)){
         /* combat-skill training also gives Hitpoints that later combat levels count on: leave it alone */
         if(COMBAT_TRAIN.has(s) || s === 'SLAYER') continue;
@@ -6830,6 +6873,7 @@ function addAcquires(list, start, o){
   let hcBusy = false, hcDone = false;
   const hcGear = () => {
     if(hcDone || hcBusy || o.mode !== 'iron' || !o.hardcore || o.defPure) return;
+    if((o.lvMax || {}).DEFENCE && o.lvMax.DEFENCE < HC_DEFENCE) return;   /* a Defence goal under what the armour needs */
     if(Object.entries(HC_READY).some(([k, v]) => lvl(S, k) < v)) return;
     hcBusy = true; hcDone = true;
     try {
@@ -12002,7 +12046,7 @@ function tlQuestCost(P, k, o, st){
       if(s === 'QP') qpNeed = Math.max(qpNeed, v);
       else if(s === 'CB'){
         /* a quest point goal takes quests that need more combat too, at the training's cost */
-        if(v > cb + 10 && !tlShortQp(S, st) || st.cb && v > Math.max(cb, st.cb)) return null;
+        if(v > cb + 10 && !tlShortQp(S, st) || v > tlCbMost(S, st)) return null;
         more = Math.max(more, v - cb);
       }
       else if(s === 'ATTSTR'){ if(v > lvl(S, 'ATTACK') + lvl(S, 'STRENGTH') + 10) return null; }
@@ -12021,15 +12065,15 @@ function tlQuestCost(P, k, o, st){
     total += Math.max(end, st.floor[s] || 0);
     if(end > st.from[s]) raised++;
   });
-  /* past the combat or Prayer goal */
-  if(st.pray && ends.PRAYER > Math.max(st.pray, lvl(S, 'PRAYER')) || st.cb && combatOf(s => ends[s]) > Math.max(st.cb, cb)) return null;
+  /* past a combat stat's goal */
+  if(Object.keys(st.lv).some(s => ends[s] > Math.max(st.lv[s], lvl(S, s)))) return null;
   if(st.qp && more > 0){ mins += more * 20; total += more * 3; }
   return {mins, total, raised, qp:qp - S.qp};
 }
-/* ---------------- Quest point, combat and Prayer goals ----------------
-   st.qp: quest points the list has to get to (0: none, or Questing off: then they are only a limit), st.cb and
-   st.pray: the combat and Prayer level it ends at. st.floor: the levels those two take from here, kept free
-   while quests are picked. The most quest points it may end with is o.qpMax (createPlanner leaves out quests
+/* ---------------- Quest point and combat stat goals ----------------
+   st.qp: quest points the list has to get to (0: none, or Questing off: then they are only a limit), st.lv: the
+   level each combat stat with a goal ends at ({ATTACK: 60}). st.floor: the levels those take from here, kept
+   free while quests are picked. The most quest points it may end with is o.qpMax (createPlanner leaves out quests
    that go past it) */
 const TL_QP_OVER = 5;
 /* an ironman's coins can need these, whatever the list is made of: their points are kept free */
@@ -12037,44 +12081,52 @@ const TL_QP_KEEP = ['PANDEMONIUM', 'CHILDREN_OF_THE_SUN', 'X_MARKS_THE_SPOT', 'C
 const tlShortQp = (S, st) => Math.max(0, (st.qp || 0) - S.qp);
 /* the total level with the goals' levels in */
 const tlTotalWith = (S, st) => SKILLS.reduce((n, s) => n + Math.max(lvl(S, s), st.floor[s] || 0), 0);
-/* training to the Prayer goal, then to the combat goal (Prayer counts for it): a planner with its tasks and end */
+/* the highest combat level the stat goals leave room for */
+function tlCbMost(S, st){
+  if(!Object.keys(st.lv).length) return 126;
+  const top = s => st.lv[s] ? Math.max(st.lv[s], lvl(S, s)) : s === 'DEFENCE' && settings.defPure ? lvl(S, s) : 99;
+  const hp = lvlOf([...COMBAT_TRAIN].reduce((n, s) => n + Math.max(0, xpFor(top(s)) - S.xp[s]) / 3, S.xp.HITPOINTS));
+  return combatOf(s => s === 'HITPOINTS' ? hp : top(s));
+}
+/* whether getting from S to T takes a stat past its goal */
+const tlPast = (S, T, st) => Object.keys(st.lv).some(s => lvl(T, s) > Math.max(st.lv[s], lvl(S, s)));
+/* training to the stat goals: a planner with its tasks and end. When they can't be reached that way, with a quest
+   that unlocks the training while Questing is off, or with quests that take another stat past its goal */
 function tlGoalTrain(S, o, st){
-  const P = createPlanner(S, o);
-  if(st.pray > lvl(P.S, 'PRAYER')) P.trainMany([{skill:'PRAYER', target:st.pray, why:`Your goal: ${st.pray} Prayer`}]);
-  if(st.cb > combatLevel(P.S)) P.trainMany([{special:'cb', target:st.cb, why:`Your goal: ${st.cb} combat`}]);
-  return P;
+  const jobs = Object.keys(st.lv).filter(s => st.lv[s] > lvl(S, s));
+  if(!jobs.length) return createPlanner(S, o);
+  let best = null;
+  for(const x of [{}].concat(o.noQuests ? [{noQuests:false}] : [], [{noQuests:false, lvOpen:true}])){
+    const P = createPlanner(S, Object.assign({}, o, x));
+    P.trainMany(jobs.map(s => ({skill:s, target:st.lv[s], why:`Your goal: ${st.lv[s]} ${SKILL_LABEL(s)}`})));
+    const bad = simulate(P.out, S, o).issues * 1000 + jobs.reduce((n, s) => n + Math.max(0, st.lv[s] - lvl(P.S, s)), 0);
+    if(!best || bad < best.bad) best = {P, bad};
+    if(!bad) break;
+  }
+  return best.P;
 }
-/* how far an end is from those goals: {short, over} in levels and points, over: quest points past the limit and
-   levels past the combat and Prayer goals */
+/* how far an end is from the goals: {short, over} in levels and points, over: levels past the stat goals, and
+   qpOver: quest points past the limit */
 function tlGoalGap(end, st, o){
-  const cb = combatLevel(end), pray = lvl(end, 'PRAYER');
-  return {short:tlShortQp(end, st) + Math.max(0, (st.cb || 0) - cb) + Math.max(0, (st.pray || 0) - pray),
-    qpOver:o.qpMax ? Math.max(0, end.qp - o.qpMax) : 0,
-    over:(st.cb ? Math.max(0, cb - st.cb) : 0) + (st.pray ? Math.max(0, pray - st.pray) : 0)};
+  const off = Object.keys(st.lv).map(s => lvl(end, s) - st.lv[s]), sum = l => l.reduce((a, b) => a + b, 0);
+  return {short:tlShortQp(end, st) + sum(off.map(x => Math.max(0, -x))), qpOver:o.qpMax ? Math.max(0, end.qp - o.qpMax) : 0, over:sum(off.map(x => Math.max(0, x)))};
 }
-/* the combat level after training Slayer to l (Slayer tasks train combat too) */
-function tlSlayerCb(S, l){ const T = cloneState(S); applyTask(T, parseRaw(`SKILL:SLAYER:${l}`)); return combatLevel(T); }
-/* whether a requirement can be trained without going past the combat and Prayer goals */
+/* the account after training Slayer to l (Slayer tasks train combat too) */
+function tlSlayed(S, l){ const T = cloneState(S); applyTask(T, parseRaw(`SKILL:SLAYER:${l}`)); return T; }
+/* whether a requirement can be trained without going past the stat goals */
 function tlFitsGoals(S, x, st){
-  if(st.pray && x.skill === 'PRAYER' && x.need > Math.max(st.pray, lvl(S, 'PRAYER'))) return false;
-  if(!st.cb) return true;
-  const top = Math.max(st.cb, combatLevel(S));
-  if(x.t === 'cb') return x.need <= top;
-  if(x.skill === 'SLAYER') return tlSlayerCb(S, x.need) <= top;
-  const half = Math.ceil(x.need / 2);
-  return combatOf(s => x.t === 'sum' ? s === 'ATTACK' || s === 'STRENGTH' ? Math.max(lvl(S, s), half) : lvl(S, s)
-    : s === x.skill ? Math.max(lvl(S, s), x.need) : lvl(S, s)) <= top;
+  const top = s => st.lv[s] ? Math.max(st.lv[s], lvl(S, s)) : 99;
+  if(x.t === 'cb') return x.need <= tlCbMost(S, st);
+  if(x.t === 'sum') return x.need <= top('ATTACK') + top('STRENGTH');
+  return x.need <= top(x.skill) && (x.skill !== 'SLAYER' || !Object.keys(st.lv).length || !tlPast(S, tlSlayed(S, x.need), st));
 }
-/* skills training may not take past the goals: how far each can go on its own */
-const TL_CB_SKILLS = ['ATTACK', 'STRENGTH', 'DEFENCE', 'RANGED', 'MAGIC', 'PRAYER'];
+/* training may not take a stat past its goal, and Slayer no further than that allows */
 function tlGoalCaps(caps, S, st){
-  if(st.pray) caps.PRAYER = Math.max(lvl(S, 'PRAYER'), Math.min(caps.PRAYER, st.pray));
-  if(st.cb){
-    const top = Math.max(st.cb, combatLevel(S));
-    const after = (s, l) => combatOf(x => x === s ? l : x === 'HITPOINTS' && COMBAT_TRAIN.has(s) ? lvlOf(S.xp.HITPOINTS + Math.max(0, xpFor(l) - S.xp[s]) / 3) : lvl(S, x));
-    TL_CB_SKILLS.forEach(s => { while(caps[s] > lvl(S, s) && after(s, caps[s]) > top) caps[s]--; });
+  const has = Object.keys(st.lv);
+  has.forEach(s => { caps[s] = Math.max(lvl(S, s), Math.min(caps[s], st.lv[s])); });
+  if(has.length){
     let l = lvl(S, 'SLAYER');
-    while(l < caps.SLAYER && tlSlayerCb(S, l + 1) <= top) l++;
+    while(l < caps.SLAYER && !tlPast(S, tlSlayed(S, l + 1), st)) l++;
     caps.SLAYER = l;
   }
   return caps;
@@ -12150,12 +12202,9 @@ function tlTargets(S, goal, o, rng, caps, st){
     return lvlOf(xp);
   };
   const total = () => SKILLS.reduce((n, s) => n + (s === 'HITPOINTS' ? hp() : lv[s]), 0);
-  /* never past the combat goal, all of them together */
-  const cbTop = Math.max(st.cb || 0, combatLevel(S)), fits = (s, l) => !st.cb || !TL_CB_SKILLS.includes(s)
-    || (() => { const was = lv[s]; lv[s] = l; const c = combatOf(x => x === 'HITPOINTS' ? hp() : lv[x]); lv[s] = was; return c <= cbTop; })();
   for(let g = 0, t = total(); t < goal && g < 6000; g++){
     /* the last levels stay off combat, which would lift Hitpoints too */
-    let pool = SKILLS.filter(s => lv[s] < caps[s] && fits(s, lv[s] + 1));
+    let pool = SKILLS.filter(s => lv[s] < caps[s]);
     if(goal - t <= 3 && pool.some(s => !COMBAT_TRAIN.has(s))) pool = pool.filter(s => !COMBAT_TRAIN.has(s));
     if(!pool.length) break;
     const fresh = st.style === 'wide' ? pool.filter(s => lv[s] <= st.from[s]) : [];
@@ -12165,9 +12214,7 @@ function tlTargets(S, goal, o, rng, caps, st){
     /* Agility 40 to 50 trains at Canifis rooftop, a closely watched course: rarely picked */
     const tight = goal - t < pool.length * 2;
     const s = tlPick(pool.map(x => [want(x) * (tight && shut(x) ? 0.05 : 1) * (x === 'AGILITY' && lv[x] >= 40 && lv[x] < 50 ? 0.15 : 1), x]), rng);
-    let to = Math.min(caps[s], lv[s] + (fresh.length ? 1 : Math.min(1 + Math.floor(rng() * 3), goal - t)));
-    while(to > lv[s] + 1 && !fits(s, to)) to--;
-    lv[s] = to;
+    lv[s] = Math.min(caps[s], lv[s] + (fresh.length ? 1 : Math.min(1 + Math.floor(rng() * 3), goal - t)));
     t = total();
   }
   const out = {};
@@ -12338,8 +12385,8 @@ function tlTrim(list, start, o, goal, st, missing){
   return list;
 }
 /* What still goes past the goals comes off: quests nothing else needs while there are too many quest points
-   (an ironman's memoirs pages last: the bot runs out of teleports without them), and a combat or Prayer level or
-   more of the training made for the goals (a hardcore's 20 Defence for its armour, lamps) */
+   (an ironman's memoirs pages last: the bot runs out of teleports without them), and levels of training for a
+   combat stat that ends past its goal (a quest's XP or a lamp came on top) */
 function tlEase(list, start, o, st, include){
   const t0 = performance.now(), left = () => performance.now() - t0 < 1500;
   let s = simulate(list, start, o), g = tlGoalGap(s.end, st, o), miss = tlMissing(include, s.end, list).length;
@@ -12360,7 +12407,7 @@ function tlEase(list, start, o, st, include){
     again = false;
     for(let i = list.length - 1; i >= 0 && !again && left(); i--){
       const p = s.rows[i].p;
-      if(!levelTask(p) || !TL_CB_SKILLS.includes(p.skill) || s.rows[i].redundant || !/^(Goal|Your goal): /.test(list[i].why || '')) continue;
+      if(!levelTask(p) || !(st.lv[p.skill] && lvl(s.end, p.skill) > st.lv[p.skill]) || s.rows[i].redundant || !/^(Goal|Your goal): /.test(list[i].why || '')) continue;
       const cur = lvl(s.states[i], p.skill);
       for(let l = p.level - 1; l >= Math.max(cur, p.level - 8) && !again; l--)
         again = take(l <= cur ? without(i) : list.slice(0, i).concat([Object.assign({}, list[i], {raw:withLevel(list[i].raw, p, l)})], list.slice(i + 1)), h => h.over < g.over);
@@ -12397,13 +12444,15 @@ function tlMissing(include, end, list){
    they were asked for by name). "Your goal: ..." keeps them out of what trimming to the total level may take.
    Quests done for their XP on the way (Questing on), or not; the other way when that leaves something unmet (an
    ironman's early Herblore only comes from quests) or goes past the goal */
-function tlInclude(S, include, rng, goal, quests, {qpMax, qpKeep} = {}){
+function tlInclude(S, include, rng, goal, quests, {qpMax, qpKeep, lvMax, lampCfg} = {}){
   if(!include.length) return {S, out:[]};
   let best = null;
-  /* within the quest point limit first; past it when they can't be done otherwise */
-  for(const [xp, lim] of (qpMax ? [[quests, {qpMax, qpKeep}], [!quests, {qpMax, qpKeep}]] : []).concat([[quests, {}], [!quests, {}]])){
+  const lv = lvMax ? {lvMax, lampCfg} : {}, open = Object.assign({}, lv, lvMax ? {lvOpen:true} : {}), qp = Object.assign({qpMax, qpKeep}, lv);
+  /* within the quest point limit and the stat goals first; past them when they can't be done otherwise */
+  for(const [xp, lim] of (qpMax ? [[quests, qp], [!quests, qp]] : []).concat(lvMax ? [[quests, lv]] : [], [[quests, open], [!quests, open]])){
     const P = tlIncludeOnce(S, include, rng, xp, lim), bad = (simulate(P.out, S, opts()).issues + tlMissing(include, P.S, P.out).length) * 1000
-      + Math.max(0, tlTotal(P.S) - goal) + (qpMax ? Math.max(0, P.S.qp - qpMax) * 20 : 0);
+      + Math.max(0, tlTotal(P.S) - goal) + (qpMax ? Math.max(0, P.S.qp - qpMax) * 20 : 0)
+      + Object.keys(lvMax || {}).reduce((n, s) => n + Math.max(0, lvl(P.S, s) - Math.max(lvMax[s], lvl(S, s))), 0) * 5;
     if(!best || bad < best.bad) best = {P, bad};
     if(!bad) break;
   }
@@ -12427,15 +12476,17 @@ function tlBuild({start, goal, goals = {}, quests, skills, style, include = [], 
   const now = opts(), farm = now.mode === 'iron' && !!now.farmRoute && !!now.farmRuns;
   const over = {rng, questXp:false, skipCanifis:false, combatRoute:false, farmRoute:farm, farmRuns:farm, noQuests:!quests};
   if(goals.qp){ over.qpMax = goals.qp + TL_QP_OVER; if(now.mode === 'iron' && settings.acquire) over.qpKeep = TL_QP_KEEP; }
-  /* lamps stop at the Prayer goal */
-  if(goals.pray){
+  /* the combat stats with a goal; lamps stop at it (a quest whose lamp is set to that stat follows the lamp order) */
+  const lv = Object.fromEntries(Object.entries(goals.lv || {}).filter(([s, l]) => l && !(s === 'DEFENCE' && now.defPure)));
+  if(Object.keys(lv).length){
     const c = JSON.parse(JSON.stringify(lampCfg(now)));
-    c.order.forEach(x => { if(x.s === 'PRAYER') x.until = Math.min(x.until || 99, goals.pray); });
-    Object.assign(over, {prayMax:goals.pray, lampCfg:c});
+    c.order.concat(c.combat).forEach(x => { if(lv[x.s]) x.until = Math.min(x.until || 99, lv[x.s]); });
+    for(const id of Object.keys(c.quests)) if(lv[c.quests[id]] && !(now.mode === 'iron' && id === 'CLIENT_OF_KOUREND')) delete c.quests[id];
+    Object.assign(over, {lvMax:lv, lampCfg:c});
   }
   const o = opts(over), iron = o.mode === 'iron' && settings.acquire;
   /* what the list is made for: the style, the levels it starts from, and the skills training leaves out */
-  const st = {style, info, floor:{}, qp:quests && !unlockOnly ? goals.qp || 0 : 0, cb:goals.cb || 0, pray:goals.pray || 0, from:Object.fromEntries(SKILLS.map(s => [s, lvl(start, s)])), slow:tlSkip(start, o, {quests:quests && !unlockOnly, skills, style})};
+  const st = {style, info, floor:{}, qp:quests && !unlockOnly ? goals.qp || 0 : 0, lv, from:Object.fromEntries(SKILLS.map(s => [s, lvl(start, s)])), slow:tlSkip(start, o, {quests:quests && !unlockOnly, skills, style})};
   st.hard = new Set(style === 'fast' && o.mode === 'iron' ? TL_IRON_SKIP : []);
   info.needed = new Set();
   /* the skills training raises, and how many went up a level so far */
@@ -12452,7 +12503,7 @@ function tlBuild({start, goal, goals = {}, quests, skills, style, include = [], 
         const P = createPlanner(S, o);
         emitOpener(P, false, route);
         const next = tlInclude(P.S, include, rng, goal, quests, over);
-        if(over.qpMax && P.S.qp > over.qpMax) continue;
+        if(over.qpMax && P.S.qp > over.qpMax || tlPast(S, P.S, st)) continue;
         /* All-Rounder: room for a level in each of the other skills too */
         const room = style === 'wide' ? Math.max(10, st.train.filter(s => lvl(next.S, s) <= st.from[s]).length + 5) : include.length ? 0 : 10;
         if(tlTotal(tlGoalTrain(next.S, o, st).S) <= goal - room){ out.push(...P.out); inc = next; break; }
@@ -12464,7 +12515,7 @@ function tlBuild({start, goal, goals = {}, quests, skills, style, include = [], 
       info.incTotal = include.length ? tlTotal(S) : 0;
       /* included tasks can need more quest points than the limit: then theirs is the limit */
       if(over.qpMax && S.qp > over.qpMax){ over.qpMax = o.qpMax = S.qp; info.incQp = S.qp; }
-      if(st.cb || st.pray){
+      if(Object.keys(lv).length){
         const G = tlGoalTrain(S, o, st);
         SKILLS.forEach(s => { st.floor[s] = lvl(G.S, s); });
         info.goalTotal = tlTotal(G.S);
@@ -12547,7 +12598,7 @@ function tlPlan(args){
 }
 
 /* ---------------- The window ---------------- */
-const TL_DEFAULTS = {quests:true, skills:true, style:'fast', goal:0, qp:0, cb:0, pray:0, include:[]};
+const TL_DEFAULTS = {quests:true, skills:true, style:'fast', goal:0, qp:0, lv:{}, include:[]};
 /* Training Style: what a list is made for */
 const TL_STYLES = {wide:'Levels up as many different skills as it can.', fast:'Reaches the goal in the least time.'};
 const tlCfg = () => Object.assign({}, TL_DEFAULTS, settings.tl || {});
@@ -12593,10 +12644,12 @@ function openTotalGoal(){
   $('#tlGoal').value = tl.made ? tl.goal : c.goal > now && c.goal <= tlMax() ? c.goal : Math.min(tlMax(), Math.ceil((now + 50) / 100) * 100);
   /* the goals typed last, when your list isn't there yet */
   TL_GOALS.forEach(x => {
-    const v = tl.made ? tl.goals[x.k] : c[x.k] > x.at(sim.end) ? c[x.k] : 0, max = x.max(), el = $(x.id);
-    el.value = v ? Math.min(v, max) : '';
+    const now = x.at(sim.end), was = x.get(c), v = tl.made ? x.get(tl.goals) : was > now ? was : 0, max = x.max(), el = $(x.id);
     el.dataset.max = max;
-    el.title = `Highest for this account: ${max}`;
+    /* nothing left to train (a pure's Defence, a 99) */
+    el.disabled = !!x.s && now >= max;
+    el.value = v && !el.disabled ? Math.min(v, max) : '';
+    el.title = el.disabled ? (x.s === 'DEFENCE' && settings.defPure ? 'A pure stays at 1 Defence' : `Already ${now}`) : `Highest for this account: ${max}`;
   });
   tlGoalNote();
   $('#tlNow').textContent = now.toLocaleString();
@@ -12607,10 +12660,11 @@ function openTotalGoal(){
   setTimeout(() => { $('#tlGoal').focus(); $('#tlGoal').select(); }, 20);
 }
 /* the optional goals under the total level: where an end stands, and the highest there is for this account */
+/* the combat stats with a goal of their own (Hitpoints comes from training the others) */
+const TL_STATS = ['ATTACK', 'STRENGTH', 'DEFENCE', 'RANGED', 'MAGIC', 'PRAYER'];
 const TL_GOALS = [
-  {k:'qp', id:'#tlQp', name:'quest points', at:S => S.qp, max:() => { const P = createPlanner(sim.end, opts()); return Object.values(DB).reduce((n, e) => n + (e.type === 'QUEST' && !sim.end.done.has(e.key) && !P.excluded(e.key) ? e.qp || 0 : 0), sim.end.qp); }},
-  {k:'cb', id:'#tlCb', name:'combat', at:S => combatLevel(S), max:() => combatOf(s => s === 'DEFENCE' && settings.defPure ? 1 : 99)},
-  {k:'pray', id:'#tlPray', name:'Prayer', at:S => lvl(S, 'PRAYER'), max:() => 99}];
+  {id:'#tlQp', at:S => S.qp, get:g => g.qp || 0, max:() => { const P = createPlanner(sim.end, opts()); return Object.values(DB).reduce((n, e) => n + (e.type === 'QUEST' && !sim.end.done.has(e.key) && !P.excluded(e.key) ? e.qp || 0 : 0), sim.end.qp); }}
+].concat(TL_STATS.map(s => ({s, id:'#tl' + s, at:S => lvl(S, s), get:g => (g.lv || {})[s] || 0, max:() => s === 'DEFENCE' && settings.defPure ? 1 : 99})));
 /* digits only, and never past the highest there is: a bigger number becomes it (typed or pasted) */
 function tlDigits(el){
   const was = el.value, max = +el.dataset.max || 0;
@@ -12627,15 +12681,14 @@ function tlStep(el, by, from){
   const v = el.value ? +el.value + by : from + Math.max(0, by);
   el.value = Math.max(1, Math.min(+el.dataset.max || v, v));
 }
-/* what is typed in them: {goals} (0: any), or {err, id} */
+/* what is typed in them: {goals: {qp, lv: {ATTACK: 60}}} (left out: any), or {err, id} */
 function tlReadGoals(){
-  const goals = {};
+  const goals = {qp:0, lv:{}};
   for(const x of TL_GOALS){
-    const el = $(x.id), v = String(el.value).trim(), n = Math.round(+v), now = x.at(sim.end), what = x.k === 'qp' ? x.name : `${x.name} level`;
-    if(!v){ goals[x.k] = 0; continue; }
-    if(!Number.isFinite(n) || n < Math.max(1, now)) return {id:x.id, err:`Your list already ends at ${now} ${x.k === 'qp' ? x.name : x.name + ' level'}. Type ${Math.max(1, now)} or more, or leave it empty.`.replace(/(\d+) (combat|Prayer) level/, '$2 level $1')};
-    if(n > x.max()) return {id:x.id, err:x.k === 'qp' ? `${x.max()} is the most quest points this account can get.` : `${x.max()} is the highest ${what}${settings.defPure && x.k === 'cb' ? ' for a pure (1 Defence)' : ''}.`};
-    goals[x.k] = n;
+    const n = Math.min(+$(x.id).value || 0, x.max()), now = x.at(sim.end);
+    if(!n || $(x.id).disabled) continue;
+    if(n < now) return {id:x.id, err:`Your list already ends at ${x.s ? `${now} ${SKILL_LABEL(x.s)}` : `${now} quest points`}. Type ${now} or more, or leave it empty.`};
+    if(x.s) goals.lv[x.s] = n; else goals.qp = n;
   }
   return {goals};
 }
@@ -12751,12 +12804,13 @@ function tlWarnings(){
   const train = rows.filter(r => levelTask(r.p) && !r.redundant).length;
   /* quests for the included tasks were asked for */
   const quests = rows.filter(r => r.p.kind === 'QUEST' && !r.redundant && !(tl.info.incQuests && tl.info.incQuests.has(r.p.key))).length;
-  const fors = [tl.info.incTrain && 'your included tasks', tl.info.goalTrain && `your ${[tl.goals.cb && 'combat', tl.goals.pray && 'Prayer'].filter(Boolean).join(' and ')} goal${tl.goals.cb && tl.goals.pray ? 's' : ''}`].filter(Boolean).join(' and ');
+  const stats = TL_STATS.filter(s => (tl.goals.lv || {})[s]), many = tl.info.incTrain || stats.length > 1;
+  const fors = [tl.info.incTrain && 'your included tasks', tl.info.goalTrain && (stats.length > 2 ? 'your combat stat goals' : `your ${stats.map(SKILL_LABEL).join(' and ')} goal${stats.length > 1 ? 's' : ''}`)].filter(Boolean).join(' and ');
   const tasksOf = k => `${k} training task${k === 1 ? '' : 's'}`;
   if(!tl.info.skills && train) out.push(tl.info.questTop !== undefined
     ? `<b>Skilling was needed.</b> With the levels you have, quests alone only reach ${n(tl.info.questTop)} total level, so ${tasksOf(train)} had to be added to get to ${n(tl.goal)}${fors ? ` and for ${fors}` : ''}.`
     : tl.info.qpStop ? `<b>Skilling was needed.</b> The quests stop at your quest point goal, so ${tasksOf(train)} had to be added to get to ${n(tl.goal)}${fors ? ` and for ${fors}` : ''}.`
-    : fors ? `<b>Skilling was needed.</b> ${train === 1 ? '1 training task is' : `${tasksOf(train)} are`} in the list for ${fors} and what ${tl.info.incTrain || tl.goals.cb && tl.goals.pray ? 'they need' : 'it needs'}.`
+    : fors ? `<b>Skilling was needed.</b> ${train === 1 ? '1 training task is' : `${tasksOf(train)} are`} in the list for ${fors} and what ${many ? 'they need' : 'it needs'}.`
     : `<b>Skilling was needed.</b> ${train === 1 ? '1 training task is' : `${tasksOf(train)} are`} in the list for levels these quests' items take to gather.`);
   if(!tl.info.quests && quests) out.push(tl.info.skillTop !== undefined
     ? `<b>Questing was needed.</b> Training that needs no quest only reaches ${n(tl.info.skillTop)} total level, so ${quests} quest${quests === 1 ? '' : 's'} that unlock more training had to be added.`
@@ -12765,15 +12819,15 @@ function tlWarnings(){
     const names = SKILLS.filter(s => tl.info.needed.has(s) && rows.some(r => levelTask(r.p) && r.p.skill === s && !r.redundant)).map(SKILL_LABEL);
     if(names.length) out.push(`<b>More skills were needed.</b> The ones this list would keep to only reach about ${n(tl.info.slowTop)} total level, so ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} are` : `${names[0]} is`} trained as well.`);
   }
-  if(total > tl.goal) out.push(`This list ends at ${n(total)} total level, ${n(total - tl.goal)} past your goal of ${n(tl.goal)}${tl.undo.length ? '' : tl.info.incTotal > tl.goal ? ': your included tasks and what they need take it there' : tl.info.goalTotal > tl.goal ? `: ${fors} need${tl.goals.cb && tl.goals.pray || tl.info.incTrain ? '' : 's'} that many levels` : `: a quest's XP goes over it`}.`);
+  if(total > tl.goal) out.push(`This list ends at ${n(total)} total level, ${n(total - tl.goal)} past your goal of ${n(tl.goal)}${tl.undo.length ? '' : tl.info.incTotal > tl.goal ? ': your included tasks and what they need take it there' : tl.info.goalTotal > tl.goal ? `: ${fors} need${many ? '' : 's'} that many levels` : `: a quest's XP goes over it`}.`);
   if(total < tl.goal) out.push(`This list ends at ${n(total)} total level, ${n(tl.goal - total)} short of your goal of ${n(tl.goal)}.`);
   /* the goals under the total level */
   const end = tl.sim.end, G = tl.goals, by = !tl.undo.length;
   if(G.qp && end.qp > G.qp + TL_QP_OVER) out.push(`This list ends at ${end.qp} quest points, ${end.qp - G.qp} past your goal of ${G.qp}${by ? tl.info.incQp ? ': your included tasks need that many' : ': the quests this list needs give that many' : ''}.`);
   if(G.qp && tl.info.quests && end.qp < G.qp) out.push(`This list ends at ${end.qp} quest points, ${G.qp - end.qp} short of your goal of ${G.qp}${by ? `. The quests left need more levels than ${n(tl.goal)} total level leaves room for` : ''}.`);
-  [['cb', 'combat level', combatLevel(end)], ['pray', 'Prayer level', lvl(end, 'PRAYER')]].forEach(([k, name, v]) => {
-    if(G[k] && v !== G[k]) out.push(`This list ends at ${name} ${v}, ${Math.abs(v - G[k])} ${v > G[k] ? 'past' : 'short of'} your goal of ${G[k]}${by && v > G[k] ? `: ${include ? 'your included tasks or ' : ''}a quest takes it there` : ''}.`);
-  });
+  const miss = (l, word, why) => { if(l.length) out.push(`<b>${word} your goal${l.length > 1 ? 's' : ''}:</b> ${l.map(s => `${SKILL_LABEL(s)} ends at ${lvl(end, s)} (goal ${G.lv[s]})`).join(', ')}.${by ? ` ${why}` : ''}`); };
+  miss(stats.filter(s => lvl(end, s) > G.lv[s]), 'Past', `${include ? 'Your included tasks or other quests' : 'Quests in this list'} give that XP or need those levels.`);
+  miss(stats.filter(s => lvl(end, s) < G.lv[s]), 'Short of', tl.info.quests ? 'No training this list can use gets there.' : 'Training further takes a quest, and Questing is off.');
   if((tl.info.missing || []).length) out.push(`<b>Not included:</b> ${tl.info.missing.map(esc).join(', ')}. This account can't do ${tl.info.missing.length === 1 ? 'it' : 'them'}, or something needed for ${tl.info.missing.length === 1 ? 'it' : 'them'} couldn't be planned.`);
   if(tl.sim.issues) out.push(`${tl.sim.issues} task${tl.sim.issues === 1 ? ' is' : 's are'} missing something where ${tl.sim.issues === 1 ? 'it is' : 'they are'} (marked in red below). Fix here on the card plans it.`);
   return out;
@@ -12782,14 +12836,14 @@ function tlRender(){
   const start = sim.end, n = x => x.toLocaleString();
   tl.sim = simulate(tl.tasks, start, opts());
   const end = tl.sim.end, rows = tl.sim.rows, total = tlTotal(end), has = tl.tasks.length > 0;
-  /* end stats: top, where your list ends now; bottom, after these tasks (green when they raise it) */
+  /* end stats: top, where your list ends now; bottom, after these tasks (green when they raise it, red when they miss its goal) */
   $('#tlStats').innerHTML = SKILLS.map(s => {
-    const a = lvl(start, s), b = lvl(end, s);
-    return `<div class="sk${b > a ? ' up' : ''}" title="${SKILL_LABEL(s)}: ${a}${b > a ? ` to ${b}` : ''}"><img src="${iconUrl(s)}" alt="${SKILL_LABEL(s)}" onerror="this.style.visibility='hidden'"><div class="sk-nums"><span class="sk-top">${a}</span><span class="sk-slash"></span><span class="sk-bot">${b}</span></div></div>`;
+    const a = lvl(start, s), b = lvl(end, s), goal = has && (tl.goals.lv || {})[s];
+    return `<div class="sk${b > a ? ' up' : ''}${goal && b !== goal ? ' tl-miss' : ''}" title="${SKILL_LABEL(s)}: ${a}${b > a ? ` to ${b}` : ''}${goal ? ` (goal ${goal})` : ''}"><img src="${iconUrl(s)}" alt="${SKILL_LABEL(s)}" onerror="this.style.visibility='hidden'"><div class="sk-nums"><span class="sk-top">${a}</span><span class="sk-slash"></span><span class="sk-bot">${b}</span></div></div>`;
   }).join('');
   /* green on its goal, red when not */
   const mark = (goal, v, over = 0) => !has || !goal ? '' : v >= goal && v <= goal + over ? 'tl-good' : 'tl-bad';
-  $('#tlStatFoot').innerHTML = `<span class="${has ? total >= tl.goal ? 'tl-good' : 'tl-bad' : ''}">Total level: ${n(total)}</span><span class="${mark(tl.goals.cb, combatLevel(end))}">Combat ${combatLevel(end)}</span><span class="${tl.info.quests === false && end.qp <= tl.goals.qp + TL_QP_OVER ? '' : mark(tl.goals.qp, end.qp, TL_QP_OVER)}">QP ${end.qp}</span>`;
+  $('#tlStatFoot').innerHTML = `<span class="${has ? total >= tl.goal ? 'tl-good' : 'tl-bad' : ''}">Total level: ${n(total)}</span><span>Combat ${combatLevel(end)}</span><span class="${tl.info.quests === false && end.qp <= tl.goals.qp + TL_QP_OVER ? '' : mark(tl.goals.qp, end.qp, TL_QP_OVER)}">QP ${end.qp}</span>`;
   const quests = rows.filter(r => r.p.kind === 'QUEST' && !r.redundant).length, train = rows.filter(r => levelTask(r.p) && !r.redundant).length;
   const up = SKILLS.filter(s => lvl(end, s) > lvl(start, s)).length;
   $('#tlSum').innerHTML = has ? `<span><b>${tl.tasks.length}</b> tasks</span><span><b>${quests}</b> quest${quests === 1 ? '' : 's'}</span><span><b>${train}</b> training</span><span title="Skills that go up at least a level"><b>${up}</b> skill${up === 1 ? '' : 's'} raised</span><span><b>${fmtTime(tl.sim.total)}</b></span>` : '';

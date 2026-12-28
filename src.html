@@ -617,6 +617,7 @@ body.has-bg select option{background:#21242b}
 .sk .sk-input{width:28px;text-align:left;padding-left:2px}
 .sk-top{top:3px;left:4px}
 .sk.up .sk-bot{color:#00ff00}
+.sk.tl-miss .sk-bot{color:#ff7a66}
 .panel-title .sk-reset{margin-left:auto;padding:2px 8px;font-size:.7rem;text-transform:none;letter-spacing:0;white-space:nowrap;gap:0}
 .acct-panel .panel-title{justify-content:flex-start;gap:8px}
 .set-btns{flex-wrap:nowrap;flex-shrink:0}
@@ -775,12 +776,15 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .tl-goal input{width:112px;height:36px;text-align:center;outline:none;font:700 1.15rem Verdana,sans-serif}
 .tl-goal input:focus{border-color:#ff981f}
 .tl-range{font-size:.68rem;color:#c8b48a}
-.tl-goals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:4px}
-.tl-goals label{display:grid;gap:4px;min-width:0;font-weight:700;font-size:.62rem;color:#ff981f;text-align:center}
-.tl-goals label span{display:grid;justify-items:center;gap:3px;white-space:nowrap}
-.tl-goals img{width:18px;height:18px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(1px 1px 0 rgba(0,0,0,.8))}
-.tl-goals input{width:100%;height:30px;text-align:center;outline:none;font:700 .9rem Verdana,sans-serif}
-.tl-goals input::placeholder{color:#8f7d5c;font-weight:400;font-size:.76rem}
+.tl-goalqp{margin-top:4px}
+.tl-goalqp input{height:30px;font-size:.95rem}
+.tl-goalh{margin-top:4px;font-weight:700;font-size:.88rem;color:#ff981f}
+.tl-goals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tl-goals label{display:grid;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:4px;min-width:0}
+.tl-goals img{width:20px;height:20px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(1px 1px 0 rgba(0,0,0,.8))}
+.tl-goals input{width:100%;height:30px;padding:0 2px;text-align:center;outline:none;font:700 .9rem Verdana,sans-serif}
+.tl-goalqp input::placeholder,.tl-goals input::placeholder{color:#8f7d5c;font-weight:400;font-size:.66rem}
+.tl-goals input:disabled{opacity:.45;cursor:not-allowed}
 .tl-goals input:focus{border-color:#ff981f}
 .tl-range b{color:#ffff00}
 .tl-err{font-size:.7rem;line-height:1.4;color:#ff7a66}
@@ -1698,10 +1702,15 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <div class="osw-panel tl-goalbox">
         <label class="tl-goal"><span>Total Level</span><input id="tlGoal" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label>
         <div class="tl-range">Your list ends at <b id="tlNow"></b>. Highest: <b id="tlMax"></b></div>
+        <label class="tl-goal tl-goalqp" title="Quest points the list gets to. Empty: any"><span>Quest Points</span><input id="tlQp" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Any"></label>
+        <div class="tl-goalh">Combat Stats</div>
         <div class="tl-goals">
-          <label title="Quest points the list gets to. Empty: any"><span><img src="https://oldschool.runescape.wiki/images/Quest_point_icon.png" alt="" onerror="this.style.visibility='hidden'">Quest Points</span><input id="tlQp" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Any"></label>
-          <label title="Combat level the list ends at. Empty: any"><span><img src="https://oldschool.runescape.wiki/images/Combat_icon.png" alt="" onerror="this.style.visibility='hidden'">Combat Level</span><input id="tlCb" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Any"></label>
-          <label title="Prayer level the list ends at. Empty: any"><span><img src="https://oldschool.runescape.wiki/images/Prayer_icon.png" alt="" onerror="this.style.visibility='hidden'">Prayer Level</span><input id="tlPray" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Any"></label>
+          <label title="Attack level the list ends at. Empty: any"><img src="https://oldschool.runescape.wiki/images/Attack_icon.png" alt="Attack" onerror="this.style.visibility='hidden'"><input id="tlATTACK" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Attack" aria-label="Attack level goal"></label>
+          <label title="Strength level the list ends at. Empty: any"><img src="https://oldschool.runescape.wiki/images/Strength_icon.png" alt="Strength" onerror="this.style.visibility='hidden'"><input id="tlSTRENGTH" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Strength" aria-label="Strength level goal"></label>
+          <label title="Defence level the list ends at. Empty: any"><img src="https://oldschool.runescape.wiki/images/Defence_icon.png" alt="Defence" onerror="this.style.visibility='hidden'"><input id="tlDEFENCE" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Defence" aria-label="Defence level goal"></label>
+          <label title="Ranged level the list ends at. Empty: any"><img src="https://oldschool.runescape.wiki/images/Ranged_icon.png" alt="Ranged" onerror="this.style.visibility='hidden'"><input id="tlRANGED" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Ranged" aria-label="Ranged level goal"></label>
+          <label title="Magic level the list ends at. Empty: any"><img src="https://oldschool.runescape.wiki/images/Magic_icon.png" alt="Magic" onerror="this.style.visibility='hidden'"><input id="tlMAGIC" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Magic" aria-label="Magic level goal"></label>
+          <label title="Prayer level the list ends at. Empty: any"><img src="https://oldschool.runescape.wiki/images/Prayer_icon.png" alt="Prayer" onerror="this.style.visibility='hidden'"><input id="tlPRAYER" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Prayer" aria-label="Prayer level goal"></label>
         </div>
         <div class="tl-range" id="tlGoalNote" hidden>With Questing off, quest points are only a limit.</div>
         <div class="tl-err" id="tlErr" role="alert" hidden></div>

@@ -1378,6 +1378,7 @@ function addAcquires(list, start, o){
   let hcBusy = false, hcDone = false;
   const hcGear = () => {
     if(hcDone || hcBusy || o.mode !== 'iron' || !o.hardcore || o.defPure) return;
+    if((o.lvMax || {}).DEFENCE && o.lvMax.DEFENCE < HC_DEFENCE) return;   /* a Defence goal under what the armour needs */
     if(Object.entries(HC_READY).some(([k, v]) => lvl(S, k) < v)) return;
     hcBusy = true; hcDone = true;
     try {
