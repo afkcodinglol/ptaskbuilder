@@ -2945,7 +2945,7 @@ let QI_CACHE = null;
 function questItemList(){
   if(QI_CACHE) return QI_CACHE;
   const m = new Map();
-  for(const [id, its] of Object.entries(QUEST_ITEMS)){
+  for(const [id, its] of Object.entries(IRON_QUEST_ITEMS)){
     const q = DB['QUEST:' + id];
     if(!q) continue;
     for(const it of its){
@@ -2959,7 +2959,7 @@ function questItemList(){
     }
   }
   QI_CACHE = [...m.values()].sort((a, b) => a.name.localeCompare(b.name));
-  QI_CACHE.left = new Set(Object.values(QUEST_ITEMS).flat().map(x => acquireName(x.name))).size - QI_CACHE.length;
+  QI_CACHE.left = new Set(Object.values(IRON_QUEST_ITEMS).flat().map(x => acquireName(x.name))).size - QI_CACHE.length;
   return QI_CACHE;
 }
 /* Skilling materials: what the bot gathers by skill (logs, ores, bars, jewellery, bows, herbs and potions,
@@ -3814,7 +3814,7 @@ function buildShoppingList(){
     const r = sim.rows[i], p = r.p;
     if(r.redundant) return;
     if(p.kind === 'QUEST' && p.entry){
-      const items = QUEST_ITEMS[p.entry.id] || [];
+      const items = (settings.mode === 'iron' ? IRON_QUEST_ITEMS : QUEST_ITEMS)[p.entry.id] || [];
       questRows.push({name:p.entry.name, items, gear:QUEST_GEAR[p.entry.id] || ''});
       items.forEach(it => {
         const tool = TOOL_ITEMS.has(it.name);

@@ -421,6 +421,12 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
   quest, so the bot hands them in while they're still in its inventory. The bot kills imps for them with Fire
   Strike (13 Magic, which the planner reaches first), so a staff of fire (once, 1,500 coins) and 300 mind runes
   are gathered first, with food, and the coins for them are made beforehand: two of each bead is about 90 kills.
+- **Dragon Slayer I on ironmen**: the bot fights with Water Strike and rings of recoil it makes itself, so with
+  Gather Quest Items on, everything for them is gathered right before the quest: a ring mould, gold bars (mined
+  and smelted), cut sapphires (gem shops), cosmic runes, and the water, air and mind runes for 300 casts in one
+  trip. That makes two rings: each deals 40 damage before it shatters, and Elvarg has 80 Hitpoints. The coins (about
+  5,000, plus the quest's 2,000) are earned first. The amounts are `RECOIL_RINGS` and `WATER_CASTS` in js/items.js. The mould and
+  sapphires are now gathered for the other quests that need them too (Family Crest, Tears of Guthix...).
 - **Recommended stats**: hardcore ironmen and HC Worlds accounts always train quests' recommended levels (65 Fishing for Tai Bwo
   Wannai Trio, 70 Ranged for Monkey Madness II), so the bot goes into the fights prepared. Other accounts
   show them as warnings. Some quests have a level only hardcores need: Haunted Mine waits for 62 Magic (the

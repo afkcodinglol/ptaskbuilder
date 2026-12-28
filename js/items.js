@@ -241,7 +241,7 @@ const SHOP_PRICE = {'Air rune':5, 'Water rune':5, 'Earth rune':5, 'Fire rune':5,
   'Spice':230, 'Iron spear':91, 'Mithril axe':520, 'Steel full helm':715,
   /* hardcore armour (OSRS Wiki: Barbarian Village Helmet Shop, Horvik and Fortis Blacksmith, Louie) */
   'Mithril full helm':1430, 'Mithril platebody':5200, 'Mithril platelegs':2600, 'Staff of fire':1500, 'Oak plank':250, 'Teak plank':500, 'Mahogany plank':1500,
-  'Oak longbow':160, 'Willow longbow':320};
+  'Oak longbow':160, 'Willow longbow':320, 'Ring mould':5, 'Sapphire':250};
 /* Stealing valuables (Civitas illa Fortis, 50 Thieving, Children of the Sun) is the ironman coin
    method: 45 Thieving XP and 55 coins per valuable (OSRS Wiki), about 1.2 coins per XP on paper, but a bot
    account's Thieving 50 to 53 (about 35,000 XP) made about 31,000 coins (the user, 2026-12-09), so 0.85
@@ -391,6 +391,33 @@ QUEST_ITEMS_RAW.trim().split('\n').forEach(line => {
   });
 });
 
+/* What an ironman also brings to a quest, on top of the wiki's items (the user, 2026-12-28): Dragon Slayer I is
+   fought with Water Strike and rings of recoil the bot makes itself, so everything for them is gathered.
+   Two rings: each deals 40 damage before it shatters and Elvarg has 80 Hitpoints. 300 casts: about 200 for
+   Elvarg on her own at 9 Magic (about 12% of casts hit, 30% water weakness) and the rest for Melzar's Maze.
+   use: what it's for, in the gather's reason; trip: bought together in one ACQUIRE right before the quest
+   (every rune shop sells all three), never added to an earlier gather, which might not have the coins yet */
+const RECOIL_RINGS = 2, WATER_CASTS = 300;
+const IRON_EXTRA_ITEMS = {
+  DRAGON_SLAYER_I:[
+    {name:'Ring mould', qty:1, use:'rings of recoil'},
+    {name:'Gold bar', qty:RECOIL_RINGS, use:'rings of recoil'},
+    {name:'Sapphire', qty:RECOIL_RINGS, use:'rings of recoil'},
+    {name:'Cosmic rune', qty:RECOIL_RINGS, use:'enchanting the rings of recoil'},
+    {name:'Water rune', qty:WATER_CASTS + RECOIL_RINGS, use:'Water Strike and enchanting the rings', trip:true},
+    {name:'Air rune', qty:WATER_CASTS, use:'Water Strike', trip:true},
+    {name:'Mind rune', qty:WATER_CASTS, use:'Water Strike', trip:true}]
+};
+/* every quest's items on an ironman: the wiki's and the extras above, an item in both counted once */
+const IRON_QUEST_ITEMS = Object.assign({}, QUEST_ITEMS);
+for(const [id, extra] of Object.entries(IRON_EXTRA_ITEMS)){
+  const base = QUEST_ITEMS[id] || [], also = new Set(extra.map(x => x.name));
+  IRON_QUEST_ITEMS[id] = base.filter(it => !also.has(it.name)).concat(extra.map(x => {
+    const b = base.find(it => it.name === x.name);
+    return Object.assign({}, x, {qty:x.qty + (b ? b.qty : 0)});
+  }));
+}
+
 /* Skilling supplies per training method, keyed "SKILL|method label".
    items: [name, XP per item, from level, to level] (level range optional)
    hourly: [name, amount per hour of training]
@@ -502,6 +529,8 @@ const ACQUIRE_ITEMS = (() => {
      before that the quest task makes them itself (Aggie in Draynor) */
   add('Red dye|Yellow dye|Blue dye|Orange dye', '', 'CHILDREN_OF_THE_SUN');
   add('Purple dye');   /* the backend's ACQUIRE buys it in Ardougne (the user, 2026-12-12) */
+  /* rings of recoil (Dragon Slayer I): moulds from crafting shops, cut sapphires from gem shops (Al Kharid, Falador; OSRS Wiki) */
+  add('Ring mould|Sapphire');
   add('Staff of fire');   /* Zaff's Superior Staffs (Varrock): Fire Strike on the imps for those beads */
   add('Cooked meat', '', 'PLAGUE_CITY');   /* West Ardougne general store */
   add('Cup of tea|Spice|Iron spear|Mithril axe|Steel full helm', '', 'CHILDREN_OF_THE_SUN');   /* Varlamore shops */
@@ -615,7 +644,7 @@ function gatherPre(e){
   if(!e || e.type !== 'QUEST') return [];
   if(gatherPreCache.has(e.key)) return gatherPreCache.get(e.key);
   const out = [];
-  for(const it of (QUEST_ITEMS[e.id] || [])){
+  for(const it of (IRON_QUEST_ITEMS[e.id] || [])){
     const d = ACQUIRE_ITEMS[it.name];
     if(d) for(const p of d.pre) if(GATHER_UNLOCKS.has(p) && p !== e.key && !out.includes(p)) out.push(p);
   }
@@ -716,7 +745,7 @@ function foundryBeforeGear(list, start, o){
     let moved = false;
     const first = {};   /* gear item -> index of the first quest that needs it (not done before the list) */
     cur.forEach((t, i) => { const p = parseRaw(t.raw); if(p.kind !== 'QUEST' || !p.entry || start.done.has(p.key)) return;
-      for(const it of QUEST_ITEMS[p.entry.id] || []) if(GF_MELT[it.name] && first[it.name] === undefined) first[it.name] = i; });
+      for(const it of IRON_QUEST_ITEMS[p.entry.id] || []) if(GF_MELT[it.name] && first[it.name] === undefined) first[it.name] = i; });
     for(const [name, q] of Object.entries(first)){
       const late = cur.map((t, i) => i).filter(i => i > q && isGF(cur[i]) && lvl(s0.states[i], 'SMITHING') < parseRaw(cur[i].raw).level && metals(i).includes(GF_MELT[name]));
       if(!late.length) continue;
@@ -890,7 +919,7 @@ const QUEST_GIVES = {PANDEMONIUM:{'Hammer':1, 'Saw':1}};
 function consumeQuestItems(S, entry){
   if(!S.items) return;
   for(const [n, q] of Object.entries(QUEST_GIVES[entry.id] || {})){ const id = n.toLowerCase(); S.items[id] = Math.max(S.items[id] || 0, q); }
-  for(const it of (QUEST_ITEMS[entry.id] || [])){
+  for(const it of (IRON_QUEST_ITEMS[entry.id] || [])){
     if(it.name === 'Coins' || TOOL_ITEMS.has(it.name)) continue;
     const id = acquireName(it.name).toLowerCase();
     if(S.items[id]) S.items[id] = Math.max(0, S.items[id] - it.qty);
@@ -1117,7 +1146,7 @@ function gatherNeeds(e, S, o){
   if(!o.gatherReqs || !e || e.type !== 'QUEST' || S.done.has(e.key)) return [];
   const need = {}, item = {};
   let viaWt = false;
-  for(const it of (QUEST_ITEMS[e.id] || [])){
+  for(const it of (IRON_QUEST_ITEMS[e.id] || [])){
     const d = ACQUIRE_ITEMS[it.name];
     if(!d || !d.pre.every(k => S.done.has(k))) continue;
     /* ironmen: herbs and potions come from herb runs, so a gather that needs Herblore never pulls
@@ -1195,7 +1224,7 @@ function addAcquires(list, start, o){
       if(q.kind !== 'QUEST' || !q.entry || S.done.has(q.key) || seenQ.has(q.key)) continue;
       if(seenQ.size >= LATER_QUESTS) break;
       seenQ.add(q.key);
-      for(const it of (QUEST_ITEMS[q.entry.id] || [])) if(it.name === name) n += it.qty;
+      for(const it of (IRON_QUEST_ITEMS[q.entry.id] || [])) if(it.name === name && !it.trip) n += it.qty;
     }
     return n;
   };
@@ -1205,9 +1234,14 @@ function addAcquires(list, start, o){
      count on what is banked above it */
   const kept = {};
   const spare = name => stock(name) - (kept[acquireName(name).toLowerCase()] || 0);
+  /* what gathering a quest's ironman extras costs (IRON_EXTRA_ITEMS): 0 for a quest without any */
+  const extraCost = id => (IRON_EXTRA_ITEMS[id] ? IRON_QUEST_ITEMS[id] : []).filter(it => it.use && canAcquire(it.name, S)).reduce((a, it) => a
+    + (SHOP_PRICE[it.name] || 0) * (TOOL_ITEMS.has(it.name) ? (gotTool.has(it.name) ? 0 : 1) : spare(it.name) >= it.qty ? 0 : it.qty + 1), 0);
   const questGather = (p, prefix) => {
-    for(const it of (QUEST_ITEMS[p.entry.id] || [])){
+    const trip = [];
+    for(const it of (IRON_QUEST_ITEMS[p.entry.id] || [])){
       if(it.name === 'Coins') continue;
+      if(it.trip){ if(canAcquire(it.name, S) && spare(it.name) < it.qty) trip.push(it); continue; }
       if(!canAcquire(it.name, S)){
         /* Magic logs below 75 Woodcutting: a Wintertodt session right before the quest */
         if(viaWintertodt(it.name, S, o) && !wtWithWc && lvl(S, 'WOODCUTTING') >= 50 && lvl(S, 'FIREMAKING') >= 50 && lvl(S, 'FIREMAKING') < 99){
@@ -1265,9 +1299,17 @@ function addAcquires(list, start, o){
       coins -= price;
       /* raw food stays right before its quest (never in the gather-everything-first block, which comes
          before the Cooking that cooks the bank) */
-      pushGather(raw, `${ACQUIRE_WHY}${p.entry.name}${tool ? '' : `: ${q} needed${later ? `, ${later} more for later quests` : ''}, ${min} kept so it does not trigger again`}`, /^Raw /.test(it.name) ? null : {name:it.name, tool});
+      pushGather(raw, `${ACQUIRE_WHY}${p.entry.name}${tool ? (it.use ? `: ${it.use}` : '') : `: ${q} needed${it.use ? ` for ${it.use}` : ''}${later ? `, ${later} more for later quests` : ''}, ${min} kept so it does not trigger again`}`, /^Raw /.test(it.name) ? null : {name:it.name, tool});
       if(tool) gotTool.add(it.name);
     }
+    if(!trip.length) return;
+    const parts = trip.map(it => { const min = stock(it.name) + 1; return {it, min, max:min + it.qty}; });
+    const raw = 'ACQUIRE:' + parts.map(x => `${acquireName(x.it.name)},${x.min}-${x.max}`).join('&');
+    if(userAcq.has(raw.toUpperCase())) return;
+    const price = parts.reduce((a, x) => a + (SHOP_PRICE[x.it.name] || 0) * x.it.qty, 0);
+    if(price > coins) earnCoins(price, `runes for ${p.entry.name}`);
+    coins -= price;
+    pushGather(raw, `${ACQUIRE_WHY}${p.entry.name}: runes for ${trip[0].use}, ${WATER_CASTS} casts, bought in one trip (about ${price.toLocaleString()} coins)`);
   };
   /* Doing a quest: pay its coin costs, gather its items, collect its coin reward */
   const busy = new Set();   /* quests being placed right now: never started again from inside */
@@ -1374,10 +1416,10 @@ function addAcquires(list, start, o){
     if(busy.has(p.key) || S.done.has(p.key)) return;
     busy.add(p.key);
     hcGear();
-    const impFight = p.entry.id === 'IMP_CATCHER' && (QUEST_ITEMS[p.entry.id] || []).some(it => canAcquire(it.name, S));
+    const impFight = p.entry.id === 'IMP_CATCHER' && (IRON_QUEST_ITEMS[p.entry.id] || []).some(it => canAcquire(it.name, S));
     const fights = fightsIn(p.entry) || impFight;
-    const cost = (QUEST_ITEMS[p.entry.id] || []).filter(it => it.name === 'Coins').reduce((a, it) => a + it.qty, 0)
-      + (QUEST_ITEMS[p.entry.id] || []).filter(it => SHOP_PRICE[it.name] && !canAcquire(it.name, S)).reduce((a, it) => a + SHOP_PRICE[it.name] * it.qty, 0);
+    const cost = (IRON_QUEST_ITEMS[p.entry.id] || []).filter(it => it.name === 'Coins').reduce((a, it) => a + it.qty, 0)
+      + (IRON_QUEST_ITEMS[p.entry.id] || []).filter(it => SHOP_PRICE[it.name] && !canAcquire(it.name, S)).reduce((a, it) => a + SHOP_PRICE[it.name] * it.qty, 0);
     /* food: a batch of 27 swordfish and lobsters bought before a fight the bank's food won't cover (coins
        earned first: coin quests, Sailing port tasks...) */
     const held = COINS_HELD[p.entry.id] || 0;
@@ -1392,6 +1434,10 @@ function addAcquires(list, start, o){
       foodFirst();
     }
     if(impFight) impSupplies();
+    /* the coins for a quest's ironman extras (rings of recoil, fight runes) and the quest itself all at once, so no
+       coin task lands between the gathers */
+    const kit = extraCost(p.entry.id);
+    if(kit && kit + cost > coins) earnCoins(kit + cost, `rings of recoil and runes for ${p.entry.name} (about ${(kit + cost).toLocaleString()} coins with the quest's own cost)`);
     questGather(p);
     /* a quest that costs nothing never sends the plan off to make money (even if earlier costs left the
        balance below zero) */
@@ -1422,7 +1468,7 @@ function addAcquires(list, start, o){
       if(coins >= need) return;
       const key = 'QUEST:' + id;
       if(S.done.has(key) || busy.has(key) || o.defPure && pureBlocked(key, S)) continue;
-      const cost = (QUEST_ITEMS[id] || []).filter(it => it.name === 'Coins').reduce((a, it) => a + it.qty, 0);
+      const cost = (IRON_QUEST_ITEMS[id] || []).filter(it => it.name === 'Coins').reduce((a, it) => a + it.qty, 0);
       /* a coin quest that needs food comes only once the food can be paid for (Ernest the Chicken) */
       if(fightsIn(DB[key]) && Math.floor(foodHave(S.items)) < FOOD_PER_FIGHT && coins < FOOD_BATCH * FOOD_PRICE) continue;
       /* coins it wants banked first (Sheep Herder's 1,250): Sailing port tasks make them before stealing
@@ -1546,7 +1592,7 @@ function addAcquires(list, start, o){
   const placed = (p, mins) => { sinceCoin += mins; };
   /* Does the plan need more coins than the account has and the quests pay? Then stealing valuables
      is unlocked early (Children of the Sun, 50 Thieving), right after the starter / opening route. */
-  const questCost = id => (QUEST_ITEMS[id] || []).reduce((a, it) => a + (it.name === 'Coins' ? it.qty : (SHOP_PRICE[it.name] || 0) * (TOOL_ITEMS.has(it.name) ? 1 : it.qty)), 0);
+  const questCost = id => (IRON_QUEST_ITEMS[id] || []).reduce((a, it) => a + (it.name === 'Coins' ? it.qty : (SHOP_PRICE[it.name] || 0) * (TOOL_ITEMS.has(it.name) ? 1 : it.qty)), 0);
   let income = coins, spend = 0;
   const steelFor = new Set();
   const sim0 = simulate(base, start, o);
@@ -1648,7 +1694,7 @@ function addAcquires(list, start, o){
       const e = q.entry;
       if(foodCost(e) || questCost(e.id) > coins || e.pre.some(k => !S.done.has(k))) continue;
       if(missingReqs(e, S, o).some(m => !m.rec) || (o.defPure && pureBlocked(q.key, S))) continue;
-      if((QUEST_ITEMS[e.id] || []).some(it => it.name !== 'Coins' && !canAcquire(it.name, S))) continue;
+      if((IRON_QUEST_ITEMS[e.id] || []).some(it => it.name !== 'Coins' && !canAcquire(it.name, S))) continue;
       coinKeys.add(q.key);
       doQuest({raw:t.raw, why:t.why}, q);
       return true;
@@ -2066,7 +2112,7 @@ function addAcquires(list, start, o){
         }
         if(sup.some(x => x.name !== name)) open[kind] = false;   /* moved on to a better log */
       } else if(q.kind === 'QUEST' && q.entry && !T.done.has(q.key)){
-        const n = (QUEST_ITEMS[q.entry.id] || []).filter(it => it.name === name).reduce((a, it) => a + it.qty, 0);
+        const n = (IRON_QUEST_ITEMS[q.entry.id] || []).filter(it => it.name === name).reduce((a, it) => a + it.qty, 0);
         if(n){ qty += n; what.push(q.entry.name); }
       }
       applyTask(T, q);
@@ -2137,7 +2183,7 @@ function bankAfterSailing(list, start, o){
        items, coins or food (the Natural History Quiz) moves in right after the Sailing */
     for(let k = i + 2; k < Math.min(cur.length, i + 30); k++){
       const t = cur[k], p = parseRaw(t.raw);
-      if(isAcq(cur[k - 1]) || p.kind !== 'QUEST' || !p.entry || S_done(p) || (QUEST_ITEMS[p.entry.id] || []).length || fightsIn(p.entry) || COINS_HELD[p.entry.id]) continue;
+      if(isAcq(cur[k - 1]) || p.kind !== 'QUEST' || !p.entry || S_done(p) || (IRON_QUEST_ITEMS[p.entry.id] || []).length || fightsIn(p.entry) || COINS_HELD[p.entry.id]) continue;
       if(ok(cur.slice(0, i + 1).concat([t], cur.slice(i + 1, k), cur.slice(k + 1)))) break;
     }
   }
