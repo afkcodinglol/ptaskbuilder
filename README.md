@@ -424,8 +424,9 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
 - **Dragon Slayer I on ironmen**: the bot fights with Water Strike and rings of recoil it makes itself, so with
   Gather Quest Items on, everything for them is gathered right before the quest: a ring mould, gold bars (mined
   and smelted), cut sapphires (gem shops), cosmic runes, and the water, air and mind runes for 300 casts in one
-  trip. That makes two rings: each deals 40 damage before it shatters, and Elvarg has 80 Hitpoints. The coins (about
-  5,000, plus the quest's 2,000) are earned first. The amounts are `RECOIL_RINGS` and `WATER_CASTS` in js/items.js. The mould and
+  trip. That makes four rings: the bot uses three a fight attempt, and the fourth keeps it from triggering again. One of
+  each material stays banked too, so no gather fires twice. The coins (about
+  5,700, plus the quest's 2,000) are earned first. The amounts are `RECOIL_RINGS` and `WATER_CASTS` in js/items.js. The mould and
   sapphires are now gathered for the other quests that need them too (Family Crest, Tears of Guthix...).
 - **Recommended stats**: hardcore ironmen and HC Worlds accounts always train quests' recommended levels (65 Fishing for Tai Bwo
   Wannai Trio, 70 Ranged for Monkey Madness II), so the bot goes into the fights prepared. Other accounts

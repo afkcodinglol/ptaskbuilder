@@ -1550,7 +1550,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-28 10:05">v1.242</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-28 10:11">v1.243</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -5754,11 +5754,12 @@ QUEST_ITEMS_RAW.trim().split('\n').forEach(line => {
 
 /* What an ironman also brings to a quest, on top of the wiki's items (the user, 2026-12-28): Dragon Slayer I is
    fought with Water Strike and rings of recoil the bot makes itself, so everything for them is gathered.
-   Two rings: each deals 40 damage before it shatters and Elvarg has 80 Hitpoints. 300 casts: about 200 for
+   Four rings: the bot uses 3 a fight attempt, and one more stays so the making never triggers again (the user,
+   2026-12-28: an experiment, change it here if the bot needs more). 300 casts: about 200 for
    Elvarg on her own at 9 Magic (about 12% of casts hit, 30% water weakness) and the rest for Melzar's Maze.
    use: what it's for, in the gather's reason; trip: bought together in one ACQUIRE right before the quest
    (every rune shop sells all three), never added to an earlier gather, which might not have the coins yet */
-const RECOIL_RINGS = 2, WATER_CASTS = 300;
+const RECOIL_RINGS = 4, WATER_CASTS = 300;
 const IRON_EXTRA_ITEMS = {
   DRAGON_SLAYER_I:[
     {name:'Ring mould', qty:1, use:'rings of recoil'},
@@ -6595,9 +6596,9 @@ function addAcquires(list, start, o){
      count on what is banked above it */
   const kept = {};
   const spare = name => stock(name) - (kept[acquireName(name).toLowerCase()] || 0);
-  /* what gathering a quest's ironman extras costs (IRON_EXTRA_ITEMS): 0 for a quest without any */
-  const extraCost = id => (IRON_EXTRA_ITEMS[id] ? IRON_QUEST_ITEMS[id] : []).filter(it => it.use && canAcquire(it.name, S)).reduce((a, it) => a
-    + (SHOP_PRICE[it.name] || 0) * (TOOL_ITEMS.has(it.name) ? (gotTool.has(it.name) ? 0 : 1) : spare(it.name) >= it.qty ? 0 : it.qty + 1), 0);
+  /* what gathering every item costs for a quest with ironman extras (IRON_EXTRA_ITEMS): 0 for a quest without any */
+  const extraCost = id => (IRON_EXTRA_ITEMS[id] ? IRON_QUEST_ITEMS[id] : []).filter(it => canAcquire(it.name, S)).reduce((a, it) => a
+    + (SHOP_PRICE[it.name] || 0) * (TOOL_ITEMS.has(it.name) ? (gotTool.has(it.name) || stock(it.name) ? 0 : 1) : spare(it.name) >= it.qty ? 0 : it.qty + 1), 0);
   const questGather = (p, prefix) => {
     const trip = [];
     for(const it of (IRON_QUEST_ITEMS[p.entry.id] || [])){
