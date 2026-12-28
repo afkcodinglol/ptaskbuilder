@@ -129,11 +129,11 @@ q('A_PORCINE_OF_INTEREST','A Porcine of Interest',1,'n','','','SLA:1000',{rec:'M
 q('ANIMAL_MAGNETISM','Animal Magnetism',1,'i','SLA:18,CRA:19,RNG:30,WC:35','THE_RESTLESS_GHOST,ERNEST_THE_CHICKEN,PRIEST_IN_PERIL','CRA:1000,FLE:1000,SLA:1000,WC:2500');
 q('MERLINS_CRYSTAL',"Merlin's Crystal",6,'i','MAG:35,HP:20','','FM:1000');
 q('HOLY_GRAIL','Holy Grail',2,'i','ATT:20,MAG:35,HP:20','MERLINS_CRYSTAL','DEF:15300,PRA:11000',{melee:'ATT:40,STR:40',note:'Black Knight Titan is fought in melee with Excalibur: 40 Attack and 40 Strength'});
-/* Dragon Slayer I: no 43 Prayer (the user, 2026-12-18); 5 Magic, not 41: the bot fights with water spells (the
+/* Dragon Slayer I: the bot uses Prayer if the account has it, but doesn't need it (the user, 2026-12-18 and 2026-12-28); 5 Magic, not 41: the bot fights with water spells (the
    user, 2026-12-28). Ironmen bring stolen cakes (5 Thieving) and rings of recoil they make from scratch: gold bars
    mined and smelted (40 Mining, 40 Smithing, like the Gold bar gather), a sapphire ring (20 Crafting, which also
    cuts the gem) and Lvl-1 Enchant (7 Magic) */
-q('DRAGON_SLAYER_I','Dragon Slayer I',2,'e','QP:32,MAG:5','','DEF:18650,STR:18650',{ireq:'THI:5,MAG:7,CRA:20,MIN:40,SMI:40',note:'Fought with water spells: 5 Magic and no 43 Prayer. Ironmen need 5 Thieving to steal cakes, and 7 Magic, 20 Crafting, 40 Mining and 40 Smithing to make rings of recoil'});
+q('DRAGON_SLAYER_I','Dragon Slayer I',2,'e','QP:32,MAG:5','','DEF:18650,STR:18650',{ireq:'THI:5,MAG:7,CRA:20,MIN:40,SMI:40',note:'Fought with water spells (5 Magic). Prayer is used if you have it, but not required. Ironmen need 5 Thieving to steal cakes, and 7 Magic, 20 Crafting, 40 Mining and 40 Smithing to make rings of recoil'});
 q('LOST_CITY','Lost City',3,'e','CRA:31,WC:36,MAG:39','','CRA:1500,WC:1500');
 q('WHAT_LIES_BELOW','What Lies Below',1,'i','RC:35,MAG:35,HP:20,MIN:42','RUNE_MYSTERIES','DEF:2000,RC:8000');
 q('THE_DIG_SITE','The Dig Site',2,'i','AGI:10,HER:10,THI:25','DRUIDIC_RITUAL','HER:2000,MIN:15300');
