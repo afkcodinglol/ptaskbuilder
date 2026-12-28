@@ -45,6 +45,14 @@ Use it online at **https://afkcodinglol.github.io/ptaskbuilder/**, or run it off
    Base 70s no). Pures leave Defence at 1 and can't plan a Max cape. With Autofill off, each button adds one
    training task per skill. Slayer comes before combat training in these plans, since it trains combat too
    (see Slayer trains combat below).
+   **Total Level Goal**, under those, opens a window that makes a random list for a total level you type.
+   Randomize makes another one, and the list, its end stats and its time are shown before anything is added.
+   The list there works like the main one: drag cards, type a position, click to edit, right-click to insert,
+   change lamps, delete, Fix here, and Undo (its own steps). Its Questing and Skilling switches are its own
+   and leave Planner Settings alone. With Skilling off it only uses quests; when those can't reach the
+   goal, the least training that opens more quests goes in, and a warning says so. With Questing off, quests
+   go in only when training can't get there without them, or when an ironman needs one for coins, also with a
+   warning. Add puts the tasks after the ones already in your list, which stay as they are.
 4. Click goals in the library (Quests, Skills, Diaries, Milestones, Repeating, Minigames). A skill opens a
    window of cards: the goal level, and one method (Default, where the bot picks by level, or one of the bot's
    subtasks, such as blackjacking or the Mess hall). Hovering a skill shows its methods, XP rates and the one in use now. Hunter also offers Hunter Rumours and a hunter farm on any
@@ -503,6 +511,10 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
   both. Switching back restores the list exactly as it was; tasks you added or removed in between are
   kept. The views form a tree with Ironman in the middle, so Hardcore to Main goes through Ironman, and HC
   Worlds hangs off Main.
+- **The goal you click comes last**: a milestone, quest or diary clicked in the library ends the tasks it
+  added, with the gathers made for it right before it, and Shuffle keeps it there. It stays earlier only when
+  moving it would leave something unmet or make the list noticeably longer, or when it is one of the quests an
+  ironman list opens with.
 - **Optimize, Shuffle and variety**: for now, Optimize only adds the skill levels your list is missing. Your
   tasks stay as they are, in your order. Each task short on levels gets its training just above it: a quest's
   requirements for your account type, so ironman-only levels on ironmen and recommended levels on hardcore
@@ -630,6 +642,7 @@ js/data.js      skills, quests, diaries, milestones, training methods and XP rat
 js/engine.js    state simulation, requirement checks and the planner
 js/items.js     quest items, training supplies and ACQUIRE task generation
 js/ui.js        the interface
+js/totalgoal.js Total Level Goal: the random list planner and its window
 js/community.js Community Profiles (shared task lists, stored on the proxy Worker)
 build.py        inlines the scripts into index.html (the whole app in one file)
 ```

@@ -790,6 +790,7 @@ function createPlanner(start, o){
   function excluded(k, ignoreCaps){
     const e = DB[k];
     if(!e) return true;
+    if(o.noQuests && e.type === 'QUEST') return true;   /* a Total Level Goal with Questing off */
     if(e.partner && !o.partner) return true;
     if(e.noIron && o.mode === 'iron') return true;
     if(deepBlocked(k, o)) return true;   /* hardcore ironmen stay out of the deep Wilderness */
@@ -834,6 +835,9 @@ function createPlanner(start, o){
     return m;
   };
   const isReady = k => preDone(k) && miss(k).length === 0;
+  /* for the Total Level Goal's quests-only lists (totalgoal.js), which place each quest themselves */
+  P.isReady = isReady; P.preDone = preDone; P.miss = miss;
+  P.questRaw = k => rawFor[k] || lampDefault(k) || DB[k].raw;
 
   function closure(k, why, acc, parent){
     acc = acc || new Map();

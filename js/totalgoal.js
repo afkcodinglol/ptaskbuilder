@@ -1,0 +1,447 @@
+/* ============================================================
+   Total Level Goal: type a total level and a random list of quests and training that gets there is planned
+   from the end of your list. The window shows the end stats and the new tasks (moved, edited and deleted like
+   the main list), Randomize plans another one, and Add To List puts the tasks after the ones you have.
+   Its Questing and Skilling switches are its own (settings.tl): Planner settings are neither read for them nor
+   changed. Globals from ui.js and engine.js.
+   ============================================================ */
+
+/* ---------------- Planning ---------------- */
+const tlTotal = S => SKILLS.reduce((n, s) => n + lvl(S, s), 0);
+/* the highest total level there is for this account type (a pure's Defence stays at 1) */
+const tlMax = () => SKILLS.length * 99 - (settings.defPure ? 98 : 0);
+const tlWhy = goal => `Goal: ${goal.toLocaleString()} total level`;
+/* one random entry of [[weight, value]] */
+function tlPick(list, rng){
+  let roll = rng() * list.reduce((a, [w]) => a + w, 0);
+  for(const [w, v] of list){ roll -= w; if(roll <= 0) return v; }
+  return list.length ? list[list.length - 1][1] : null;
+}
+/* A quest with everything it needs from here: minutes, and the total level after it (an estimate, only to
+   choose by). null when the account can't do it (excluded, or short of quest points or combat). */
+function tlQuestCost(P, k, o){
+  const S = P.S, need = {}, gain = {};
+  let mins = 0, qp = S.qp, qpNeed = 0;
+  for(const x of P.closure(k, '', new Map()).keys()){
+    if(S.done.has(x)) continue;
+    const e = DB[x];
+    if(!e || P.excluded(x)) return null;
+    mins += entryMinutes(e, o); qp += e.qp || 0;
+    for(const [s, {v, rec}] of Object.entries(mergedReqs(e, o))){
+      if(rec && !o.enforceRec) continue;
+      if(s === 'QP') qpNeed = Math.max(qpNeed, v);
+      else if(s === 'CB'){ if(v > combatLevel(S) + 10) return null; }
+      else if(s === 'ATTSTR'){ if(v > lvl(S, 'ATTACK') + lvl(S, 'STRENGTH') + 10) return null; }
+      else need[s] = Math.max(need[s] || 0, v);
+    }
+    for(const [s, xp] of Object.entries(e.xp || {})) gain[s] = (gain[s] || 0) + xp;
+  }
+  if(qpNeed > qp) return null;
+  let total = 0;
+  SKILLS.forEach(s => {
+    const l = need[s] || 1;
+    if(l > lvl(S, s)){ const t = trainMinutes(S, s, l, o); mins += isFinite(t) ? t : 120; }
+    total += lvlOf(Math.max(S.xp[s], xpFor(l)) + (gain[s] || 0));
+  });
+  return {mins, total};
+}
+/* How far each skill can be trained from here. Without quests, only as far as a method needs none. Farming past
+   bagged plants and an ironman's Herblore need the farm runs (runs: the plan has them) */
+function tlCaps(S, o, runs){
+  const caps = {}, quests = !o.noQuests, P = createPlanner(S, o);
+  SKILLS.forEach(s => {
+    const cur = lvl(S, s);
+    caps[s] = cur;
+    if(s === 'HITPOINTS' || (o.defPure && s === 'DEFENCE')) return;
+    if(!runs && o.mode === 'iron' && s === 'HERBLORE') return;
+    if(runs && s === 'FARMING'){ caps[s] = 99; return; }
+    const top = !runs && s === 'FARMING' ? 36 : 99;
+    let l = cur;
+    for(; l < top; l++){
+      if(bestMethod(s, l, S, o)) continue;
+      if(!quests) break;
+      const zero = (METHODS[s] || []).find(m => m.from <= l && l < m.to && m.unlock.length), any = bestMethod(s, l, S, o, true);
+      const keys = zero ? unlockKeys(zero, o) : any ? any.pre : [];
+      if(!keys.length || keys.every(k => P.excluded(k))) break;
+    }
+    caps[s] = l;
+  });
+  return caps;
+}
+/* Random training to a total level: each skill gets a random liking, and level after level goes to a skill
+   picked by that liking and by how quick its next level is, so the list is different every time and no list
+   grinds one slow skill. Hitpoints follows the combat training. Returns {skill: level} */
+function tlTargets(S, goal, o, rng, caps){
+  const lv = {}, like = {};
+  SKILLS.forEach(s => { lv[s] = lvl(S, s); like[s] = 0.15 + rng() * rng() * 2; });
+  const cache = {};
+  const mins = s => {
+    const l = lv[s], k = s + l;
+    if(k in cache) return cache[k];
+    const m = bestMethod(s, l, S, o) || bestMethod(s, l, S, o, true), r = m ? methRate(m, o) : 0;
+    return cache[k] = (xpFor(l + 1) - xpFor(l)) / (r || 5000) * 60;
+  };
+  const hp = () => {
+    let xp = S.xp.HITPOINTS;
+    ['ATTACK', 'STRENGTH', 'DEFENCE', 'RANGED'].forEach(s => { xp += Math.max(0, xpFor(lv[s]) - S.xp[s]) / 3; });
+    return lvlOf(xp);
+  };
+  const total = () => SKILLS.reduce((n, s) => n + (s === 'HITPOINTS' ? hp() : lv[s]), 0);
+  for(let g = 0, t = total(); t < goal && g < 6000; g++){
+    /* the last levels stay off combat, which would lift Hitpoints too */
+    let pool = SKILLS.filter(s => lv[s] < caps[s]);
+    if(goal - t <= 3 && pool.some(s => !COMBAT_TRAIN.has(s))) pool = pool.filter(s => !COMBAT_TRAIN.has(s));
+    if(!pool.length) break;
+    /* Agility 40 to 50 trains at Canifis rooftop, a closely watched course: rarely picked */
+    const s = tlPick(pool.map(x => [like[x] / Math.pow(mins(x) + 2, 0.8) * (x === 'AGILITY' && lv[x] >= 40 && lv[x] < 50 ? 0.15 : 1), x]), rng);
+    lv[s] = Math.min(caps[s], lv[s] + Math.min(1 + Math.floor(rng() * 4), goal - t));
+    t = total();
+  }
+  const out = {};
+  SKILLS.forEach(s => { if(s !== 'HITPOINTS' && lv[s] > lvl(S, s)) out[s] = lv[s]; });
+  return out;
+}
+/* The list up to the task that reaches the total level; training that would go past it stops at the level
+   that gets there */
+function tlCut(list, start, o, goal){
+  const s = simulate(list, start, o);
+  for(let i = 0; i < list.length; i++){
+    if(tlTotal(s.states[i + 1] || s.end) < goal) continue;
+    const out = list.slice(0, i + 1), p = s.rows[i].p;
+    if(levelTask(p)) for(let l = lvl(s.states[i], p.skill) + 1; l < p.level; l++){
+      const raw = withLevel(list[i].raw, p, l), T = cloneState(s.states[i]);
+      applyTask(T, parseRaw(raw));
+      if(tlTotal(T) >= goal){ out[i] = Object.assign({}, list[i], {raw}); break; }
+    }
+    return out;
+  }
+  return list;
+}
+/* training only, from state S to the total level */
+function tlTrain(S, goal, o, rng){
+  let runs = false, caps = tlCaps(S, o, false), oo = o;
+  const reach = c => SKILLS.reduce((n, s) => n + (s === 'HITPOINTS' ? lvl(S, s) : c[s]), 0);
+  /* a goal past what the usual methods reach: the farm runs join in (Farming to 99, an ironman's herbs) */
+  if(reach(caps) < goal && !o.noQuests){ runs = true; oo = Object.assign({}, o, {farmRuns:true}); caps = tlCaps(S, oo, true); }
+  const want = tlTargets(S, goal, oo, rng, caps), P = createPlanner(S, oo);
+  P.trainMany(Object.entries(want).map(([skill, target]) => ({skill, target, why:tlWhy(goal), bgOk:!runs})));
+  return tlCut(P.out, S, oo, goal);
+}
+/* quests picked at random, each planned with what it needs, until about `upTo` total level */
+function tlQuests(S, goal, upTo, o, rng, out){
+  const banned = new Set(), keys = Object.values(DB).filter(e => e.type === 'QUEST').map(e => e.key);
+  for(let g = 0; g < 300 && tlTotal(S) < upTo; g++){
+    const P = createPlanner(S, o), cands = [];
+    for(const k of shuffle(keys.slice(), rng)){
+      if(S.done.has(k) || banned.has(k) || P.excluded(k)) continue;
+      const c = tlQuestCost(P, k, o);
+      if(!c || c.total > goal) continue;
+      cands.push([1 / (c.mins + 20), k]);
+      if(cands.length >= 12) break;
+    }
+    if(!cands.length) break;
+    const k = tlPick(cands, rng);
+    P.achieve([{key:k, why:tlWhy(goal)}]);
+    /* past the goal after all, or a requirement that couldn't be planned: another quest */
+    if(!P.S.done.has(k) || tlTotal(P.S) > goal || P.out.some(t => /could not be planned/.test(t.why))){ banned.add(k); continue; }
+    out.push(...P.out);
+    S = P.S;
+  }
+  return S;
+}
+/* Skilling off: only quests the account can do as it stands, so their XP and lamps make the levels. When no
+   quest is left it can start, it has to train: the levels one of the closest quests is missing, then questing
+   goes on. info.questTop: the total level questing alone got to. */
+function tlQuestsOnly(S0, goal, o, rng, info){
+  const P = createPlanner(S0, o), S = P.S, stuck = new Set(), keys = Object.values(DB).filter(e => e.type === 'QUEST').map(e => e.key);
+  for(let g = 0; g < 600 && tlTotal(S) < goal; g++){
+    const now = tlTotal(S), open = keys.filter(k => !S.done.has(k) && !P.excluded(k));
+    const ready = open.filter(k => P.isReady(k)).map(k => {
+      const raw = P.questRaw(k), T = cloneState(S);
+      applyTask(T, parseRaw(raw));
+      return {k, raw, total:tlTotal(T)};
+    });
+    if(ready.length){
+      const fit = ready.filter(x => x.total <= goal);
+      const x = fit.length ? tlPick(fit.map(x => [(1 + x.total - now) / (entryMinutes(DB[x.k], o) + 20), x]), rng)
+        : ready.sort((a, b) => a.total - b.total)[0];
+      P.emit(x.raw, tlWhy(goal));
+      continue;
+    }
+    if(info.questTop === undefined) info.questTop = now;
+    const near = open.filter(k => P.preDone(k) && !stuck.has(k)).map(k => {
+      const m = P.miss(k);
+      if(!m.length || m.some(x => x.t !== 'skill' && x.t !== 'cb' && x.t !== 'sum')) return null;
+      const mins = m.reduce((a, x) => a + (x.t === 'skill' ? reqTrainMinutes(S, x.skill, x.need, o) : (x.need - x.have) * 20), 0);
+      return isFinite(mins) ? {k, m, mins} : null;
+    }).filter(Boolean).sort((a, b) => a.mins - b.mins);
+    if(!near.length) break;
+    const {k, m} = near[Math.floor(rng() * Math.min(3, near.length))], was = P.out.length, why = `${DB[k].name} needs `;
+    P.trainMany(m.map(x => x.t === 'cb' ? {special:'cb', target:x.need, why:`${why}combat ${x.need}`}
+      : x.t === 'sum' ? {special:'sum', target:x.need, why:`${why}Attack + Strength ${x.need}`}
+      : x.skill === 'HITPOINTS' ? {special:'hp', target:x.need, why:`${why}${x.need} Hitpoints`}
+      : {skill:x.skill, target:x.need, why:`${why}${x.need} ${SKILL_LABEL(x.skill)}`}));
+    if(P.out.length === was || !P.isReady(k)) stuck.add(k);
+  }
+  let out = tlCut(P.out, S0, o, goal);
+  /* every quest done and still short: training does the rest */
+  const end = simulate(out, S0, o).end;
+  if(tlTotal(end) < goal) out = out.concat(tlTrain(end, goal, o, rng));
+  return out;
+}
+/* tasks no longer needed for the total level go, from the end: training stops lower, quests nothing else
+   needs come out. A task an ironman gather was made for only goes when the rest isn't enough */
+function tlTrim(list, start, o, goal){
+  const t0 = performance.now(), isGather = t => (t.why || '').startsWith(ACQUIRE_WHY);
+  let s = simulate(list, start, o);
+  for(const all of [false, true]) for(let i = list.length - 1; i >= 0 && tlTotal(s.end) > goal && performance.now() - t0 < 1500; i--){
+    const p = s.rows[i].p, over = tlTotal(s.end) - goal, cands = [];
+    if(list[i].hc || isGather(list[i])) continue;
+    if(!all && (i && isGather(list[i - 1]) || p.entry && list.some(t => isGather(t) && t.why.startsWith(ACQUIRE_WHY + p.entry.name)))) continue;
+    if(levelTask(p) && !s.rows[i].redundant){
+      const cur = lvl(s.states[i], p.skill);
+      for(let l = Math.max(cur, p.level - over); l < p.level; l++) cands.push(l <= cur ? null : Object.assign({}, list[i], {raw:withLevel(list[i].raw, p, l)}));
+    } else if(p.kind === 'QUEST' && /^Goal: /.test(list[i].why || '')) cands.push(null);
+    for(const c of cands){
+      const next = c ? list.slice(0, i).concat([c], list.slice(i + 1)) : list.slice(0, i).concat(list.slice(i + 1));
+      const n = simulate(next, start, o);
+      if(n.issues > s.issues || tlTotal(n.end) < goal) continue;
+      list = next; s = n;
+      break;
+    }
+  }
+  return list;
+}
+/* a note that names a quest the list doesn't have (its last quests were cut) says what the task is for instead */
+function tlNotes(list, goal){
+  const has = new Set(list.map(t => { const e = parseRaw(t.raw).entry; return e && e.name; }));
+  const named = new Set(Object.values(DB).map(e => e.name));
+  return list.map(t => {
+    const [head, ...rest] = (t.why || '').split(' | ');
+    const m = head.match(/^(?:Required for|Kudos for|Quest points (?:toward \d+ )?for) (.+?)(?: \(\d+\/\d+\))?$/) || head.match(/^(.+?) needs (?:combat |Attack \+ Strength )?\d/);
+    return m && named.has(m[1]) && !has.has(m[1]) ? Object.assign({}, t, {why:[tlWhy(goal)].concat(rest).join(' | ')}) : t;
+  });
+}
+/* One random list from `start` to the total level: {list, sim, total, info} */
+function tlBuild({start, goal, quests, skills, fresh, recent, seed, unlockOnly}){
+  const rng = mulberry32(seed), info = {};
+  /* an ironman whose Planner settings leave Farming to the quests and farm runs gets no bagged plants here
+     either (the main list would mark them as having no method) */
+  const now = opts(), farm = now.mode === 'iron' && !!now.farmRoute && !!now.farmRuns;
+  const over = {rng, questXp:false, skipCanifis:false, combatRoute:false, farmRoute:farm, farmRuns:farm, noQuests:!quests};
+  const o = opts(over), iron = o.mode === 'iron' && settings.acquire;
+  const grow = (S, first) => {
+    if(!skills) return tlQuestsOnly(S, goal, o, rng, info);
+    const out = [];
+    if(quests && first && !unlockOnly){
+      /* a new ironman starts like every ironman plan (the opener), when the goal leaves room for it */
+      if(fresh && openerOn()) for(const route of [true, false]){
+        const P = createPlanner(S, o);
+        emitOpener(P, false, route);
+        if(tlTotal(P.S) <= goal - 10){ out.push(...P.out); S = P.S; break; }
+      }
+      const now = tlTotal(S);
+      S = tlQuests(S, goal, now + (goal - now) * (0.3 + rng() * 0.55), o, rng, out);
+    }
+    return out.concat(tlTrain(S, goal, o, rng));
+  };
+  let list = spread(dedupeList(grow(start, true)), start, recent, over);
+  /* ordering, an ironman's gathers and lamps change the levels a little: top up or trim until it's right */
+  let s = simulate(list, start, o);
+  for(let g = 0; g < 6; g++){
+    const t = tlTotal(s.end);
+    if(t === goal) break;
+    const next = [];
+    if(t < goal){
+      const add = grow(s.end, false);
+      if(add.length) next.push(finishPlan(dedupeList(list.concat(assignLamps(add, s.end, o))), start, o, settings.acquire));
+    } else {
+      const cut = tlTrim(list, start, o, goal);
+      /* an ironman's gathers and coin tasks are made again for what is left, unless that changes the levels */
+      if(cut !== list){ if(iron) next.push(addAcquires(cut, start, o)); next.push(cut); }
+    }
+    let best = null;
+    for(const l of next){
+      const list = dropRedundant(breakRuns(l, start, o), start, o), n = simulate(list, start, o), nt = tlTotal(n.end);
+      if(n.issues > s.issues || (t > goal && (nt >= t || nt < goal))) continue;
+      if(!best || Math.abs(nt - goal) < Math.abs(tlTotal(best.s.end) - goal)) best = {list, s:n};
+      if(nt === goal) break;
+    }
+    if(!best) break;
+    list = best.list; s = best.s;
+  }
+  /* nothing that is already done */
+  const live = list.filter((x, i) => !s.rows[i].redundant);
+  if(live.length < list.length){ const n = simulate(live, start, o); if(n.issues <= s.issues && tlTotal(n.end) >= Math.min(goal, tlTotal(s.end))){ list = live; s = n; } }
+  return {list:tlNotes(list, goal), sim:s, total:tlTotal(s.end), info};
+}
+/* A few tries, the best one kept: nothing unmet, and as close to the goal as it gets (never short of it when a
+   try got there) */
+function tlPlan(args){
+  const t0 = performance.now(), off = r => r.sim.issues * 1000 + (r.total < args.goal ? 100 + (args.goal - r.total) * 5 : r.total - args.goal);
+  const run = a => {
+    let best = null;
+    for(let k = 0; k < 6; k++){
+      const r = tlBuild(Object.assign({}, a, {seed:(Math.random() * 4294967296) >>> 0}));
+      if(!best || off(r) < off(best)) best = r;
+      /* longer when something is still unmet: that list would need fixing by hand */
+      if(off(best) <= (a.skills ? 0 : 2) || performance.now() - t0 > (best.sim.issues ? 9000 : 2500)) break;
+    }
+    return best;
+  };
+  let r = run(args);
+  /* Questing off and training alone can't get there: the quests that unlock training come in (with a warning) */
+  if(!args.quests && r.total < args.goal){ const top = r.total; r = run(Object.assign({}, args, {quests:true, unlockOnly:true})); r.info.skillTop = top; }
+  return r;
+}
+
+/* ---------------- The window ---------------- */
+const TL_DEFAULTS = {quests:true, skills:true, goal:0};
+const tlCfg = () => Object.assign({}, TL_DEFAULTS, settings.tl || {});
+const tlSet = x => { settings.tl = Object.assign(tlCfg(), x); save(); };
+const tl = {tasks:[], sim:null, undo:[], sig:'', info:{}, goal:0, made:false, busy:false};
+const TL_LIST = {
+  main:false, board:'#tlBoard', scroller:'#tlScroll', highlight:-1,
+  get tasks(){ return tl.tasks; }, set tasks(v){ tl.tasks = v; },
+  get sim(){ return tl.sim; },
+  start:() => sim.end,
+  undo:() => { tl.undo.push(JSON.stringify(tl.tasks)); if(tl.undo.length > 100) tl.undo.shift(); },
+  render:() => tlRender()
+};
+const tlOpen = () => !$('#tlModal').classList.contains('modal-hidden');
+function tlUndo(){
+  if(!tl.undo.length){ toast('Nothing to undo in this list'); return; }
+  tl.tasks = JSON.parse(tl.undo.pop());
+  tlRender();
+}
+/* the button under Every Skill To */
+function tlButton(){
+  const now = tlTotal(sim.end), done = now >= tlMax();
+  return `<button type="button" class="bg-btn tl-btn${done ? ' done' : ''}" id="tlBtn" title="Type a total level and get a random list of quests and training that reaches it, from the end of the list">
+    <img src="${spriteUrl('Stats_icon')}" alt="" onerror="this.style.visibility='hidden'"><span><b>Total Level Goal</b><small>${done ? 'Done' : `Now ${now.toLocaleString()} of ${tlMax().toLocaleString()}`}</small></span></button>`;
+}
+function openTotalGoal(){
+  if(needLamps()) return;
+  const now = tlTotal(sim.end);
+  if(now >= tlMax()){ toast(`Your list already ends at ${now.toLocaleString()} total level, the highest there is`); return; }
+  /* the last list made is still there, unless the main list, account type or stats changed since */
+  const sig = [viewKey(), listSig(tasks), now, sim.end.qp].join('|');
+  if(sig !== tl.sig){ Object.assign(tl, {tasks:[], undo:[], info:{}, made:false, sig}); tl.sim = simulate([], sim.end, opts()); }
+  const c = tlCfg();
+  $('#tlQuests').checked = c.quests; $('#tlSkills').checked = c.skills;
+  /* the goal typed last, or the next round hundred at least 50 levels up */
+  $('#tlGoal').max = tlMax();
+  $('#tlGoal').value = tl.made ? tl.goal : c.goal > now && c.goal <= tlMax() ? c.goal : Math.min(tlMax(), Math.ceil((now + 50) / 100) * 100);
+  $('#tlNow').textContent = now.toLocaleString();
+  $('#tlMax').textContent = tlMax().toLocaleString();
+  tlMsg('');
+  tlRender();
+  openModal('#tlModal');
+  setTimeout(() => { $('#tlGoal').focus(); $('#tlGoal').select(); }, 20);
+}
+function tlMsg(html){ const el = $('#tlErr'); el.innerHTML = html; el.hidden = !html; }
+function tlGenerate(){
+  if(tl.busy) return;
+  const goal = Math.round(+$('#tlGoal').value), now = tlTotal(sim.end), {quests, skills} = tlCfg();
+  if(!Number.isFinite(goal) || goal <= now){ tlMsg(`Type a total level above ${now.toLocaleString()}, where your list ends now.`); $('#tlGoal').focus(); return; }
+  if(goal > tlMax()){ tlMsg(`${tlMax().toLocaleString()} is the highest total level${settings.defPure ? ' for a pure (1 Defence)' : ''}.`); $('#tlGoal').focus(); return; }
+  if(!quests && !skills){ tlMsg('Turn on Questing or Skilling to make a list.'); return; }
+  tlMsg('');
+  tlSet({goal});
+  tl.busy = true;
+  $('#tlModal').classList.add('tl-busy');
+  tlFoot();
+  const go = () => {
+    try {
+      /* planned like any Autofill list, whatever Autofill is set to */
+      const r = withSettings({autofill:true}, () => tlPlan({start:sim.end, goal, quests, skills, fresh:!tasks.length, recent:recentSkills(tasks.length)}));
+      Object.assign(tl, {tasks:r.list, undo:[], info:Object.assign({quests, skills}, r.info), goal, made:true});
+      TL_LIST.highlight = -1;
+    } finally {
+      tl.busy = false;
+      $('#tlModal').classList.remove('tl-busy');
+      tlRender();
+      $('#tlScroll').scrollTop = 0;
+    }
+  };
+  /* after the loading bar is painted (or after 150 ms in a hidden tab, which paints nothing) */
+  let ran = false;
+  const once = () => { if(!ran){ ran = true; go(); } };
+  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(once, 0)));
+  setTimeout(once, 150);
+}
+/* what the list had to do that its switches say no to, and anything else to know before adding it */
+function tlWarnings(){
+  if(!tl.made || !tl.tasks.length) return [];
+  const out = [], rows = tl.sim.rows, total = tlTotal(tl.sim.end), n = x => x.toLocaleString();
+  const train = rows.filter(r => levelTask(r.p) && !r.redundant).length, quests = rows.filter(r => r.p.kind === 'QUEST' && !r.redundant).length;
+  const tasksOf = k => `${k} training task${k === 1 ? '' : 's'}`;
+  if(!tl.info.skills && train) out.push(tl.info.questTop !== undefined
+    ? `<b>Skilling was needed.</b> With the levels you have, quests alone only reach ${n(tl.info.questTop)} total level, so ${tasksOf(train)} had to be added to get to ${n(tl.goal)}.`
+    : `<b>Skilling was needed.</b> ${train === 1 ? '1 training task is' : `${tasksOf(train)} are`} in the list for levels these quests' items take to gather.`);
+  if(!tl.info.quests && quests) out.push(tl.info.skillTop !== undefined
+    ? `<b>Questing was needed.</b> Training that needs no quest only reaches ${n(tl.info.skillTop)} total level, so ${quests} quest${quests === 1 ? '' : 's'} that unlock more training had to be added.`
+    : `<b>Questing was needed.</b> ${quests} quest${quests === 1 ? ' is' : 's are'} in the list to pay for or unlock the items this training uses.`);
+  if(total > tl.goal) out.push(`This list ends at ${n(total)} total level, ${n(total - tl.goal)} past your goal of ${n(tl.goal)}${tl.undo.length ? '' : `: a quest's XP goes over it`}.`);
+  if(total < tl.goal) out.push(`This list ends at ${n(total)} total level, ${n(tl.goal - total)} short of your goal of ${n(tl.goal)}.`);
+  if(tl.sim.issues) out.push(`${tl.sim.issues} task${tl.sim.issues === 1 ? ' is' : 's are'} missing something where ${tl.sim.issues === 1 ? 'it is' : 'they are'} (marked in red below). Fix here on the card plans it.`);
+  return out;
+}
+function tlRender(){
+  const start = sim.end, n = x => x.toLocaleString();
+  tl.sim = simulate(tl.tasks, start, opts());
+  const end = tl.sim.end, rows = tl.sim.rows, total = tlTotal(end), has = tl.tasks.length > 0;
+  /* end stats: top, where your list ends now; bottom, after these tasks (green when they raise it) */
+  $('#tlStats').innerHTML = SKILLS.map(s => {
+    const a = lvl(start, s), b = lvl(end, s);
+    return `<div class="sk${b > a ? ' up' : ''}" title="${SKILL_LABEL(s)}: ${a}${b > a ? ` to ${b}` : ''}"><img src="${iconUrl(s)}" alt="${SKILL_LABEL(s)}" onerror="this.style.visibility='hidden'"><div class="sk-nums"><span class="sk-top">${a}</span><span class="sk-slash"></span><span class="sk-bot">${b}</span></div></div>`;
+  }).join('');
+  $('#tlStatFoot').innerHTML = `<span class="${has ? total >= tl.goal ? 'tl-good' : 'tl-bad' : ''}">Total level: ${n(total)}</span><span>Combat ${combatLevel(end)}</span><span>QP ${end.qp}</span>`;
+  const quests = rows.filter(r => r.p.kind === 'QUEST' && !r.redundant).length, train = rows.filter(r => levelTask(r.p) && !r.redundant).length;
+  $('#tlSum').innerHTML = has ? `<span><b>${tl.tasks.length}</b> tasks</span><span><b>${quests}</b> quest${quests === 1 ? '' : 's'}</span><span><b>${train}</b> training</span><span><b>${fmtTime(tl.sim.total)}</b></span>` : '';
+  const warn = tlWarnings();
+  $('#tlWarn').innerHTML = warn.map(w => `<div>${ICON.warn}<span>${w}</span></div>`).join('');
+  $('#tlWarn').hidden = !warn.length;
+  if(has) drawCards(TL_LIST);
+  else $('#tlBoard').innerHTML = `<div class="empty-state"><div class="es-title">${tl.made ? 'No tasks left' : 'No list yet'}</div><div>${tl.made ? 'Randomize makes a new list.' : 'Type the total level you want and press Randomize.'}</div></div>`;
+  tlFoot();
+}
+function tlFoot(){
+  const has = tl.tasks.length > 0, k = tasks.length;
+  $('#tlAdd').disabled = !has || tl.busy;
+  $('#tlRandom').disabled = tl.busy;
+  $('#tlUndo').disabled = !tl.undo.length || tl.busy;
+  $('#tlAdd').textContent = has ? `Add ${tl.tasks.length} Task${tl.tasks.length === 1 ? '' : 's'}` : 'Add To List';
+  $('#tlNote').textContent = k ? `Goes after the ${k.toLocaleString()} task${k === 1 ? '' : 's'} already in your list.` : 'Your list is empty: these become its first tasks.';
+}
+function tlAdd(){
+  if(!tl.tasks.length || tl.busy) return;
+  const at = tasks.length, all = dedupeList(tasks.concat(tl.tasks)), added = all.length - at, dup = tl.tasks.length - added;
+  if(added <= 0){ toast('Those tasks are already in your list'); return; }
+  pushUndo();
+  tasks = all;
+  if(added > 3) pushHistory(tl.tasks.map(t => t.raw));
+  highlightIdx = at;
+  closeModal('#tlModal');
+  Object.assign(tl, {tasks:[], undo:[], made:false, sig:''});
+  renderAll();
+  toast(`Total Level Goal: added ${added} task${added === 1 ? '' : 's'}${dup > 0 ? `; ${dup} already in the list` : ''}. Your list ends at ${tlTotal(sim.end).toLocaleString()} total level. Undo (Ctrl+Z) takes them out.`, 'ok', 5000);
+}
+function bindTotalGoal(){
+  bindBoard(TL_LIST);
+  $('#baseGoals').addEventListener('click', e => { if(e.target.closest('#tlBtn')) openTotalGoal(); });
+  $('#tlRandom').addEventListener('click', tlGenerate);
+  $('#tlGoal').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); tlGenerate(); } });
+  $('#tlGoal').addEventListener('input', () => tlMsg(''));
+  /* a switch makes a new list at once when there is one to replace */
+  [['#tlQuests', 'quests'], ['#tlSkills', 'skills']].forEach(([id, k]) => $(id).addEventListener('change', e => {
+    tlSet({[k]:e.target.checked});
+    const c = tlCfg();
+    tlMsg(c.quests || c.skills ? '' : 'Turn on Questing or Skilling to make a list.');
+    if(tl.made && (c.quests || c.skills)) tlGenerate();
+  }));
+  $('#tlUndo').addEventListener('click', tlUndo);
+  $('#tlAdd').addEventListener('click', tlAdd);
+}
+bindTotalGoal();
+renderBaseGoals();

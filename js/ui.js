@@ -502,8 +502,21 @@ function missText(m){
   }
   return '';
 }
+/* A task list on screen: the main plan, and the Total Level Goal window's own list (totalgoal.js). The cards,
+   dragging, the edit, insert and lamp windows, Fix here and the right-click menu all work on the list they are
+   given, so both behave the same. `onList` is the one those windows were last opened for. */
+const MAIN_LIST = {
+  main:true, board:'#board', scroller:'#boardScroll',
+  get tasks(){ return tasks; }, set tasks(v){ tasks = v; },
+  get sim(){ return sim; },
+  start:() => startState(),
+  undo:() => pushUndo(),
+  render:() => renderAll(),
+  get highlight(){ return highlightIdx; }, set highlight(v){ highlightIdx = v; }
+};
+let onList = MAIN_LIST;
 /* First task index (at or after i) whose end state satisfies the missing requirement, or -1 */
-function reachedAt(m, i){
+function reachedAt(m, i, L = MAIN_LIST){
   const ok = S => {
     if(m.t === 'skill') return lvl(S, m.skill) >= m.need;
     if(m.t === 'qp') return S.qp >= m.need;
@@ -512,16 +525,16 @@ function reachedAt(m, i){
     if(m.t === 'pre') return S.done.has(m.key);
     return false;
   };
-  for(let j = i; j < tasks.length; j++) if(ok(sim.states[j + 1] || sim.end)) return j;
+  for(let j = i; j < L.tasks.length; j++) if(ok(L.sim.states[j + 1] || L.sim.end)) return j;
   return -1;
 }
-function whereNote(m, i){
+function whereNote(m, i, L){
   if(i === undefined || m.t === 'text' || m.t === 'any') return '';
-  const j = reachedAt(m, i);
+  const j = reachedAt(m, i, L);
   return j >= 0 ? `reached after #${j + 1}` : 'not reached anywhere in this list';
 }
-function missHtml(m, i){
-  const w = whereNote(m, i);
+function missHtml(m, i, L){
+  const w = whereNote(m, i, L);
   const tail = (have) => `<span class="have">(${[have, w].filter(Boolean).join(', ')})</span>`;
   if(m.t === 'skill') return `${skillImg(m.skill)}<b>${m.need} ${SKILL_LABEL(m.skill)}</b>${tail('have ' + m.have)}`;
   if(m.t === 'qp') return `<img src="${QP_ICON}" class="sk-xs" alt="QP" onerror="this.remove()"><b>${m.need} QP</b>${tail('have ' + m.have)}`;
@@ -629,56 +642,60 @@ function renderBoard(){
       <div class="es-sub">Or set skill goals in the panel on the right and press Generate.</div></div>`;
     return;
   }
-  const n = tasks.length;
-  let html = '', shown = 0;
-  tasks.forEach((t, i) => {
-    const row = sim.rows[i], p = row.p, S = sim.states[i];
-    const b = typeBadge(p);
-    const cls = ['card'];
-    const manual = manualMode();
-    if(row.dup) cls.push('card-duplicate');
-    if(row.issues.length && !manual) cls.push('blocked');
-    else if(row.redundant) cls.push('redundant');
-    if(i === highlightIdx) cls.push('card-highlight');
-    const hay = (t.raw + ' ' + titleText(p) + ' ' + (t.why || '') + ' ' + taskSkills(p)).toLowerCase();
-    if(q && !hay.includes(q)) cls.push('hidden'); else shown++;
-    const why = t.why ? t.why.split(' | ') : [];
-    const chips = (p.entry && !row.redundant && p.kind !== 'STARTER' && !manual) ? reqChips(p.entry, S, 9) : '';
-    const fixable = (p.entry && p.kind !== 'STARTER') || (p.skill && p.level);
-    const issues = row.issues.length && !manual ? `<div class="issue-line">${ICON.warn}<span>Missing at this position:</span>${row.issues.map(m => `<span class="miss">${missHtml(m, i)}</span>`).join('')}${fixable ? `<button class="fix-btn" title="Plan the missing quests and training directly above this task">Fix here</button>` : ''}</div>` : '';
-    const warns = row.warns.length && !manual ? `<div class="warn-line">${ICON.warn}<span>Recommended:</span>${row.warns.map(m => `<span class="miss">${missHtml(m, i)}</span>`).join('')}${!row.issues.length && fixable && recOn() ? `<button class="fix-btn warn" title="Plan the recommended stats directly above this task">Fix here</button>` : ''}</div>` : '';
-    const ban = p.entry && p.entry.ban && !row.redundant ? `<div class="ban-line">${ICON.warn}<span><b>High ban risk:</b> ${esc(p.entry.ban)}</span></div>` : '';
-    const red = row.redundant ? `<div class="muted-line">${esc(row.redundant)}</div>` : '';
-    const slay = p.kind === 'SKILL' && p.skill === 'SLAYER' && !row.redundant ? slayReminder() : '';
-    const note = p.entry && p.entry.note && !row.redundant && p.kind !== 'ACTIVITY' && p.kind !== 'STARTER' ? `<span class="note">${esc(p.entry.note)}</span>` : '';
-    const xpl = !row.redundant && /^(QUEST|DIARY|MILESTONE|STARTER)$/.test(p.kind) ? xpLine(p, S, sim.states[i + 1] || sim.end) : '';
-    const lampBtn = !row.redundant && p.entry && p.entry.lamps && p.entry.lamps.length && (p.kind === 'QUEST' || p.kind === 'DIARY')
-      ? `<button class="lamp-btn${p.lampSkill ? ' set' : ''}" title="${p.lampSkill ? `Lamps on ${SKILL_LABEL(p.lampSkill)}: click to change` : 'Choose a skill for the lamps'}"><img src="${LAMP_ICON}" alt="Lamp" onerror="this.replaceWith(document.createTextNode('Lamp'))">${p.lampSkill ? `<span class="lamp-sk">${skillImg(p.lampSkill, 'sk-xs')}</span>` : ''}</button>` : '';
-    html += `<div class="${cls.join(' ')}" draggable="true" data-i="${i}">
-      <div class="card-left">
-        <span class="drag-handle" title="Drag to reorder">${ICON.grip}</span>
-        <input type="number" class="order-box" min="1" max="${n}" value="${i + 1}" title="Type a position and press Enter">
-        <span class="badge ${b.cls}">${b.label}</span>
-        ${row.dup ? '<span class="badge b-dup">DUPLICATE</span>' : ''}${p.entry && p.entry.ban ? '<span class="badge b-ban" title="High ban risk">BAN RISK</span>' : ''}
-        <div class="card-content">
-          <div class="card-title-row"><span class="card-title">${titleHtml(p)}</span>${lampBtn}<span class="card-raw">${esc(t.raw)}</span></div>
-          ${why.length ? `<div class="why-line">${ICON.target}<span>${esc(why[0])}</span>${why[1] ? `<span class="method">${esc(why[1])}</span>` : ''}</div>` : ''}
-          ${xpl}
-          ${chips || note ? `<div class="card-meta">${chips}${note}</div>` : ''}
-          ${ban}${issues}${warns}${red}${slay}
-        </div>
-      </div>
-      <div class="card-right">
-        <button class="delete-btn" title="Remove this task">${ICON.x}</button>
-      </div>
-    </div>`;
-  });
-  board.innerHTML = html;
-  if(highlightIdx >= 0){
-    const el = board.querySelector(`.card[data-i="${highlightIdx}"]`);
-    if(el && !isVisible(el, board)) el.scrollIntoView({block:'center'});
-    highlightIdx = -1;
+  drawCards(MAIN_LIST, q);
+}
+/* one list's cards, then its highlighted task scrolled into view; q hides the cards that don't match */
+function drawCards(L, q = ''){
+  const board = $(L.board);
+  board.innerHTML = L.tasks.map((t, i) => taskCard(L, t, i, q)).join('');
+  if(L.highlight >= 0){
+    const el = board.querySelector(`.card[data-i="${L.highlight}"]`);
+    if(el && !isVisible(el, board)) el.scrollIntoView({block:L.main ? 'center' : 'nearest'});
+    L.highlight = -1;
   }
+}
+function taskCard(L, t, i, q){
+  const sim = L.sim, n = L.tasks.length;
+  const row = sim.rows[i], p = row.p, S = sim.states[i];
+  const b = typeBadge(p);
+  const cls = ['card'];
+  const manual = !!L.main && manualMode();
+  if(row.dup) cls.push('card-duplicate');
+  if(row.issues.length && !manual) cls.push('blocked');
+  else if(row.redundant) cls.push('redundant');
+  if(i === L.highlight) cls.push('card-highlight');
+  const hay = (t.raw + ' ' + titleText(p) + ' ' + (t.why || '') + ' ' + taskSkills(p)).toLowerCase();
+  if(q && !hay.includes(q)) cls.push('hidden');
+  const why = t.why ? t.why.split(' | ') : [];
+  const chips = (p.entry && !row.redundant && p.kind !== 'STARTER' && !manual) ? reqChips(p.entry, S, 9) : '';
+  const fixable = (p.entry && p.kind !== 'STARTER') || (p.skill && p.level);
+  const issues = row.issues.length && !manual ? `<div class="issue-line">${ICON.warn}<span>Missing at this position:</span>${row.issues.map(m => `<span class="miss">${missHtml(m, i, L)}</span>`).join('')}${fixable ? `<button class="fix-btn" title="Plan the missing quests and training directly above this task">Fix here</button>` : ''}</div>` : '';
+  const warns = row.warns.length && !manual ? `<div class="warn-line">${ICON.warn}<span>Recommended:</span>${row.warns.map(m => `<span class="miss">${missHtml(m, i, L)}</span>`).join('')}${!row.issues.length && fixable && recOn() ? `<button class="fix-btn warn" title="Plan the recommended stats directly above this task">Fix here</button>` : ''}</div>` : '';
+  const ban = p.entry && p.entry.ban && !row.redundant ? `<div class="ban-line">${ICON.warn}<span><b>High ban risk:</b> ${esc(p.entry.ban)}</span></div>` : '';
+  const red = row.redundant ? `<div class="muted-line">${esc(row.redundant)}</div>` : '';
+  const slay = L.main && p.kind === 'SKILL' && p.skill === 'SLAYER' && !row.redundant ? slayReminder() : '';
+  const note = p.entry && p.entry.note && !row.redundant && p.kind !== 'ACTIVITY' && p.kind !== 'STARTER' ? `<span class="note">${esc(p.entry.note)}</span>` : '';
+  const xpl = !row.redundant && /^(QUEST|DIARY|MILESTONE|STARTER)$/.test(p.kind) ? xpLine(p, S, sim.states[i + 1] || sim.end) : '';
+  const lampBtn = !row.redundant && p.entry && p.entry.lamps && p.entry.lamps.length && (p.kind === 'QUEST' || p.kind === 'DIARY')
+    ? `<button class="lamp-btn${p.lampSkill ? ' set' : ''}" title="${p.lampSkill ? `Lamps on ${SKILL_LABEL(p.lampSkill)}: click to change` : 'Choose a skill for the lamps'}"><img src="${LAMP_ICON}" alt="Lamp" onerror="this.replaceWith(document.createTextNode('Lamp'))">${p.lampSkill ? `<span class="lamp-sk">${skillImg(p.lampSkill, 'sk-xs')}</span>` : ''}</button>` : '';
+  return `<div class="${cls.join(' ')}" draggable="true" data-i="${i}">
+    <div class="card-left">
+      <span class="drag-handle" title="Drag to reorder">${ICON.grip}</span>
+      <input type="number" class="order-box" min="1" max="${n}" value="${i + 1}" title="Type a position and press Enter">
+      <span class="badge ${b.cls}">${b.label}</span>
+      ${row.dup ? '<span class="badge b-dup">DUPLICATE</span>' : ''}${p.entry && p.entry.ban ? '<span class="badge b-ban" title="High ban risk">BAN RISK</span>' : ''}
+      <div class="card-content">
+        <div class="card-title-row"><span class="card-title">${titleHtml(p)}</span>${lampBtn}<span class="card-raw">${esc(t.raw)}</span></div>
+        ${why.length ? `<div class="why-line">${ICON.target}<span>${esc(why[0])}</span>${why[1] ? `<span class="method">${esc(why[1])}</span>` : ''}</div>` : ''}
+        ${xpl}
+        ${chips || note ? `<div class="card-meta">${chips}${note}</div>` : ''}
+        ${ban}${issues}${warns}${red}${slay}
+      </div>
+    </div>
+    <div class="card-right">
+      <button class="delete-btn" title="Remove this task">${ICON.x}</button>
+    </div>
+  </div>`;
 }
 /* Slayer task cards: a reminder to match the plugin's Slayer skiller settings to Planner settings (the plan
    counts Slayer's combat XP with them); clicking it opens Planner settings */
@@ -695,8 +712,9 @@ function slayReminder(){
 const LAMP_GRID = ['ATTACK','STRENGTH','RANGED','MAGIC','DEFENCE','SAILING','HITPOINTS','PRAYER','AGILITY','HERBLORE','THIEVING','CRAFTING',
   'RUNECRAFT','SLAYER','FARMING','MINING','SMITHING','FISHING','COOKING','FIREMAKING','WOODCUTTING','FLETCHING','CONSTRUCTION','HUNTER'];
 let lampState = null;
-function openLamp(i){
-  const p = sim.rows[i].p, e = p.entry, S = sim.states[i];
+function openLamp(i, L = MAIN_LIST){
+  onList = L;
+  const sim = L.sim, p = sim.rows[i].p, e = p.entry, S = sim.states[i];
   const after = cloneState(S); applyTask(after, parseRaw(e.raw));   /* quest XP first, then the lamps */
   lampState = {i, sel:p.lampSkill || null, busy:false};
   const total = e.lamps.reduce((a, l) => a + l.xp * l.n, 0);
@@ -732,13 +750,13 @@ function bindLamp(){
     if(!lampState || !lampState.sel || lampState.busy) return;
     lampState.busy = true;
     const {i, sel} = lampState;
-    const e = sim.rows[i].p.entry;
-    pushUndo();
+    const L = onList, tasks = L.tasks, e = L.sim.rows[i].p.entry;
+    L.undo();
     tasks[i] = Object.assign({}, tasks[i], {raw:lampRaw(e, sel),
       why:(tasks[i].why ? tasks[i].why.split(' | ')[0] : 'Quest') + ` | Lamps on ${SKILL_LABEL(sel)} ${LAMP_PICK}`});
     const m = $('#lampModal');
     m.classList.add('lamp-done');
-    renderAll();
+    L.render();
     /* the fade starts right away; the green Confirm glow shows while it fades */
     void m.offsetWidth;   /* commit the current opacity so the fade transitions from it */
     m.classList.add('lamp-fade');
@@ -1569,9 +1587,9 @@ function renderToolbar(){
 
 /* ---------------- Planning actions ---------------- */
 /* Skills of the training tasks just before position `pos` (most recent last), for spacing */
-function recentSkills(pos){
+function recentSkills(pos, L = MAIN_LIST){
   const out = [];
-  for(let k = Math.max(0, pos - 12); k < pos && k < tasks.length; k++){ const p = sim.rows[k].p; out.push(p.skill && p.level ? p.skill : null); }
+  for(let k = Math.max(0, pos - 12); k < pos && k < L.tasks.length; k++){ const p = L.sim.rows[k].p; out.push(p.skill && p.level ? p.skill : null); }
   return out;
 }
 /* ---- Ironman opener ----
@@ -1641,7 +1659,9 @@ function goalsAfterQuestXp(list, start, o){
   }
   return list;
 }
-function spread(list, start, recent){
+/* over: planning options for this one list (a Total Level Goal's Questing and Skilling) */
+function spread(list, start, recent, over){
+  const opts = () => window.opts(over);
   list = assignLamps(list, start, opts());
   if(settings.spread){
     const h = openerEnd(list);
@@ -1657,7 +1677,7 @@ function spread(list, start, recent){
   /* ironmen: the memoirs pages go in as the book runs down (weaveMemoir), timed on the finished list
      (gathers and coin tasks included); its gathers and coin tasks are then made again, which moves
      things, so it is checked again */
-  for(let g = 0; g < 4; g++){
+  for(let g = 0; g < 4 && !(over && over.noQuests); g++){
     const w = weaveMemoir(list, start, opts());
     if(w === list) break;
     list = finishPlan(w, start, opts(), settings.acquire);
@@ -1856,6 +1876,24 @@ function dangerCard(keys, label, onAdd){
   openModal('#dangerModal');
   return true;
 }
+/* The goal you clicked is the last task of what it added (the user, 2026-12-28: the Anti-dragon shield loaded its
+   quests, but the list didn't end on it). The planner puts it last, but later steps can leave tasks after it: the
+   rogue outfit moves up to where its levels are met, the ironman combat route's quests stay behind it, and the
+   shuffle moves it a few places. The latest goal in list[from..to) moves to the end of that range with its own
+   gathers; it stays put only if that leaves a task unmet or clearly slows the list. A goal that is part of the
+   ironman opener keeps its place there. */
+function goalToEnd(list, isGoal, from, to){
+  let g = -1;
+  for(let i = from; i < to; i++) if(isGoal(parseRaw(list[i].raw)) && !list[i].hc) g = i;
+  if(g < 0 || g === to - 1) return list;
+  let b = g;
+  const own = `${ACQUIRE_WHY}${titleText(parseRaw(list[g].raw))}`;
+  while(b > from && /^ACQUIRE:/i.test(list[b - 1].raw.trim()) && (list[b - 1].why || '').startsWith(own)) b--;
+  const next = list.slice(0, b).concat(list.slice(g + 1, to), list.slice(b, g + 1), list.slice(to));
+  const S0 = startState(), o = opts(), was = simulate(list, S0, o), now = simulate(next, S0, o);
+  const red = s => s.rows.filter(r => r.redundant).length;
+  return now.issues > was.issues || red(now) > red(was) || now.total > was.total * 1.05 + 10 ? list : next;
+}
 function planAndInsertNow({targets = [], skills = [], acts = [], label, at = null, together = false, actsFirst = false, actsLast = false, allowWild = false, lastSkills = [], retarget = null}){
   const atEnd = at === null || at >= tasks.length;
   let pos = atEnd ? tasks.length : at;
@@ -1885,7 +1923,7 @@ function planAndInsertNow({targets = [], skills = [], acts = [], label, at = nul
   if(!newTasks.length){ toast(pureOut ? `${label}: not for pures (gives or needs Defence XP)` : `${label}: already complete at that point in the plan`, pureOut ? 'warn' : ''); return; }
   /* no second copies: a new task already in the list earlier is left out (one inserted above an existing
      copy replaces it, the earliest copy is kept) */
-  const merged = tasks.slice();
+  const merged = tasks.slice(), below = new Set(tasks.slice(pos));   /* below: what an insert in the middle goes above */
   merged.splice(pos, 0, ...newTasks);
   const kept = dedupeList(merged), keptSet = new Set(kept);
   const dupOut = newTasks.filter(t => !keptSet.has(t)).length;
@@ -1942,6 +1980,12 @@ function planAndInsertNow({targets = [], skills = [], acts = [], label, at = nul
     rest.splice(rest.indexOf(part[j]) + 1, 0, ...moved);
     tasks = tasks.slice(0, pos).concat(rest, tasks.slice(end));
   });
+  /* the goal itself goes last (goalToEnd); profiles and Base levels close on their own levels and tasks above */
+  if(settings.autofill && !together && !actsFirst && !actsLast && !lastSkills.length){
+    const keys = new Set(targets.map(t => t.key).concat(acts.filter(a => !a.early).map(a => a.key))), lv = new Map(skills.map(s => [s.skill, s.level]));
+    const stop = below.size ? tasks.findIndex((t, i) => i > pos && below.has(t)) : -1;
+    if(!below.size || stop > 0) tasks = goalToEnd(tasks, p => p.key ? keys.has(p.key) : !!p.skill && lv.get(p.skill) === p.level, pos, stop > 0 ? stop : tasks.length);
+  }
   highlightIdx = pos;
   renderAll();
   const earlier = settings.autofill ? sim.rows.slice(0, pos).filter(r => r.issues.length).length : 0;
@@ -1972,7 +2016,7 @@ function renderBaseGoals(){
       + 'The skills train side by side, with the quests that save the most training first; repeating tasks start early when that is faster.';
     return `<button type="button" class="bg-btn${g.max ? ' max' : ''}${done ? ' done' : ''}${nope ? ' nope' : ''}" data-base="${i}" title="${esc(tip)}">
       <img src="${spriteUrl(g.icon)}" alt="" onerror="this.style.visibility='hidden'"><span><b>${g.name}</b><small>${sub}</small></span></button>`;
-  }).join('');
+  }).join('') + (typeof tlButton === 'function' ? tlButton() : '');   /* Total Level Goal (totalgoal.js, loaded after this file) */
 }
 /* Max cape: everything the account can do, not just the 99s: every quest, diary and milestone not done yet
    (no partner quests with "partner" off, no imp-bead quests on ironmen, no deep Wilderness on hardcore),
@@ -2297,8 +2341,9 @@ function repairLevels(list, S0, o, base){
   return simulate(list, S0, o).issues <= base ? list : null;
 }
 /* Plan whatever a blocked task is missing, directly above it, from the account state at that position */
-function fixRow(i){
-  const t = tasks[i], p = sim.rows[i].p, S = sim.states[i];
+function fixRow(i, L = MAIN_LIST){
+  let tasks = L.tasks;
+  const sim = L.sim, t = tasks[i], p = sim.rows[i].p, S = sim.states[i];
   let replace = false;
   const P = createPlanner(S, opts({variety:0}));
   if(p.entry && (p.kind === 'QUEST' || p.kind === 'DIARY' || p.kind === 'MILESTONE')){
@@ -2310,23 +2355,24 @@ function fixRow(i){
     P.addSkill(p.skill, p.level, t.why || `Goal: ${p.level} ${SKILL_LABEL(p.skill)}`); replace = true;
   } else return;
   if(!P.out.length){ toast('Nothing could be planned for this task'); return; }
-  P.out = spread(P.out, S, recentSkills(i));
-  pushUndo();
+  P.out = spread(P.out, S, recentSkills(i, L));
+  L.undo();
+  tasks = tasks.slice();
   const wasRedundant = new Set(tasks.filter((x, k) => sim.rows[k].redundant));
   if(replace) tasks.splice(i, 1, ...P.out); else tasks.splice(i, 0, ...P.out);
   /* Later tasks that the fix made redundant (repeated quests, training already reached) are removed */
   const end = i + P.out.length;
-  const fresh = simulate(tasks, startState(), opts());
+  const fresh = simulate(tasks, L.start(), opts());
   tasks = tasks.filter((x, k) => {
     if(k < end || wasRedundant.has(x)) return true;
     const r = fresh.rows[k];
     if(!r.redundant) return true;
     return !(r.p.kind === 'QUEST' || r.p.kind === 'DIARY' || r.p.kind === 'MILESTONE' || r.p.kind === 'SKILL');
   });
-  tasks = dedupeList(tasks);
-  highlightIdx = i;
-  renderAll();
-  const left = sim.rows[i + P.out.length - (replace ? 1 : 0)];
+  L.tasks = dedupeList(tasks);
+  L.highlight = i;
+  L.render();
+  const left = L.sim.rows[i + P.out.length - (replace ? 1 : 0)];
   toast(`Planned ${P.out.length} task${P.out.length === 1 ? '' : 's'} above #${i + 1}${left && left.issues.length ? '; some requirements still need attention' : ''}`);
 }
 
@@ -3162,7 +3208,9 @@ function ironReqs(e, S){
   return out;
 }
 const ironHelm = () => `<img class="req-helm" src="${spriteUrl('Ironman_helm')}" alt="Ironman" onerror="this.style.visibility='hidden'">`;
-function openEdit(i){
+function openEdit(i, L = MAIN_LIST){
+  onList = L;
+  const tasks = L.tasks, sim = L.sim;
   editIdx = i;
   $('#editInput').value = tasks[i].raw;
   $('#editWhy').value = tasks[i].why || '';
@@ -3173,21 +3221,23 @@ function openEdit(i){
 function saveEdit(){
   const v = $('#editInput').value.trim();
   if(!v || editIdx < 0) return;
+  const L = onList, tasks = L.tasks, sim = L.sim;
   const bad = settings.defPure && pureReason(v, sim.states[editIdx] || sim.end);
   if(bad){ pureToast(titleText(parseRaw(v)), bad); return; }
-  pushUndo();
+  L.undo();
   tasks[editIdx] = {raw:v, why:$('#editWhy').value.trim(), uid:tasks[editIdx].uid};
-  highlightIdx = editIdx;
+  L.highlight = editIdx;
   closeModal('#editModal');
-  renderAll();
+  L.render();
 }
 let insertAt = 0;
-function openInsert(i, dir){
+function openInsert(i, dir, L = MAIN_LIST){
   if(needLamps()) return;
+  onList = L;
   insertAt = dir === 'above' ? i : i + 1;
   $('#insertTitle').textContent = `Insert task ${dir === 'above' ? 'above' : 'below'} #${i + 1}`;
   $('#insertInput').value = '';
-  $('#insertNote').textContent = settings.autofill ? 'Autofill is on: missing prerequisites and training are inserted with it.' : 'Autofill is off: only this task is inserted.';
+  $('#insertNote').textContent = !L.main ? 'Only this task is inserted. If it is missing something, its card has a Fix here button.' : settings.autofill ? 'Autofill is on: missing prerequisites and training are inserted with it.' : 'Autofill is off: only this task is inserted.';
   $('#insertReqs').innerHTML = 'Type a task to see its requirements.';
   openModal('#insertModal');
   setTimeout(() => $('#insertInput').focus(), 20);
@@ -3195,24 +3245,24 @@ function openInsert(i, dir){
 function confirmInsert(wild = false){
   const raw = $('#insertInput').value.trim();
   if(!raw) return;
-  const p = parseRaw(raw);
-  const bad = settings.defPure && pureReason(raw, sim.states[insertAt] || sim.end);
+  const L = onList, p = parseRaw(raw);
+  const bad = settings.defPure && pureReason(raw, L.sim.states[insertAt] || L.sim.end);
   if(bad){ pureToast(titleText(p), bad); return; }
   closeModal('#insertModal');
   if(!wild && p.entry && dangerCard([p.key], p.entry.name, () => confirmInsert(true))) return;
-  if(settings.autofill){
+  if(L.main && settings.autofill){
     if(p.entry && (p.kind === 'QUEST' || p.kind === 'DIARY' || p.kind === 'MILESTONE')){ planAndInsert({targets:[{key:p.key, raw, why:''}], label:p.entry.name, at:insertAt, allowWild:wild}); return; }
     if(p.kind === 'SKILL' && p.skill && p.level){ planAndInsert({skills:[{skill:p.skill, level:p.level, why:`Goal: ${p.level} ${SKILL_LABEL(p.skill)}`}], label:titleText(p), at:insertAt}); return; }
     if(p.kind === 'ACTIVITY'){ planAndInsert({acts:[{key:p.key, raw, why:''}], label:p.entry.name, at:insertAt}); return; }
   }
   /* no second copy: one already earlier in the list stays; one later is replaced by this earlier one */
-  const k = taskSig(raw), at = k === null ? -1 : tasks.findIndex(t => taskSig(t.raw) === k);
+  const k = taskSig(raw), at = k === null ? -1 : L.tasks.findIndex(t => taskSig(t.raw) === k);
   if(at >= 0 && at < insertAt){ toast(`${titleText(p)} is already in the list (task ${at + 1})`); return; }
-  pushUndo();
-  tasks.splice(insertAt, 0, {raw, why:''});
-  tasks = dedupeList(tasks);
-  highlightIdx = insertAt;
-  renderAll();
+  L.undo();
+  L.tasks.splice(insertAt, 0, {raw, why:''});
+  L.tasks = dedupeList(L.tasks);
+  L.highlight = insertAt;
+  L.render();
 }
 
 /* Import / export */
@@ -3251,7 +3301,8 @@ function openExport(){
 
 /* Context menu */
 let ctxIdx = -1;
-function openCtx(e, i){
+function openCtx(e, i, L = MAIN_LIST){
+  onList = L;
   ctxIdx = i;
   const m = $('#ctxMenu');
   m.style.display = 'block';
@@ -3376,34 +3427,36 @@ document.addEventListener('mouseout', e => { if(otipEl && !(e.relatedTarget && o
 window.addEventListener('blur', otipHide);
 
 /* ---------------- Events ---------------- */
-function moveTask(from, to){
-  to = Math.max(0, Math.min(tasks.length - 1, to));
-  if(from === to){ renderAll(); return; }
-  pushUndo();
-  const [t] = tasks.splice(from, 1);
-  tasks.splice(to, 0, t);
-  highlightIdx = to;
-  renderAll();
+function moveTask(from, to, L = MAIN_LIST){
+  to = Math.max(0, Math.min(L.tasks.length - 1, to));
+  if(from === to){ L.render(); return; }
+  L.undo();
+  const [t] = L.tasks.splice(from, 1);
+  L.tasks.splice(to, 0, t);
+  L.highlight = to;
+  L.render();
 }
+function deleteTask(i, L = MAIN_LIST){ L.undo(); L.tasks.splice(i, 1); L.render(); }
 
-function bind(){
-  const board = $('#board');
+/* a list's cards: click to edit, the position box, delete, Fix here, lamps, the right-click menu and dragging */
+function bindBoard(L){
+  const board = $(L.board);
   board.addEventListener('click', e => {
     const card = e.target.closest('.card'); if(!card) return;
     const i = +card.dataset.i;
-    if(e.target.closest('.delete-btn')){ pushUndo(); tasks.splice(i, 1); renderAll(); return; }
-    if(e.target.closest('.fix-btn')){ fixRow(i); return; }
+    if(e.target.closest('.delete-btn')){ deleteTask(i, L); return; }
+    if(e.target.closest('.fix-btn')){ fixRow(i, L); return; }
     if(e.target.closest('.slay-line')){ $('#settingsBtn').click(); setTimeout(() => { const el = $('#slayLims'); if(el) el.scrollIntoView({block:'center'}); }, 30); return; }
-    if(e.target.closest('.lamp-btn')){ openLamp(i); return; }
+    if(e.target.closest('.lamp-btn')){ openLamp(i, L); return; }
     if(e.target.closest('.order-box, .drag-handle')) return;
-    openEdit(i);
+    openEdit(i, L);
   });
   board.addEventListener('change', e => {
     if(!e.target.classList.contains('order-box')) return;
     const i = +e.target.closest('.card').dataset.i;
     const v = parseInt(e.target.value, 10);
-    if(isNaN(v)) { renderAll(); return; }
-    moveTask(i, v - 1);
+    if(isNaN(v)) { L.render(); return; }
+    moveTask(i, v - 1, L);
   });
   board.addEventListener('keydown', e => { if(e.target.classList.contains('order-box') && e.key === 'Enter') e.target.blur(); });
   board.addEventListener('mousedown', e => {
@@ -3412,13 +3465,13 @@ function bind(){
   });
   board.addEventListener('contextmenu', e => {
     const card = e.target.closest('.card'); if(!card) return;
-    e.preventDefault(); openCtx(e, +card.dataset.i);
+    e.preventDefault(); openCtx(e, +card.dataset.i, L);
   });
   /* Drag to reorder. Long lists (500+ tasks) stay smooth: the drop marker only changes when it moves to
      another card or side, and the list scrolls itself (#boardScroll, the element that scrolls) while the
      pointer is near its top or bottom edge, faster the closer it gets. */
   let dragFrom = null, dropT = null, marked = null, dragY = 0, scrollRaf = 0;
-  const scroller = $('#boardScroll');
+  const scroller = $(L.scroller);
   const clearDrop = () => { if(marked){ marked.classList.remove('drop-before', 'drop-after'); marked = null; } };
   const autoScroll = () => {
     scrollRaf = 0;
@@ -3432,7 +3485,7 @@ function bind(){
   const endDrag = () => {
     dragFrom = null; dropT = null; clearDrop();
     if(scrollRaf){ cancelAnimationFrame(scrollRaf); scrollRaf = 0; }
-    $$('#board .dragging').forEach(x => x.classList.remove('dragging'));
+    board.querySelectorAll('.dragging').forEach(x => x.classList.remove('dragging'));
   };
   board.addEventListener('dragstart', e => {
     const c = e.target.closest('.card'); if(!c) return;
@@ -3463,9 +3516,13 @@ function bind(){
     if(to > dragFrom) to--;
     const f = dragFrom;
     endDrag();
-    moveTask(f, to);
+    moveTask(f, to, L);
   });
   board.addEventListener('dragend', endDrag);
+}
+
+function bind(){
+  bindBoard(MAIN_LIST);
 
   $('#boardSearch').addEventListener('input', renderBoard);
   $('#boardClear').addEventListener('click', () => { $('#boardSearch').value = ''; renderBoard(); });
@@ -3666,10 +3723,10 @@ function bind(){
   $('#mfReset').addEventListener('click', () => { settings.mfCfg = null; save(); if(mfOnGo) mfOptions(mfOnGo); });
   $('#paramModal').addEventListener('keydown', e => { if(e.key === 'Enter') paramCb && paramCb(); });
   $('#editSave').addEventListener('click', saveEdit);
-  $('#editInput').addEventListener('input', () => { $('#editReqs').innerHTML = reqPreview($('#editInput').value, sim.states[editIdx] || sim.end); });
+  $('#editInput').addEventListener('input', () => { $('#editReqs').innerHTML = reqPreview($('#editInput').value, onList.sim.states[editIdx] || onList.sim.end); });
   $('#editModal').addEventListener('keydown', e => { if(e.key === 'Enter') saveEdit(); });
   $('#insertOk').addEventListener('click', () => confirmInsert());
-  $('#insertInput').addEventListener('input', () => { $('#insertReqs').innerHTML = reqPreview($('#insertInput').value, sim.states[insertAt] || sim.end); });
+  $('#insertInput').addEventListener('input', () => { $('#insertReqs').innerHTML = reqPreview($('#insertInput').value, onList.sim.states[insertAt] || onList.sim.end); });
   $('#insertInput').addEventListener('keydown', e => { if(e.key === 'Enter') confirmInsert(); });
   $('#importReplace').addEventListener('click', () => doImport('replace'));
   $('#importAppend').addEventListener('click', () => doImport('append'));
@@ -3694,20 +3751,28 @@ function bind(){
   $('#optQuests').addEventListener('change', e => { settings.includeQuests = e.target.checked; renderToolbar(); save(); openOptimize(); });
 
   /* Context menu */
-  $('#ctxAbove').addEventListener('click', () => openInsert(ctxIdx, 'above'));
-  $('#ctxBelow').addEventListener('click', () => openInsert(ctxIdx, 'below'));
-  $('#ctxEdit').addEventListener('click', () => openEdit(ctxIdx));
-  $('#ctxDelete').addEventListener('click', () => { pushUndo(); tasks.splice(ctxIdx, 1); renderAll(); });
-  $('#ctxTop').addEventListener('click', () => moveTask(ctxIdx, 0));
+  $('#ctxAbove').addEventListener('click', () => openInsert(ctxIdx, 'above', onList));
+  $('#ctxBelow').addEventListener('click', () => openInsert(ctxIdx, 'below', onList));
+  $('#ctxEdit').addEventListener('click', () => openEdit(ctxIdx, onList));
+  $('#ctxDelete').addEventListener('click', () => deleteTask(ctxIdx, onList));
+  $('#ctxTop').addEventListener('click', () => moveTask(ctxIdx, 0, onList));
   document.addEventListener('click', closeCtx);
   window.addEventListener('resize', closeCtx);
   document.addEventListener('scroll', closeCtx, true);
   document.addEventListener('keydown', e => {
-    if(e.key === 'Escape'){ closeCtx(); $$('.modal-backdrop').forEach(m => m.classList.add('modal-hidden')); hideTip(); }
+    if(e.key === 'Escape'){
+      const menu = $('#ctxMenu').style.display === 'block';
+      closeCtx(); hideTip();
+      if(menu) return;   /* the task menu closes first, not the window under it */
+      /* an edit, insert or lamp window over the Total Level Goal window closes on its own */
+      const open = $$('.modal-backdrop:not(.modal-hidden)'), over = open.length > 1 && open[0].id === 'tlModal';
+      open.slice(over ? 1 : 0).forEach(m => m.classList.add('modal-hidden')); }
     /* Ctrl+Z undo; Ctrl+Y or Ctrl+Shift+Z redo (not while typing in a field) */
     if((e.ctrlKey || e.metaKey) && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){
       const k = e.key.toLowerCase();
-      if(k === 'z' && !e.shiftKey){ e.preventDefault(); undo(); }
+      /* the Total Level Goal window open: its own list's steps */
+      if(tlOpen()){ if(k === 'z' && !e.shiftKey){ e.preventDefault(); tlUndo(); } }
+      else if(k === 'z' && !e.shiftKey){ e.preventDefault(); undo(); }
       else if(k === 'y' || (k === 'z' && e.shiftKey)){ e.preventDefault(); redo(); }
     }
   });
@@ -3946,13 +4011,15 @@ function reorderRandomly(list, {from = 0, to = list.length, frac = 0.1, ms = 250
   let cur = [];
   mid.forEach(t => { cur.push(t); if(!isGather(t)){ blocks.push(cur); cur = []; } });
   if(cur.length) blocks.push(cur);
-  const locked = b => b.some(t => parseRaw(t.raw).kind === 'STARTER' || fixAcquire && isAcq(t));
+  const locked = b => b === endGoal || b.some(t => parseRaw(t.raw).kind === 'STARTER' || fixAcquire && isAcq(t));
   /* a move from i to j shifts every block between them: with fixed ACQUIRE tasks it may not pass one */
   const crosses = (ord, i, j) => fixAcquire && ord.slice(Math.min(i, j), Math.max(i, j) + 1).some(locked);
   /* the opener keeps its order (memoirs, then Hitpoints, then The Forsaken Tower) */
   const hEnd = openerEnd(list);
   let seen = from;
   blocks.forEach(b => { b.inOpener = seen <= hEnd; seen += b.length; });
+  /* a list that ends on the goal you clicked keeps it last: the Shuffle button moves the tasks ahead of it */
+  const end = list[list.length - 1], endGoal = to === list.length && end && /^Goal: /.test(end.why || '') && /^(MILESTONE|QUEST|DIARY):/i.test(end.raw.trim()) ? blocks[blocks.length - 1] : null;
   let order = blocks.slice();
   const want = Math.max(3, Math.round(blocks.length * frac));
   let moved = 0;
