@@ -103,7 +103,8 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
 - **Library hover card**: hovering a quest or diary shows how many requirements are missing, then each
   missing level with your level next to the one needed (recommended levels apart), the quests needed
   (missing first, in red; done in green) and the levels already met as small chips. The library rows have
-  no browser tooltips of their own, so nothing covers the card.
+  no browser tooltips of their own, so nothing covers the card. Scrolling with the mouse still changes the card to
+  whatever is under the mouse, and closes it once nothing is.
   Presets and profiles (For pures, the Wilderness diaries, goldfarm profiles) get the same card: every
   level the plan has to reach (their own and what their quests and unfinished prerequisites need), the
   quests and milestones they add (Mithril gloves shows its RFD pick), how many prerequisite quests come

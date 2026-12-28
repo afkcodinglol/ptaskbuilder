@@ -1550,7 +1550,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-28 10:19">v1.244</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-28 10:30">v1.245</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -11289,20 +11289,22 @@ function bind(){
   });
   $('#libSearch').addEventListener('input', renderLibrary);
   $('#libList').addEventListener('click', e => { const it = e.target.closest('.lib-item'); if(it) onLibClick(it.dataset.id); });
-  $('#libList').addEventListener('mousemove', e => {
-    const it = e.target.closest('.lib-item');
+  /* the hover card for the library item at an element (none: the card closes), next to the mouse */
+  let libTipEl = null;
+  const libTip = (el, x, y) => {
+    const it = libTipEl = el && el.closest('#libList .lib-item');
     if(!it){ hideTip(); return; }
     if(it.dataset.id.startsWith('skill:')){
       const sk = it.dataset.id.split(':')[1], l = lvl(sim.end, sk);
       showTip(`<div class="tip-title">${skillImg(sk)} ${SKILL_LABEL(sk)} <span class="mc-at">level ${l} at the end of the list</span></div>
-        ${methodCard(sk)}<div class="tip-foot">Click to add a training goal</div>`, e.clientX, e.clientY);
+        ${methodCard(sk)}<div class="tip-foot">Click to add a training goal</div>`, x, y);
       return;
     }
     if(it.dataset.id.startsWith('preset:')){
       const pp = it.dataset.id === 'preset:rfd' ? PRESETS[0] : PRESETS[+it.dataset.id.split(':')[1]];
       if(!pp){ hideTip(); return; }
       showTip(`<div class="tip-title">${esc(it.querySelector('.lib-name') ? it.querySelector('.lib-name').textContent : pp.name)}</div>${presetCard(pp)}
-        <div class="tip-foot">Click to add${settings.autofill ? ' with prerequisites and training' : ' as single tasks'}</div>`, e.clientX, e.clientY);
+        <div class="tip-foot">Click to add${settings.autofill ? ' with prerequisites and training' : ' as single tasks'}</div>`, x, y);
       return;
     }
     const e2 = DB[it.dataset.id];
@@ -11316,7 +11318,7 @@ function bind(){
         <div class="rq-gap"></div>
         ${e2.skill ? `<div class="tip-row"><span>Trains</span><div>${skillImg(e2.skill)}${SKILL_LABEL(e2.skill)} <span class="mc-at">${lvl(S, e2.skill)} at the end of the list</span></div></div>` : ''}
         ${e2.note ? `<div class="tip-row"><span>Note</span><div>${esc(e2.note)}</div></div>` : ''}
-        <div class="tip-foot">${cards ? 'Click to pick its options' : `Click to add${settings.autofill ? ' with prerequisites and training' : ' as a single task'}`}</div>`, e.clientX, e.clientY);
+        <div class="tip-foot">${cards ? 'Click to pick its options' : `Click to add${settings.autofill ? ' with prerequisites and training' : ' as a single task'}`}</div>`, x, y);
       return;
     }
     const xp = Object.entries(e2.xp).map(([s, x]) => `${skillImg(s)}${x.toLocaleString()}`).join(' ');
@@ -11326,9 +11328,25 @@ function bind(){
       ${xp ? `<div class="tip-row"><span>XP reward</span><div>${xp}</div></div>` : ''}
       ${e2.lamp ? `<div class="tip-row"><span>Reward</span><div>${rewardIcon(e2.lamp)}${esc(e2.lamp)}</div></div>` : ''}
       ${e2.note ? `<div class="tip-row"><span>Note</span><div>${esc(e2.note)}</div></div>` : ''}
-      <div class="tip-foot">Click to add${settings.autofill ? ' with prerequisites and training' : ' as a single task'}</div>`, e.clientX, e.clientY);
-  });
-  $('#libList').addEventListener('mouseleave', hideTip);
+      <div class="tip-foot">Click to add${settings.autofill ? ' with prerequisites and training' : ' as a single task'}</div>`, x, y);
+  };
+  $('#libList').addEventListener('mousemove', e => libTip(e.target, e.clientX, e.clientY));
+  $('#libList').addEventListener('mouseleave', () => libTip(null));
+  /* Scrolling moves the library under a still mouse, which fires no mousemove: the card follows whatever is
+     under the mouse now. A finger isn't hovering, so a touch scroll just closes it */
+  let mouseX = -1, mouseY = -1, touching = false, tipFrame = 0;
+  ['pointermove', 'pointerdown'].forEach(ev => document.addEventListener(ev, e => {
+    mouseX = e.clientX; mouseY = e.clientY; touching = e.pointerType === 'touch';
+  }, {passive:true, capture:true}));
+  document.documentElement.addEventListener('mouseleave', () => { mouseX = -1; });
+  document.addEventListener('scroll', () => {
+    if(!tipFrame) tipFrame = requestAnimationFrame(() => {
+      tipFrame = 0;
+      const el = touching || mouseX < 0 ? null : document.elementFromPoint(mouseX, mouseY);
+      if(libTipEl && el && el.closest('#libList .lib-item') === libTipEl) return;   /* still on the same item */
+      libTip(el, mouseX, mouseY);
+    });
+  }, {passive:true, capture:true});
 
   /* Toolbar */
   $('#autofillToggle').addEventListener('change', e => { settings.autofill = e.target.checked; renderAll();
