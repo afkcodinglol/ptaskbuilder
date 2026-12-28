@@ -1464,15 +1464,21 @@ function renderLibrary(){
   $('#libSort').value = settings.libSort;
   $('#libCombat').classList.toggle('active', !!settings.libCombat);
   $('#libCombat').innerHTML = combatLabel(settings.libCombat);
-  const q = $('#libSearch').value.trim().toLowerCase();
-  const S = sim.end;
-  const o = opts();
+  const q = $('#libSearch').value.trim().toLowerCase(), html = libRows(libItems(), q);
+  const kinds = {pureprofiles:'pure', mainprofiles:'main'};
+  $('#libList').innerHTML = html || `<div class="lib-empty">${kinds[settings.libTab] && !q ? `No ${kinds[settings.libTab]} profiles yet.` : 'Nothing matches that search.'}</div>`;
+  /* the hover card shows everything: no browser tooltips (skill icon names) popping up over it */
+  $$('#libList .lib-item:not(.st-card) [title]').forEach(el => el.removeAttribute('title'));
+}
+/* the rows of library items that match a search; picked: ids shown as included (Total Level Goal's Add Tasks) */
+function libRows(items, q, picked){
+  const S = sim.end, o = opts();
   let html = '', head = '';
   let idx = 0;
   /* repeating tasks, minigames and other activities already in the list: how many times each is in it */
   const inList = new Map();
   tasks.forEach(t => { const k = parseRaw(t.raw).key; if(k) inList.set(k, (inList.get(k) || 0) + 1); });
-  for(const it of libItems()){
+  for(const it of items){
     /* a group heading is shown only above items that pass the search */
     if(it.header){ head = `<div class="lib-head">${esc(it.header)}</div>`; continue; }
     let sub = it.sub || '', status = null, left = '';
@@ -1496,7 +1502,7 @@ function renderLibrary(){
         if(numbered()){ idx++; left = `<span class="lib-idx">${idx}</span>`; }
       } else if(e.type === 'QUEST' && numbered()){ idx++; left = `<span class="lib-idx">${idx}</span>`; }
       left += spriteTag(spriteSrc(e.key), 'lib-skill-icon');
-      const n = e.type === 'ACTIVITY' ? inList.get(e.key) || 0 : 0;
+      const n = e.type === 'ACTIVITY' && !picked ? inList.get(e.key) || 0 : 0;
       if(n) status = {cls:'done', text: n > 1 ? `Added &times;${n}` : 'Added', title:`Already in your task list${n > 1 ? ` ${n} times` : ''}; click to add it again`};
     } else if(it.preset){
       const p = it.preset;
@@ -1518,6 +1524,7 @@ function renderLibrary(){
       sub = s === 'HITPOINTS' ? 'Trained through Attack and Strength' : (m ? `${esc(methLabel(m, o))}, about ${Math.round(methRate(m, o) / 1000)}k XP/h` : 'Needs a quest unlock first');
       status = s === 'DEFENCE' && settings.defPure ? {cls:'pure', text:'Not for pures', title:'Defence stays at 1 on a pure'} : {cls:'lvl', text:`Lv ${l}`};
     }
+    if(picked && picked.has(it.id)) status = {cls:'done', text:'Included'};
     const hay = (it.name + ' ' + (it.sub || '') + ' ' + (it.entry ? it.entry.key : '') + (it.starter ? ' starter iron custom ban' : '')).toLowerCase();
     if(q && !hay.includes(q)) continue;
     html += head; head = '';
@@ -1530,16 +1537,13 @@ function renderLibrary(){
       </div>`;
       continue;
     }
-    html += `<div class="lib-item${it.feature ? ' feature' : ''}${it.starterCustom ? ' custom' : ''}" data-id="${esc(it.id)}">
+    html += `<div class="lib-item${it.feature ? ' feature' : ''}${it.starterCustom ? ' custom' : ''}${picked && picked.has(it.id) ? ' picked' : ''}" data-id="${esc(it.id)}">
       ${left}
       <div class="lib-main"><div class="lib-name">${esc(it.name)}</div><div class="lib-sub">${sub}</div></div>
       ${status ? `<span class="status ${status.cls}">${status.text}</span>` : ''}
     </div>`;
   }
-  const kinds = {pureprofiles:'pure', mainprofiles:'main'};
-  $('#libList').innerHTML = html || `<div class="lib-empty">${kinds[settings.libTab] && !q ? `No ${kinds[settings.libTab]} profiles yet.` : 'Nothing matches that search.'}</div>`;
-  /* the hover card shows everything: no browser tooltips (skill icon names) popping up over it */
-  $$('#libList .lib-item:not(.st-card) [title]').forEach(el => el.removeAttribute('title'));
+  return html;
 }
 function allQuestKeys(){ return Object.values(DB).filter(e => e.type === 'QUEST' && (settings.partner || !e.partner) && !(e.noIron && settings.mode === 'iron')).map(e => e.key); }
 
@@ -1851,7 +1855,9 @@ function withSettings(over, fn){
   Object.keys(over).forEach(k => { was[k] = settings[k]; settings[k] = over[k]; });
   try { return fn(); } finally { Object.assign(settings, was); }
 }
-function planAndInsert(args){ if(needLamps()) return; withPlanning(`Planning ${args.label || 'your tasks'}`, () => withSettings(args.over, () => planAndInsertNow(args))); }
+/* a window that takes what the library adds instead of the list (Add Tasks in Total Level Goal), or null */
+let pickTo = null;
+function planAndInsert(args){ if(pickTo){ pickTo(args); return; } if(needLamps()) return; withPlanning(`Planning ${args.label || 'your tasks'}`, () => withSettings(args.over, () => planAndInsertNow(args))); }
 /* onLibClick's own planAndInsert adds its allowWild through this (the name is taken there) */
 const planAndInsertQueued = args => planAndInsert(args);
 /* One-life accounts (hardcore ironmen, Hardcore Worlds): a deep-Wilderness quest (Mage Arena I and II, and
@@ -2891,7 +2897,7 @@ function openSkill(s){
   $('#rwModal .osw').style.setProperty('--skc', farms.length ? 4 : solo ? 1 : Math.max(2, Math.min(4, main.length + 1)));
   $('#rwTicon').src = iconUrl(s);
   const what = ms.length === 1 ? 'Pick a goal' : 'Pick a goal and a method';
-  $('#rwHint').textContent = settings.autofill ? `${what}. Training is split at milestones; quests are added when they save time.` : `${what}: adds a single task.`;
+  $('#rwHint').textContent = settings.autofill || pickTo ? `${what}. Training is split at milestones; quests are added when they save time.` : `${what}: adds a single task.`;
   /* the goal card starts the methods' row: Goal over it, Method over the rest */
   $('#rwBody').innerHTML = `<div class="rw-grid sk-cards"><div class="rw-head rw-h1">Goal</div>${solo ? '' : '<div class="rw-head rw-h3">Method <span>one picked</span></div>'}
     <div class="rw-card rw-fixed on rw-goal"><span class="rw-ic"><img src="${iconUrl(s)}" alt=""></span><b>${esc(sk)} Level</b><span class="rw-d">${solo ? `<em class="rw-ok">${esc(soloM)}</em>` : `Now ${cur} at the end of your list`}</span>
@@ -3124,12 +3130,13 @@ function openAcquire(seed){
    quests (The Feud for blackjacking, Eagles' Peak for box traps; below its level the default method gets there
    first) */
 function addSkillGoal(s, v, m){
-  if(s === 'HITPOINTS' && !settings.autofill){ toast('Hitpoints has no backend task; turn Autofill on to train it through combat'); return; }
+  const auto = settings.autofill || !!pickTo;
+  if(s === 'HITPOINTS' && !auto){ toast('Hitpoints has no backend task; turn Autofill on to train it through combat'); return; }
   if(!m || !m.id){ planAndInsert({skills:[{skill:s, level:v, why:`Goal: ${v} ${SKILL_LABEL(s)}`}], label:`${SKILL_LABEL(s)} ${v}`}); return; }
   if(v <= m.from){ toast(`${m.label} needs ${m.from} ${SKILL_LABEL(s)}: pick a goal above ${m.from}`, 'warn'); return; }
   const why = `Goal: ${v} ${SKILL_LABEL(s)} (${m.label})`;
   const targets = (m.pre ? m.pre.split(',') : []).map(k => 'QUEST:' + k).filter(k => DB[k] && !sim.end.done.has(k)).map(key => ({key, why:`${m.label} needs ${DB[key].name}`}));
-  if(!settings.autofill){
+  if(!auto){
     const fm = METHOD_BY_ID[m.id];
     pushUndo(); tasks.push({raw:fm.raw.replace('{L}', v), why}); highlightIdx = tasks.length - 1; renderAll();
     toast(`Added ${SKILL_LABEL(s)} ${v} (${m.label})`); return;
@@ -3556,20 +3563,22 @@ function bind(){
   $('#libList').addEventListener('click', e => { const it = e.target.closest('.lib-item'); if(it) onLibClick(it.dataset.id); });
   /* the hover card for the library item at an element (none: the card closes), next to the mouse */
   let libTipEl = null;
+  const tipFoot = (it, alone) => it.classList.contains('picked') ? 'Click to take it out'
+    : `Click to ${pickTo ? 'include' : 'add'}${settings.autofill || pickTo ? ' with prerequisites and training' : ` as ${alone}`}`;
   const libTip = (el, x, y) => {
-    const it = libTipEl = el && el.closest('#libList .lib-item');
+    const it = libTipEl = el && el.closest('#libList .lib-item, #tlPickList .lib-item');
     if(!it){ hideTip(); return; }
     if(it.dataset.id.startsWith('skill:')){
       const sk = it.dataset.id.split(':')[1], l = lvl(sim.end, sk);
       showTip(`<div class="tip-title">${skillImg(sk)} ${SKILL_LABEL(sk)} <span class="mc-at">level ${l} at the end of the list</span></div>
-        ${methodCard(sk)}<div class="tip-foot">Click to add a training goal</div>`, x, y);
+        ${methodCard(sk)}<div class="tip-foot">Click to ${pickTo ? 'include' : 'add'} a training goal</div>`, x, y);
       return;
     }
     if(it.dataset.id.startsWith('preset:')){
       const pp = it.dataset.id === 'preset:rfd' ? PRESETS[0] : PRESETS[+it.dataset.id.split(':')[1]];
       if(!pp){ hideTip(); return; }
       showTip(`<div class="tip-title">${esc(it.querySelector('.lib-name') ? it.querySelector('.lib-name').textContent : pp.name)}</div>${presetCard(pp)}
-        <div class="tip-foot">Click to add${settings.autofill ? ' with prerequisites and training' : ' as single tasks'}</div>`, x, y);
+        <div class="tip-foot">${tipFoot(it, 'single tasks')}</div>`, x, y);
       return;
     }
     const e2 = DB[it.dataset.id];
@@ -3583,7 +3592,7 @@ function bind(){
         <div class="rq-gap"></div>
         ${e2.skill ? `<div class="tip-row"><span>Trains</span><div>${skillImg(e2.skill)}${SKILL_LABEL(e2.skill)} <span class="mc-at">${lvl(S, e2.skill)} at the end of the list</span></div></div>` : ''}
         ${e2.note ? `<div class="tip-row"><span>Note</span><div>${esc(e2.note)}</div></div>` : ''}
-        <div class="tip-foot">${cards ? 'Click to pick its options' : `Click to add${settings.autofill ? ' with prerequisites and training' : ' as a single task'}`}</div>`, x, y);
+        <div class="tip-foot">${cards ? 'Click to pick its options' : tipFoot(it, 'a single task')}</div>`, x, y);
       return;
     }
     const xp = Object.entries(e2.xp).map(([s, x]) => `${skillImg(s)}${x.toLocaleString()}`).join(' ');
@@ -3593,10 +3602,12 @@ function bind(){
       ${xp ? `<div class="tip-row"><span>XP reward</span><div>${xp}</div></div>` : ''}
       ${e2.lamp ? `<div class="tip-row"><span>Reward</span><div>${rewardIcon(e2.lamp)}${esc(e2.lamp)}</div></div>` : ''}
       ${e2.note ? `<div class="tip-row"><span>Note</span><div>${esc(e2.note)}</div></div>` : ''}
-      <div class="tip-foot">Click to add${settings.autofill ? ' with prerequisites and training' : ' as a single task'}</div>`, x, y);
+      <div class="tip-foot">${tipFoot(it, 'a single task')}</div>`, x, y);
   };
-  $('#libList').addEventListener('mousemove', e => libTip(e.target, e.clientX, e.clientY));
-  $('#libList').addEventListener('mouseleave', () => libTip(null));
+  ['#libList', '#tlPickList'].forEach(id => {
+    $(id).addEventListener('mousemove', e => libTip(e.target, e.clientX, e.clientY));
+    $(id).addEventListener('mouseleave', () => libTip(null));
+  });
   /* Scrolling moves the library under a still mouse, which fires no mousemove: the card follows whatever is
      under the mouse now. A finger isn't hovering, so a touch scroll just closes it */
   let mouseX = -1, mouseY = -1, touching = false, tipFrame = 0;
@@ -3608,7 +3619,7 @@ function bind(){
     if(!tipFrame) tipFrame = requestAnimationFrame(() => {
       tipFrame = 0;
       const el = touching || mouseX < 0 ? null : document.elementFromPoint(mouseX, mouseY);
-      if(libTipEl && el && el.closest('#libList .lib-item') === libTipEl) return;   /* still on the same item */
+      if(libTipEl && el && el.closest('.lib-item') === libTipEl) return;   /* still on the same item */
       libTip(el, mouseX, mouseY);
     });
   }, {passive:true, capture:true});
@@ -3782,9 +3793,9 @@ function bind(){
       const menu = $('#ctxMenu').style.display === 'block';
       closeCtx(); hideTip();
       if(menu) return;   /* the task menu closes first, not the window under it */
-      /* an edit, insert or lamp window over the Total Level Goal window closes on its own */
+      /* a window over the Total Level Goal window (edit, insert, Add Tasks and its options) closes on its own */
       const open = $$('.modal-backdrop:not(.modal-hidden)'), over = open.length > 1 && open[0].id === 'tlModal';
-      open.slice(over ? 1 : 0).forEach(m => m.classList.add('modal-hidden')); }
+      open.slice(over ? -1 : 0).forEach(m => m.classList.add('modal-hidden')); }
     /* Ctrl+Z undo; Ctrl+Y or Ctrl+Shift+Z redo (not while typing in a field) */
     if((e.ctrlKey || e.metaKey) && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){
       const k = e.key.toLowerCase();

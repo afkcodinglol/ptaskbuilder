@@ -787,6 +787,26 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .tl-style .set-tile .t{font-size:.76rem;white-space:nowrap}
 .tl-style .set-tile:has(> input:focus-visible){outline:2px solid #ff981f;outline-offset:-2px}
 #tlStyleNote{line-height:1.45}
+.tl-inchead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.tl-inchead .osw-btn{padding:4px 12px;font-size:.72rem}
+.tl-inc{display:flex;flex-direction:column;gap:3px;padding:5px;background:#2e271e;border:1px solid #1c1710;box-shadow:inset 0 0 0 1px #4a3f31}
+.tl-incbox .tl-inc{max-height:132px;overflow-y:auto}
+.tl-incrow{flex:none;display:flex;align-items:center;gap:7px;padding:3px 4px 3px 6px;font-size:.74rem;color:#fff;background:linear-gradient(#4a3f31,#3c3328);border:1px solid #1c1710}
+.tl-incrow img{flex:none;width:18px;height:18px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(1px 1px 0 rgba(0,0,0,.8))}
+.tl-incrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl-incrow .osw-x{position:relative;right:auto;top:auto;flex:none;width:18px;height:18px}
+.tl-incrow .osw-x::before,.tl-incrow .osw-x::after{left:3px;right:3px;top:7px}
+.tl-incnone{padding:4px 5px;font-size:.7rem;line-height:1.4;color:#c8b48a}
+.osw-tlp{width:min(860px,94vw);height:min(720px,88vh)}
+.tlp-cols{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:12px}
+.tlp-main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.tlp-main .osw-tab{padding:7px 12px 6px;font-size:.74rem}
+.tlp-main .search{margin:0 0 6px;padding:8px 8px 0;background:#2e271e}
+.tlp-side{display:flex;flex-direction:column;gap:6px;min-height:0;margin-top:14px}
+.tlp-side .tl-inc{flex:1;min-height:0;overflow-y:auto}
+.tlp-list .lib-item>.status{max-width:84px}
+.tlp-list .lib-item.picked{background:linear-gradient(#55472c,#3b3020);box-shadow:inset 0 0 0 1px #a88f55}
+@media (max-width:760px){.tlp-cols{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.tlp-side{margin-top:0}.tlp-side .tl-inc{max-height:110px}.tlp-main .osw-tabs{flex-wrap:wrap}}
 .tl-togs{display:grid;gap:6px}
 .tl-togs .set-tile{padding:5px 9px}
 .tl-togs .set-ic{flex-basis:38px;height:30px}
@@ -1684,6 +1704,10 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <label class="set-tile" title="Quests picked at random, with what they need. For this window only"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/Quest_point_icon.png" alt=""></span><span class="set-main"><span class="t">Questing</span></span><input type="checkbox" id="tlQuests"><span class="set-sw"></span></label>
         <label class="set-tile" title="Skills trained at random. Off: only what quests can't do without. For this window only"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/Stats_icon.png" alt=""></span><span class="set-main"><span class="t">Skilling</span></span><input type="checkbox" id="tlSkills"><span class="set-sw"></span></label>
       </div>
+      <div class="tl-incbox">
+        <div class="tl-inchead"><span class="tl-h">Included Tasks</span><button class="osw-btn" id="tlIncAdd" type="button" title="Pick quests, levels, diaries, minigames and more that every list has to have">Add Tasks</button></div>
+        <div class="tl-inc" id="tlInc"></div>
+      </div>
       <div class="tl-h">End Stats</div>
       <div class="skillwin tl-stats"><div class="skgrid" id="tlStats"></div><div class="skfoot" id="tlStatFoot"></div></div>
     </div>
@@ -1695,6 +1719,20 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     </div>
   </div>
   <div class="osw-foot tl-foot"><span class="tl-note" id="tlNote"></span><button class="osw-btn" data-close="tlModal" type="button">Cancel</button><button class="osw-btn osw-save" id="tlAdd" type="button">Add To List</button></div>
+</div></div>
+
+<!-- Total Level Goal: Add Tasks -->
+<div class="modal-backdrop modal-hidden" id="tlPickModal"><div class="osw osw-tlp" role="dialog" aria-labelledby="tlPickTitle">
+  <div class="osw-title"><img src="https://oldschool.runescape.wiki/images/Quest_point_icon.png" class="osw-ticon" alt=""><span id="tlPickTitle">Add Tasks</span><button class="osw-x" data-close="tlPickModal" title="Close"></button></div>
+  <div class="tlp-cols">
+    <div class="tlp-main">
+      <div class="osw-tabs" id="tlPickTabs" role="tablist"></div>
+      <div class="search"><input id="tlPickSearch" placeholder="Search every tab" autocomplete="off"></div>
+      <div class="osw-body tlp-list" id="tlPickList"></div>
+    </div>
+    <div class="tlp-side"><div class="tl-h">Included Tasks</div><div class="tl-inc" id="tlPickInc"></div></div>
+  </div>
+  <div class="osw-foot tl-foot"><span class="tl-note" id="tlPickCount"></span><button class="osw-btn osw-save" data-close="tlPickModal" type="button">Done</button></div>
 </div></div>
 
 <!-- Edit -->

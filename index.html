@@ -787,6 +787,26 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .tl-style .set-tile .t{font-size:.76rem;white-space:nowrap}
 .tl-style .set-tile:has(> input:focus-visible){outline:2px solid #ff981f;outline-offset:-2px}
 #tlStyleNote{line-height:1.45}
+.tl-inchead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.tl-inchead .osw-btn{padding:4px 12px;font-size:.72rem}
+.tl-inc{display:flex;flex-direction:column;gap:3px;padding:5px;background:#2e271e;border:1px solid #1c1710;box-shadow:inset 0 0 0 1px #4a3f31}
+.tl-incbox .tl-inc{max-height:132px;overflow-y:auto}
+.tl-incrow{flex:none;display:flex;align-items:center;gap:7px;padding:3px 4px 3px 6px;font-size:.74rem;color:#fff;background:linear-gradient(#4a3f31,#3c3328);border:1px solid #1c1710}
+.tl-incrow img{flex:none;width:18px;height:18px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(1px 1px 0 rgba(0,0,0,.8))}
+.tl-incrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl-incrow .osw-x{position:relative;right:auto;top:auto;flex:none;width:18px;height:18px}
+.tl-incrow .osw-x::before,.tl-incrow .osw-x::after{left:3px;right:3px;top:7px}
+.tl-incnone{padding:4px 5px;font-size:.7rem;line-height:1.4;color:#c8b48a}
+.osw-tlp{width:min(860px,94vw);height:min(720px,88vh)}
+.tlp-cols{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:12px}
+.tlp-main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.tlp-main .osw-tab{padding:7px 12px 6px;font-size:.74rem}
+.tlp-main .search{margin:0 0 6px;padding:8px 8px 0;background:#2e271e}
+.tlp-side{display:flex;flex-direction:column;gap:6px;min-height:0;margin-top:14px}
+.tlp-side .tl-inc{flex:1;min-height:0;overflow-y:auto}
+.tlp-list .lib-item>.status{max-width:84px}
+.tlp-list .lib-item.picked{background:linear-gradient(#55472c,#3b3020);box-shadow:inset 0 0 0 1px #a88f55}
+@media (max-width:760px){.tlp-cols{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.tlp-side{margin-top:0}.tlp-side .tl-inc{max-height:110px}.tlp-main .osw-tabs{flex-wrap:wrap}}
 .tl-togs{display:grid;gap:6px}
 .tl-togs .set-tile{padding:5px 9px}
 .tl-togs .set-ic{flex-basis:38px;height:30px}
@@ -1558,7 +1578,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-28 11:00">v1.247</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-28 11:36">v1.248</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -1684,6 +1704,10 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <label class="set-tile" title="Quests picked at random, with what they need. For this window only"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/Quest_point_icon.png" alt=""></span><span class="set-main"><span class="t">Questing</span></span><input type="checkbox" id="tlQuests"><span class="set-sw"></span></label>
         <label class="set-tile" title="Skills trained at random. Off: only what quests can't do without. For this window only"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/Stats_icon.png" alt=""></span><span class="set-main"><span class="t">Skilling</span></span><input type="checkbox" id="tlSkills"><span class="set-sw"></span></label>
       </div>
+      <div class="tl-incbox">
+        <div class="tl-inchead"><span class="tl-h">Included Tasks</span><button class="osw-btn" id="tlIncAdd" type="button" title="Pick quests, levels, diaries, minigames and more that every list has to have">Add Tasks</button></div>
+        <div class="tl-inc" id="tlInc"></div>
+      </div>
       <div class="tl-h">End Stats</div>
       <div class="skillwin tl-stats"><div class="skgrid" id="tlStats"></div><div class="skfoot" id="tlStatFoot"></div></div>
     </div>
@@ -1695,6 +1719,20 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     </div>
   </div>
   <div class="osw-foot tl-foot"><span class="tl-note" id="tlNote"></span><button class="osw-btn" data-close="tlModal" type="button">Cancel</button><button class="osw-btn osw-save" id="tlAdd" type="button">Add To List</button></div>
+</div></div>
+
+<!-- Total Level Goal: Add Tasks -->
+<div class="modal-backdrop modal-hidden" id="tlPickModal"><div class="osw osw-tlp" role="dialog" aria-labelledby="tlPickTitle">
+  <div class="osw-title"><img src="https://oldschool.runescape.wiki/images/Quest_point_icon.png" class="osw-ticon" alt=""><span id="tlPickTitle">Add Tasks</span><button class="osw-x" data-close="tlPickModal" title="Close"></button></div>
+  <div class="tlp-cols">
+    <div class="tlp-main">
+      <div class="osw-tabs" id="tlPickTabs" role="tablist"></div>
+      <div class="search"><input id="tlPickSearch" placeholder="Search every tab" autocomplete="off"></div>
+      <div class="osw-body tlp-list" id="tlPickList"></div>
+    </div>
+    <div class="tlp-side"><div class="tl-h">Included Tasks</div><div class="tl-inc" id="tlPickInc"></div></div>
+  </div>
+  <div class="osw-foot tl-foot"><span class="tl-note" id="tlPickCount"></span><button class="osw-btn osw-save" data-close="tlPickModal" type="button">Done</button></div>
 </div></div>
 
 <!-- Edit -->
@@ -7263,13 +7301,19 @@ function addAcquires(list, start, o){
       if(e === undefined || (/^raw /.test(id) && out.slice(e + 1, i).some(x => /^SKILL:COOKING:\d+:BANK/i.test(x.raw)))){ first.set(id, i); continue; }
       const tool = [...TOOL_ITEMS].some(k => acquireName(k).toLowerCase() === id);
       const add = +m[3] - (+m[2] - 1);
+      /* your own gather joining an automatic one makes the joined task yours: automatic ones are made again
+         on the next pass, and your amount would go with them (one of several items stays apart instead) */
+      const auto = x => (x.why || '').startsWith(ACQUIRE_WHY), mine = !tool && add > 0 && !auto(t) && auto(out[e]);
+      if(mine && out[e].raw.includes('&')) continue;
       if(!tool && add > 0){
         /* the earlier gather's part for this item gets the extra (one item of several, or the only one) */
         const raw = 'ACQUIRE:' + out[e].raw.slice(8).split('&').map(part => {
           const pm = part.match(/^([^,]+),(\d+)-(\d+)$/);
           return pm && pm[1].trim().toLowerCase() === id ? `${pm[1]},${pm[2]}-${+pm[3] + add}` : part;
         }).join('&');
-        out[e] = Object.assign({}, out[e], {raw, why:`${out[e].why || ''}; +${add} for a later task (one gather for every use)`});
+        out[e] = Object.assign({}, out[e], {raw, why:mine
+          ? `${t.why || `Your goal: ${m[1].trim()}`}; also for ${out[e].why.slice(ACQUIRE_WHY.length)} (one gather for every use)`
+          : `${out[e].why || ''}; +${add} for a later task (one gather for every use)`});
       }
       drop();
     }
@@ -9215,15 +9259,21 @@ function renderLibrary(){
   $('#libSort').value = settings.libSort;
   $('#libCombat').classList.toggle('active', !!settings.libCombat);
   $('#libCombat').innerHTML = combatLabel(settings.libCombat);
-  const q = $('#libSearch').value.trim().toLowerCase();
-  const S = sim.end;
-  const o = opts();
+  const q = $('#libSearch').value.trim().toLowerCase(), html = libRows(libItems(), q);
+  const kinds = {pureprofiles:'pure', mainprofiles:'main'};
+  $('#libList').innerHTML = html || `<div class="lib-empty">${kinds[settings.libTab] && !q ? `No ${kinds[settings.libTab]} profiles yet.` : 'Nothing matches that search.'}</div>`;
+  /* the hover card shows everything: no browser tooltips (skill icon names) popping up over it */
+  $$('#libList .lib-item:not(.st-card) [title]').forEach(el => el.removeAttribute('title'));
+}
+/* the rows of library items that match a search; picked: ids shown as included (Total Level Goal's Add Tasks) */
+function libRows(items, q, picked){
+  const S = sim.end, o = opts();
   let html = '', head = '';
   let idx = 0;
   /* repeating tasks, minigames and other activities already in the list: how many times each is in it */
   const inList = new Map();
   tasks.forEach(t => { const k = parseRaw(t.raw).key; if(k) inList.set(k, (inList.get(k) || 0) + 1); });
-  for(const it of libItems()){
+  for(const it of items){
     /* a group heading is shown only above items that pass the search */
     if(it.header){ head = `<div class="lib-head">${esc(it.header)}</div>`; continue; }
     let sub = it.sub || '', status = null, left = '';
@@ -9247,7 +9297,7 @@ function renderLibrary(){
         if(numbered()){ idx++; left = `<span class="lib-idx">${idx}</span>`; }
       } else if(e.type === 'QUEST' && numbered()){ idx++; left = `<span class="lib-idx">${idx}</span>`; }
       left += spriteTag(spriteSrc(e.key), 'lib-skill-icon');
-      const n = e.type === 'ACTIVITY' ? inList.get(e.key) || 0 : 0;
+      const n = e.type === 'ACTIVITY' && !picked ? inList.get(e.key) || 0 : 0;
       if(n) status = {cls:'done', text: n > 1 ? `Added &times;${n}` : 'Added', title:`Already in your task list${n > 1 ? ` ${n} times` : ''}; click to add it again`};
     } else if(it.preset){
       const p = it.preset;
@@ -9269,6 +9319,7 @@ function renderLibrary(){
       sub = s === 'HITPOINTS' ? 'Trained through Attack and Strength' : (m ? `${esc(methLabel(m, o))}, about ${Math.round(methRate(m, o) / 1000)}k XP/h` : 'Needs a quest unlock first');
       status = s === 'DEFENCE' && settings.defPure ? {cls:'pure', text:'Not for pures', title:'Defence stays at 1 on a pure'} : {cls:'lvl', text:`Lv ${l}`};
     }
+    if(picked && picked.has(it.id)) status = {cls:'done', text:'Included'};
     const hay = (it.name + ' ' + (it.sub || '') + ' ' + (it.entry ? it.entry.key : '') + (it.starter ? ' starter iron custom ban' : '')).toLowerCase();
     if(q && !hay.includes(q)) continue;
     html += head; head = '';
@@ -9281,16 +9332,13 @@ function renderLibrary(){
       </div>`;
       continue;
     }
-    html += `<div class="lib-item${it.feature ? ' feature' : ''}${it.starterCustom ? ' custom' : ''}" data-id="${esc(it.id)}">
+    html += `<div class="lib-item${it.feature ? ' feature' : ''}${it.starterCustom ? ' custom' : ''}${picked && picked.has(it.id) ? ' picked' : ''}" data-id="${esc(it.id)}">
       ${left}
       <div class="lib-main"><div class="lib-name">${esc(it.name)}</div><div class="lib-sub">${sub}</div></div>
       ${status ? `<span class="status ${status.cls}">${status.text}</span>` : ''}
     </div>`;
   }
-  const kinds = {pureprofiles:'pure', mainprofiles:'main'};
-  $('#libList').innerHTML = html || `<div class="lib-empty">${kinds[settings.libTab] && !q ? `No ${kinds[settings.libTab]} profiles yet.` : 'Nothing matches that search.'}</div>`;
-  /* the hover card shows everything: no browser tooltips (skill icon names) popping up over it */
-  $$('#libList .lib-item:not(.st-card) [title]').forEach(el => el.removeAttribute('title'));
+  return html;
 }
 function allQuestKeys(){ return Object.values(DB).filter(e => e.type === 'QUEST' && (settings.partner || !e.partner) && !(e.noIron && settings.mode === 'iron')).map(e => e.key); }
 
@@ -9602,7 +9650,9 @@ function withSettings(over, fn){
   Object.keys(over).forEach(k => { was[k] = settings[k]; settings[k] = over[k]; });
   try { return fn(); } finally { Object.assign(settings, was); }
 }
-function planAndInsert(args){ if(needLamps()) return; withPlanning(`Planning ${args.label || 'your tasks'}`, () => withSettings(args.over, () => planAndInsertNow(args))); }
+/* a window that takes what the library adds instead of the list (Add Tasks in Total Level Goal), or null */
+let pickTo = null;
+function planAndInsert(args){ if(pickTo){ pickTo(args); return; } if(needLamps()) return; withPlanning(`Planning ${args.label || 'your tasks'}`, () => withSettings(args.over, () => planAndInsertNow(args))); }
 /* onLibClick's own planAndInsert adds its allowWild through this (the name is taken there) */
 const planAndInsertQueued = args => planAndInsert(args);
 /* One-life accounts (hardcore ironmen, Hardcore Worlds): a deep-Wilderness quest (Mage Arena I and II, and
@@ -10642,7 +10692,7 @@ function openSkill(s){
   $('#rwModal .osw').style.setProperty('--skc', farms.length ? 4 : solo ? 1 : Math.max(2, Math.min(4, main.length + 1)));
   $('#rwTicon').src = iconUrl(s);
   const what = ms.length === 1 ? 'Pick a goal' : 'Pick a goal and a method';
-  $('#rwHint').textContent = settings.autofill ? `${what}. Training is split at milestones; quests are added when they save time.` : `${what}: adds a single task.`;
+  $('#rwHint').textContent = settings.autofill || pickTo ? `${what}. Training is split at milestones; quests are added when they save time.` : `${what}: adds a single task.`;
   /* the goal card starts the methods' row: Goal over it, Method over the rest */
   $('#rwBody').innerHTML = `<div class="rw-grid sk-cards"><div class="rw-head rw-h1">Goal</div>${solo ? '' : '<div class="rw-head rw-h3">Method <span>one picked</span></div>'}
     <div class="rw-card rw-fixed on rw-goal"><span class="rw-ic"><img src="${iconUrl(s)}" alt=""></span><b>${esc(sk)} Level</b><span class="rw-d">${solo ? `<em class="rw-ok">${esc(soloM)}</em>` : `Now ${cur} at the end of your list`}</span>
@@ -10875,12 +10925,13 @@ function openAcquire(seed){
    quests (The Feud for blackjacking, Eagles' Peak for box traps; below its level the default method gets there
    first) */
 function addSkillGoal(s, v, m){
-  if(s === 'HITPOINTS' && !settings.autofill){ toast('Hitpoints has no backend task; turn Autofill on to train it through combat'); return; }
+  const auto = settings.autofill || !!pickTo;
+  if(s === 'HITPOINTS' && !auto){ toast('Hitpoints has no backend task; turn Autofill on to train it through combat'); return; }
   if(!m || !m.id){ planAndInsert({skills:[{skill:s, level:v, why:`Goal: ${v} ${SKILL_LABEL(s)}`}], label:`${SKILL_LABEL(s)} ${v}`}); return; }
   if(v <= m.from){ toast(`${m.label} needs ${m.from} ${SKILL_LABEL(s)}: pick a goal above ${m.from}`, 'warn'); return; }
   const why = `Goal: ${v} ${SKILL_LABEL(s)} (${m.label})`;
   const targets = (m.pre ? m.pre.split(',') : []).map(k => 'QUEST:' + k).filter(k => DB[k] && !sim.end.done.has(k)).map(key => ({key, why:`${m.label} needs ${DB[key].name}`}));
-  if(!settings.autofill){
+  if(!auto){
     const fm = METHOD_BY_ID[m.id];
     pushUndo(); tasks.push({raw:fm.raw.replace('{L}', v), why}); highlightIdx = tasks.length - 1; renderAll();
     toast(`Added ${SKILL_LABEL(s)} ${v} (${m.label})`); return;
@@ -11307,20 +11358,22 @@ function bind(){
   $('#libList').addEventListener('click', e => { const it = e.target.closest('.lib-item'); if(it) onLibClick(it.dataset.id); });
   /* the hover card for the library item at an element (none: the card closes), next to the mouse */
   let libTipEl = null;
+  const tipFoot = (it, alone) => it.classList.contains('picked') ? 'Click to take it out'
+    : `Click to ${pickTo ? 'include' : 'add'}${settings.autofill || pickTo ? ' with prerequisites and training' : ` as ${alone}`}`;
   const libTip = (el, x, y) => {
-    const it = libTipEl = el && el.closest('#libList .lib-item');
+    const it = libTipEl = el && el.closest('#libList .lib-item, #tlPickList .lib-item');
     if(!it){ hideTip(); return; }
     if(it.dataset.id.startsWith('skill:')){
       const sk = it.dataset.id.split(':')[1], l = lvl(sim.end, sk);
       showTip(`<div class="tip-title">${skillImg(sk)} ${SKILL_LABEL(sk)} <span class="mc-at">level ${l} at the end of the list</span></div>
-        ${methodCard(sk)}<div class="tip-foot">Click to add a training goal</div>`, x, y);
+        ${methodCard(sk)}<div class="tip-foot">Click to ${pickTo ? 'include' : 'add'} a training goal</div>`, x, y);
       return;
     }
     if(it.dataset.id.startsWith('preset:')){
       const pp = it.dataset.id === 'preset:rfd' ? PRESETS[0] : PRESETS[+it.dataset.id.split(':')[1]];
       if(!pp){ hideTip(); return; }
       showTip(`<div class="tip-title">${esc(it.querySelector('.lib-name') ? it.querySelector('.lib-name').textContent : pp.name)}</div>${presetCard(pp)}
-        <div class="tip-foot">Click to add${settings.autofill ? ' with prerequisites and training' : ' as single tasks'}</div>`, x, y);
+        <div class="tip-foot">${tipFoot(it, 'single tasks')}</div>`, x, y);
       return;
     }
     const e2 = DB[it.dataset.id];
@@ -11334,7 +11387,7 @@ function bind(){
         <div class="rq-gap"></div>
         ${e2.skill ? `<div class="tip-row"><span>Trains</span><div>${skillImg(e2.skill)}${SKILL_LABEL(e2.skill)} <span class="mc-at">${lvl(S, e2.skill)} at the end of the list</span></div></div>` : ''}
         ${e2.note ? `<div class="tip-row"><span>Note</span><div>${esc(e2.note)}</div></div>` : ''}
-        <div class="tip-foot">${cards ? 'Click to pick its options' : `Click to add${settings.autofill ? ' with prerequisites and training' : ' as a single task'}`}</div>`, x, y);
+        <div class="tip-foot">${cards ? 'Click to pick its options' : tipFoot(it, 'a single task')}</div>`, x, y);
       return;
     }
     const xp = Object.entries(e2.xp).map(([s, x]) => `${skillImg(s)}${x.toLocaleString()}`).join(' ');
@@ -11344,10 +11397,12 @@ function bind(){
       ${xp ? `<div class="tip-row"><span>XP reward</span><div>${xp}</div></div>` : ''}
       ${e2.lamp ? `<div class="tip-row"><span>Reward</span><div>${rewardIcon(e2.lamp)}${esc(e2.lamp)}</div></div>` : ''}
       ${e2.note ? `<div class="tip-row"><span>Note</span><div>${esc(e2.note)}</div></div>` : ''}
-      <div class="tip-foot">Click to add${settings.autofill ? ' with prerequisites and training' : ' as a single task'}</div>`, x, y);
+      <div class="tip-foot">${tipFoot(it, 'a single task')}</div>`, x, y);
   };
-  $('#libList').addEventListener('mousemove', e => libTip(e.target, e.clientX, e.clientY));
-  $('#libList').addEventListener('mouseleave', () => libTip(null));
+  ['#libList', '#tlPickList'].forEach(id => {
+    $(id).addEventListener('mousemove', e => libTip(e.target, e.clientX, e.clientY));
+    $(id).addEventListener('mouseleave', () => libTip(null));
+  });
   /* Scrolling moves the library under a still mouse, which fires no mousemove: the card follows whatever is
      under the mouse now. A finger isn't hovering, so a touch scroll just closes it */
   let mouseX = -1, mouseY = -1, touching = false, tipFrame = 0;
@@ -11359,7 +11414,7 @@ function bind(){
     if(!tipFrame) tipFrame = requestAnimationFrame(() => {
       tipFrame = 0;
       const el = touching || mouseX < 0 ? null : document.elementFromPoint(mouseX, mouseY);
-      if(libTipEl && el && el.closest('#libList .lib-item') === libTipEl) return;   /* still on the same item */
+      if(libTipEl && el && el.closest('.lib-item') === libTipEl) return;   /* still on the same item */
       libTip(el, mouseX, mouseY);
     });
   }, {passive:true, capture:true});
@@ -11533,9 +11588,9 @@ function bind(){
       const menu = $('#ctxMenu').style.display === 'block';
       closeCtx(); hideTip();
       if(menu) return;   /* the task menu closes first, not the window under it */
-      /* an edit, insert or lamp window over the Total Level Goal window closes on its own */
+      /* a window over the Total Level Goal window (edit, insert, Add Tasks and its options) closes on its own */
       const open = $$('.modal-backdrop:not(.modal-hidden)'), over = open.length > 1 && open[0].id === 'tlModal';
-      open.slice(over ? 1 : 0).forEach(m => m.classList.add('modal-hidden')); }
+      open.slice(over ? -1 : 0).forEach(m => m.classList.add('modal-hidden')); }
     /* Ctrl+Z undo; Ctrl+Y or Ctrl+Shift+Z redo (not while typing in a field) */
     if((e.ctrlKey || e.metaKey) && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){
       const k = e.key.toLowerCase();
@@ -12137,7 +12192,7 @@ function tlQuestsOnly(S0, goal, o, rng, info, st){
 /* tasks no longer needed for the total level go, from the end: training stops lower, quests nothing else
    needs come out. A task an ironman gather was made for only goes when the rest isn't enough. All-Rounder
    first takes only what leaves as many skills raised */
-function tlTrim(list, start, o, goal, st){
+function tlTrim(list, start, o, goal, st, missing){
   const t0 = performance.now(), isGather = t => (t.why || '').startsWith(ACQUIRE_WHY);
   let s = simulate(list, start, o);
   for(const [all, keep] of st.style === 'wide' ? [[false, true], [true, true], [false], [true]] : [[false], [true]]) for(let i = list.length - 1; i >= 0 && tlTotal(s.end) > goal && performance.now() - t0 < 1500; i--){
@@ -12151,7 +12206,7 @@ function tlTrim(list, start, o, goal, st){
     for(const c of cands){
       const next = c ? list.slice(0, i).concat([c], list.slice(i + 1)) : list.slice(0, i).concat(list.slice(i + 1));
       const n = simulate(next, start, o);
-      if(n.issues > s.issues || tlTotal(n.end) < goal || keep && st.ups(n.end) < st.ups(s.end)) continue;
+      if(n.issues > s.issues || tlTotal(n.end) < goal || missing(n.end, next) > missing(s.end, list) || keep && st.ups(n.end) < st.ups(s.end)) continue;
       list = next; s = n;
       break;
     }
@@ -12168,8 +12223,47 @@ function tlNotes(list, goal){
     return m && named.has(m[1]) && !has.has(m[1]) ? Object.assign({}, t, {why:[tlWhy(goal)].concat(rest).join(' | ')}) : t;
   });
 }
+/* The included tasks (picked in the window) a list doesn't have: a quest not done, a level not reached, a
+   minigame or other task not in it */
+function tlMissing(include, end, list){
+  if(!include.length) return [];
+  const raws = new Set(list.map(t => t.raw)), keys = new Set(list.map(t => parseRaw(t.raw).key));
+  /* an ironman's gathers of one item are joined: one that brings at least as many counts
+     (its min and max count from what is banked: 50-800 brings 751) */
+  const items = raw => /^ACQUIRE:/i.test(raw) ? raw.slice(8).split('&').map(x => { const m = x.match(/^(.*),(\d+)-(\d+)$/); return [(m ? m[1] : x).trim().toLowerCase(), m ? +m[3] - +m[2] + 1 : 1]; }) : [];
+  const most = {};
+  list.forEach(t => items(t.raw).forEach(([k, n]) => { most[k] = Math.max(most[k] || 0, n); }));
+  const gathered = raw => { const l = items(raw); return l.length > 0 && l.every(([k, n]) => most[k] >= n); };
+  return include.filter(x => !(x.targets.every(t => end.done.has(t.key)) && x.skills.every(s => lvl(end, s.skill) >= s.level)
+    /* repeating runs count when the planner set them up itself, with its own goal */
+    && x.acts.every(a => raws.has(a.raw) || gathered(a.raw) || (DB[a.key] || {}).group === 'Repeating' && keys.has(a.key))));
+}
+/* The included tasks with everything they need, planned as the library would (Questing and Skilling off too:
+   they were asked for by name). "Your goal: ..." keeps them out of what trimming to the total level may take.
+   Quests done for their XP on the way (Questing on), or not; the other way when that leaves something unmet (an
+   ironman's early Herblore only comes from quests) or goes past the goal */
+function tlInclude(S, include, rng, goal, quests){
+  if(!include.length) return {S, out:[]};
+  let best = null;
+  for(const xp of [quests, !quests]){
+    const P = tlIncludeOnce(S, include, rng, xp), bad = simulate(P.out, S, opts()).issues * 1000 + Math.max(0, tlTotal(P.S) - goal);
+    if(!best || bad < best.bad) best = {P, bad};
+    if(!bad) break;
+  }
+  return best.P;
+}
+function tlIncludeOnce(S, include, rng, questXp){
+  const P = createPlanner(S, opts({rng, questXp, combatRoute:false, allowWild:include.some(x => x.wild)}));
+  const mine = t => Object.assign({}, t, {why:(t.why || '').replace(/^Goal: /, 'Your goal: ')});
+  const all = k => shuffle(include.slice(), rng).flatMap(x => x[k].map(mine));
+  const targets = all('targets').filter(t => !S.done.has(t.key));
+  if(targets.length) P.achieve(targets);
+  all('skills').forEach(s => s.forced ? P.trainMany([{skill:s.skill, target:s.level, why:s.why, forced:s.forced}]) : P.addSkill(s.skill, s.level, s.why));
+  all('acts').forEach(a => { P.S.done.delete(a.key); P.addActivity(a.key, a.raw, a.why); });
+  return P;
+}
 /* One random list from `start` to the total level: {list, sim, total, info} */
-function tlBuild({start, goal, quests, skills, style, fresh, recent, seed, unlockOnly}){
+function tlBuild({start, goal, quests, skills, style, include = [], fresh, recent, seed, unlockOnly}){
   const rng = mulberry32(seed), info = {};
   /* an ironman whose Planner settings leave Farming to the quests and farm runs gets no bagged plants here
      either (the main list would mark them as having no method) */
@@ -12183,40 +12277,51 @@ function tlBuild({start, goal, quests, skills, style, fresh, recent, seed, unloc
   /* the skills training raises, and how many went up a level so far */
   st.train = SKILLS.filter(s => s !== 'HITPOINTS' && !st.slow.has(s) && !(o.defPure && s === 'DEFENCE'));
   st.ups = S => SKILLS.filter(s => lvl(S, s) > st.from[s]).length;
+  const missing = (end, list) => tlMissing(include, end, list).length;
   const grow = (S, first) => {
-    if(!skills) return tlQuestsOnly(S, goal, o, rng, info, st);
-    const out = [];
-    if(quests && first && !unlockOnly){
+    const out = [], begin = first && quests && skills && !unlockOnly;
+    if(first){
+      let inc = null;
       /* a new ironman starts like every ironman plan (the opener), when the goal leaves room for it */
-      if(fresh && openerOn()) for(const route of [true, false]){
+      if(begin && fresh && openerOn()) for(const route of [true, false]){
         const P = createPlanner(S, o);
         emitOpener(P, false, route);
+        const next = tlInclude(P.S, include, rng, goal, quests);
         /* All-Rounder: room for a level in each of the other skills too */
-        if(tlTotal(P.S) <= goal - (style === 'wide' ? Math.max(10, st.train.filter(s => lvl(P.S, s) <= st.from[s]).length + 5) : 10)){ out.push(...P.out); S = P.S; break; }
+        const room = style === 'wide' ? Math.max(10, st.train.filter(s => lvl(next.S, s) <= st.from[s]).length + 5) : include.length ? 0 : 10;
+        if(tlTotal(next.S) <= goal - room){ out.push(...P.out); inc = next; break; }
       }
-      S = tlQuests(S, goal, 0.3 + rng() * 0.55, o, rng, out, st);
+      /* the included tasks come next, and the rest of the list makes up the levels that are left */
+      if(!inc) inc = tlInclude(S, include, rng, goal, quests && !unlockOnly);
+      out.push(...inc.out);
+      S = inc.S;
+      info.incTotal = include.length ? tlTotal(S) : 0;
+      info.incQuests = new Set(inc.out.map(t => parseRaw(t.raw)).filter(p => p.kind === 'QUEST').map(p => p.key));
+      info.incTrain = inc.out.some(t => levelTask(parseRaw(t.raw)));
     }
+    if(!skills) return out.concat(tlQuestsOnly(S, goal, o, rng, info, st));
+    if(begin) S = tlQuests(S, goal, 0.3 + rng() * 0.55, o, rng, out, st);
     return out.concat(tlTrain(S, goal, o, rng, st));
   };
   let list = spread(dedupeList(grow(start, true)), start, recent, over);
   /* ordering, an ironman's gathers and lamps change the levels a little: top up or trim until it's right */
   let s = simulate(list, start, o);
   for(let g = 0; g < 6; g++){
-    const t = tlTotal(s.end);
+    const t = tlTotal(s.end), was = missing(s.end, list);
     if(t === goal) break;
     const next = [];
     if(t < goal){
       const add = grow(s.end, false);
       if(add.length) next.push(finishPlan(dedupeList(list.concat(assignLamps(add, s.end, o))), start, o, settings.acquire));
     } else {
-      const cut = tlTrim(list, start, o, goal, st);
+      const cut = tlTrim(list, start, o, goal, st, missing);
       /* an ironman's gathers and coin tasks are made again for what is left, unless that changes the levels */
       if(cut !== list){ if(iron) next.push(addAcquires(cut, start, o)); next.push(cut); }
     }
     let best = null;
     for(const l of next){
       const list = dropRedundant(breakRuns(l, start, o), start, o), n = simulate(list, start, o), nt = tlTotal(n.end);
-      if(n.issues > s.issues || (t > goal && (nt >= t || nt < goal))) continue;
+      if(n.issues > s.issues || missing(n.end, list) > was || (t > goal && (nt >= t || nt < goal))) continue;
       if(!best || Math.abs(nt - goal) < Math.abs(tlTotal(best.s.end) - goal)) best = {list, s:n};
       if(nt === goal) break;
     }
@@ -12225,19 +12330,20 @@ function tlBuild({start, goal, quests, skills, style, fresh, recent, seed, unloc
   }
   /* nothing that is already done */
   const live = list.filter((x, i) => !s.rows[i].redundant);
-  if(live.length < list.length){ const n = simulate(live, start, o); if(n.issues <= s.issues && tlTotal(n.end) >= Math.min(goal, tlTotal(s.end))){ list = live; s = n; } }
+  if(live.length < list.length){ const n = simulate(live, start, o); if(n.issues <= s.issues && missing(n.end, live) <= missing(s.end, list) && tlTotal(n.end) >= Math.min(goal, tlTotal(s.end))){ list = live; s = n; } }
   list = tlNotes(list, goal);
   /* slow training still there for a quest that was cut again */
   const left = list.filter((t, i) => /^Goal: /.test(t.why || '') && levelTask(s.rows[i].p) && st.slow.has(s.rows[i].p.skill) && !info.needed.has(s.rows[i].p.skill)).length;
+  info.missing = tlMissing(include, s.end, list).map(x => x.label);
   return {list, sim:s, total:tlTotal(s.end), left, raised:SKILLS.filter(k => lvl(s.end, k) > st.from[k]).length, info};
 }
 const tlSig = list => list.map(t => t.raw).join('\n');
 /* A few tries, the best one kept: nothing unmet, as close to the goal as it gets (never short of it when a try
    got there), then the quickest (Fast Track) or the one that raises the most skills (All-Rounder) */
 function tlPlan(args){
-  const t0 = performance.now(), off = r => r.sim.issues * 1000 + (r.total < args.goal ? 100 + (args.goal - r.total) * 5 : r.total - args.goal);
+  const t0 = performance.now(), off = r => (r.sim.issues + r.info.missing.length) * 1000 + (r.total < args.goal ? 100 + (args.goal - r.total) * 5 : Math.max(0, r.total - Math.max(args.goal, r.info.incTotal || 0)));
   /* never the list that is there already, when another try made a different one */
-  const like = r => tlSig(r.list) === args.last ? Infinity : r.left * 1e6 + (args.style === 'fast' ? r.sim.total : -r.raised), close = args.skills ? 0 : 2;
+  const like = r => tlSig(r.list) === args.last ? Infinity : r.left * 1e6 + Math.max(0, r.total - args.goal) * 100 + (args.style === 'fast' ? r.sim.total : -r.raised), close = args.skills ? 0 : 2;
   const run = a => {
     let best = null;
     for(let k = 0; k < 6; k++){
@@ -12256,7 +12362,7 @@ function tlPlan(args){
 }
 
 /* ---------------- The window ---------------- */
-const TL_DEFAULTS = {quests:true, skills:true, style:'fast', goal:0};
+const TL_DEFAULTS = {quests:true, skills:true, style:'fast', goal:0, include:[]};
 /* Training Style: what a list is made for */
 const TL_STYLES = {wide:'Levels up as many different skills as it can.', fast:'Reaches the goal in the least time.'};
 const tlCfg = () => Object.assign({}, TL_DEFAULTS, settings.tl || {});
@@ -12292,6 +12398,10 @@ function openTotalGoal(){
   const c = tlCfg();
   $('#tlQuests').checked = c.quests; $('#tlSkills').checked = c.skills;
   $$('#tlStyle input').forEach(r => { r.checked = r.value === c.style; });
+  /* included quests and levels your list has by now are left out */
+  const open = c.include.filter(x => x.acts.length || tlMissing([x], sim.end, []).length);
+  if(open.length < c.include.length) tlSet({include:open});
+  tlIncRender();
   tlStyleNote();
   /* the goal typed last, or the next round hundred at least 50 levels up */
   $('#tlGoal').max = tlMax();
@@ -12308,10 +12418,73 @@ function tlStyleNote(){
   const c = tlCfg(), skip = tlSkip(sim.end, opts(), c), slow = SKILLS.filter(s => skip.has(s)).map(SKILL_LABEL);
   $('#tlStyleNote').textContent = TL_STYLES[c.style] + (slow.length ? ` Only trained when needed: ${slow.join(', ')}.` : '');
 }
+/* ---------------- Included tasks: what every list has to have ---------------- */
+/* a row of the Included Tasks lists (the window's and Add Tasks') */
+function tlIncRender(){
+  const inc = tlCfg().include;
+  const rows = inc.map((x, i) => `<div class="tl-incrow"><img src="${esc(x.icon || '')}" alt="" onerror="this.style.visibility='hidden'"><span title="${esc(x.label)}">${esc(x.label)}</span><button type="button" class="osw-x" data-i="${i}" title="Take ${esc(x.label)} out" aria-label="Take ${esc(x.label)} out"></button></div>`).join('');
+  $('#tlInc').innerHTML = rows || '<div class="tl-incnone">Quests, levels or anything else every list must have.</div>';
+  $('#tlPickInc').innerHTML = rows || '<div class="tl-incnone">Nothing yet. Click a task to include it.</div>';
+  $('#tlPickCount').textContent = inc.length ? `${inc.length} included. What they need is planned for you.` : '';
+}
+/* what the library's click (or its options window) would add to the list, kept as an included task */
+function tlIncAdd(a){
+  const keep = l => (l || []).map(({key, raw, skill, level, forced, why}) => ({key, raw, skill, level, forced, why}));
+  const x = {id:tl.pickId, targets:keep(a.targets), skills:keep(a.skills), acts:keep(a.acts), wild:!!a.allowWild};
+  x.label = x.acts.length === 1 && !x.targets.length && !x.skills.length ? (x.acts[0].why || a.label).replace(/^Goal: /, '') : a.label;
+  const img = $$('#tlPickList .lib-item').filter(r => r.dataset.id === tl.pickId).map(r => r.querySelector('.lib-skill-icon'))[0];
+  x.icon = a.acts && a.acts.length && a.acts[0].key === 'ACQUIRE' ? spriteSrc('ACQUIRE', a.acts[0].raw) : img ? img.src : '';
+  const sig = x => JSON.stringify([x.targets.map(t => t.key), x.skills.map(s => [s.skill, s.level, s.forced]), x.acts.map(t => t.raw)]);
+  let inc = tlCfg().include;
+  if(inc.some(y => sig(y) === sig(x))){ toast(`${x.label} is already included`); return; }
+  /* one goal per skill: a new level or method takes the place of the old one */
+  if(/^skill:/.test(x.id)) inc = inc.filter(y => y.id !== x.id);
+  tlIncSet(inc.concat([x]));
+}
+function tlIncSet(include){
+  tlSet({include});
+  tl.stale = true;
+  tlIncRender();
+  if(pickTo) tlPickRender();
+}
+function tlIncRemove(i){
+  tlIncSet(tlCfg().include.filter((x, k) => k !== i));
+  if(!pickTo) tlRefresh();
+}
+/* a list that is there already is made again with the included tasks as they are now */
+function tlRefresh(){
+  const c = tlCfg();
+  if(tl.stale && tl.made && (c.quests || c.skills)) tlGenerate();
+  tl.stale = false;
+}
+/* Add Tasks: the library's tabs (whole profiles and Every Quest aside), searched all at once */
+const TL_PICK_TABS = {quests:'Quests', skills:'Skills', diaries:'Diaries', milestones:'Milestones', repeating:'Repeating', minigames:'Minigames'};
+function tlPickItems(tab){
+  return withSettings({libTab:tab, libCombat:''}, libItems).filter(it => !it.starter && !(it.preset && (it.preset.all || it.preset.profile)) && !(it.entry && it.entry.key === 'IRON_STARTER_PART1'))
+    .filter(it => !(it.skill === 'DEFENCE' && settings.defPure));
+}
+function tlPickRender(){
+  const q = $('#tlPickSearch').value.trim().toLowerCase(), picked = new Set(tlCfg().include.map(x => x.id)), tab = tl.pickTab;
+  $$('#tlPickTabs button').forEach(b => { b.classList.toggle('on', !q && b.dataset.tab === tab); b.setAttribute('aria-selected', !q && b.dataset.tab === tab); });
+  const html = q ? Object.keys(TL_PICK_TABS).map(k => { const r = libRows(tlPickItems(k).filter(it => !it.header), q, picked); return r && `<div class="lib-head">${TL_PICK_TABS[k]}</div>${r}`; }).join('')
+    : libRows(tlPickItems(tab), '', picked);
+  $('#tlPickList').innerHTML = html || '<div class="lib-empty">Nothing matches that search.</div>';
+  $$('#tlPickList [title]').forEach(el => el.removeAttribute('title'));
+}
+function openTlPick(){
+  tl.pickTab = tl.pickTab || 'quests';
+  $('#tlPickSearch').value = '';
+  pickTo = tlIncAdd;
+  tlIncRender();
+  tlPickRender();
+  openModal('#tlPickModal');
+  $('#tlPickList').scrollTop = 0;
+  setTimeout(() => $('#tlPickSearch').focus(), 20);
+}
 function tlMsg(html){ const el = $('#tlErr'); el.innerHTML = html; el.hidden = !html; }
 function tlGenerate(){
   if(tl.busy) return;
-  const goal = Math.round(+$('#tlGoal').value), now = tlTotal(sim.end), {quests, skills, style} = tlCfg();
+  const goal = Math.round(+$('#tlGoal').value), now = tlTotal(sim.end), {quests, skills, style, include} = tlCfg();
   if(!Number.isFinite(goal) || goal <= now){ tlMsg(`Type a total level above ${now.toLocaleString()}, where your list ends now.`); $('#tlGoal').focus(); return; }
   if(goal > tlMax()){ tlMsg(`${tlMax().toLocaleString()} is the highest total level${settings.defPure ? ' for a pure (1 Defence)' : ''}.`); $('#tlGoal').focus(); return; }
   if(!quests && !skills){ tlMsg('Turn on Questing or Skilling to make a list.'); return; }
@@ -12323,8 +12496,8 @@ function tlGenerate(){
   const go = () => {
     try {
       /* planned like any Autofill list, whatever Autofill is set to */
-      const r = withSettings({autofill:true}, () => tlPlan({start:sim.end, goal, quests, skills, style, last:tl.made ? tlSig(tl.tasks) : '', fresh:!tasks.length, recent:recentSkills(tasks.length)}));
-      Object.assign(tl, {tasks:r.list, undo:[], info:Object.assign({quests, skills}, r.info), goal, made:true});
+      const r = withSettings({autofill:true}, () => tlPlan({start:sim.end, goal, quests, skills, style, include, last:tl.made ? tlSig(tl.tasks) : '', fresh:!tasks.length, recent:recentSkills(tasks.length)}));
+      Object.assign(tl, {tasks:r.list, undo:[], info:Object.assign({quests, skills}, r.info), goal, made:true, stale:false});
       TL_LIST.highlight = -1;
     } finally {
       tl.busy = false;
@@ -12343,10 +12516,13 @@ function tlGenerate(){
 function tlWarnings(){
   if(!tl.made || !tl.tasks.length) return [];
   const out = [], rows = tl.sim.rows, total = tlTotal(tl.sim.end), n = x => x.toLocaleString();
-  const train = rows.filter(r => levelTask(r.p) && !r.redundant).length, quests = rows.filter(r => r.p.kind === 'QUEST' && !r.redundant).length;
+  const train = rows.filter(r => levelTask(r.p) && !r.redundant).length;
+  /* quests for the included tasks were asked for */
+  const quests = rows.filter(r => r.p.kind === 'QUEST' && !r.redundant && !(tl.info.incQuests && tl.info.incQuests.has(r.p.key))).length;
   const tasksOf = k => `${k} training task${k === 1 ? '' : 's'}`;
   if(!tl.info.skills && train) out.push(tl.info.questTop !== undefined
-    ? `<b>Skilling was needed.</b> With the levels you have, quests alone only reach ${n(tl.info.questTop)} total level, so ${tasksOf(train)} had to be added to get to ${n(tl.goal)}.`
+    ? `<b>Skilling was needed.</b> With the levels you have, quests alone only reach ${n(tl.info.questTop)} total level, so ${tasksOf(train)} had to be added to get to ${n(tl.goal)}${tl.info.incTrain ? ' and for your included tasks' : ''}.`
+    : tl.info.incTrain ? `<b>Skilling was needed.</b> ${train === 1 ? '1 training task is' : `${tasksOf(train)} are`} in the list for your included tasks and what they need.`
     : `<b>Skilling was needed.</b> ${train === 1 ? '1 training task is' : `${tasksOf(train)} are`} in the list for levels these quests' items take to gather.`);
   if(!tl.info.quests && quests) out.push(tl.info.skillTop !== undefined
     ? `<b>Questing was needed.</b> Training that needs no quest only reaches ${n(tl.info.skillTop)} total level, so ${quests} quest${quests === 1 ? '' : 's'} that unlock more training had to be added.`
@@ -12355,8 +12531,9 @@ function tlWarnings(){
     const names = SKILLS.filter(s => tl.info.needed.has(s) && rows.some(r => levelTask(r.p) && r.p.skill === s && !r.redundant)).map(SKILL_LABEL);
     if(names.length) out.push(`<b>More skills were needed.</b> The ones this list would keep to only reach about ${n(tl.info.slowTop)} total level, so ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} are` : `${names[0]} is`} trained as well.`);
   }
-  if(total > tl.goal) out.push(`This list ends at ${n(total)} total level, ${n(total - tl.goal)} past your goal of ${n(tl.goal)}${tl.undo.length ? '' : `: a quest's XP goes over it`}.`);
+  if(total > tl.goal) out.push(`This list ends at ${n(total)} total level, ${n(total - tl.goal)} past your goal of ${n(tl.goal)}${tl.undo.length ? '' : tl.info.incTotal > tl.goal ? ': your included tasks and what they need take it there' : `: a quest's XP goes over it`}.`);
   if(total < tl.goal) out.push(`This list ends at ${n(total)} total level, ${n(tl.goal - total)} short of your goal of ${n(tl.goal)}.`);
+  if((tl.info.missing || []).length) out.push(`<b>Not included:</b> ${tl.info.missing.map(esc).join(', ')}. This account can't do ${tl.info.missing.length === 1 ? 'it' : 'them'}, or something needed for ${tl.info.missing.length === 1 ? 'it' : 'them'} couldn't be planned.`);
   if(tl.sim.issues) out.push(`${tl.sim.issues} task${tl.sim.issues === 1 ? ' is' : 's are'} missing something where ${tl.sim.issues === 1 ? 'it is' : 'they are'} (marked in red below). Fix here on the card plans it.`);
   return out;
 }
@@ -12398,6 +12575,8 @@ function tlAdd(){
   highlightIdx = at;
   closeModal('#tlModal');
   Object.assign(tl, {tasks:[], undo:[], made:false, sig:''});
+  /* they are in your list now */
+  tlSet({include:[]});
   renderAll();
   toast(`Total Level Goal: added ${added} task${added === 1 ? '' : 's'}${dup > 0 ? `; ${dup} already in the list` : ''}. Your list ends at ${tlTotal(sim.end).toLocaleString()} total level. Undo (Ctrl+Z) takes them out.`, 'ok', 5000);
 }
@@ -12421,6 +12600,23 @@ function bindTotalGoal(){
     if(tl.made) tlGenerate();
   });
   $('#tlUndo').addEventListener('click', tlUndo);
+  $('#tlIncAdd').addEventListener('click', openTlPick);
+  ['#tlInc', '#tlPickInc'].forEach(id => $(id).addEventListener('click', e => { const b = e.target.closest('.osw-x'); if(b) tlIncRemove(+b.dataset.i); }));
+  $('#tlPickTabs').innerHTML = Object.entries(TL_PICK_TABS).map(([k, n]) => `<button type="button" class="osw-tab" role="tab" data-tab="${k}">${n}</button>`).join('');
+  $('#tlPickTabs').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; tl.pickTab = b.dataset.tab; $('#tlPickSearch').value = ''; tlPickRender(); $('#tlPickList').scrollTop = 0; });
+  $('#tlPickSearch').addEventListener('input', () => { tlPickRender(); $('#tlPickList').scrollTop = 0; });
+  /* a click includes it; on one that is included already it takes it out (a skill, minigame or gather opens its
+     options again) */
+  $('#tlPickList').addEventListener('click', e => {
+    const it = e.target.closest('.lib-item'); if(!it) return;
+    const id = it.dataset.id, at = tlCfg().include.findIndex(x => x.id === id);
+    if(at >= 0 && !/^skill:/.test(id) && !((DB[id] || {}).type === 'ACTIVITY' && DB[id].param)){ tlIncRemove(at); return; }
+    tl.pickId = id;
+    onLibClick(id);
+  });
+  /* closed in any way (Done, the X, Escape, a click beside it): picks go to the main list again */
+  new MutationObserver(() => { if(pickTo && $('#tlPickModal').classList.contains('modal-hidden')){ pickTo = null; tlRefresh(); } })
+    .observe($('#tlPickModal'), {attributes:true, attributeFilter:['class']});
   $('#tlAdd').addEventListener('click', tlAdd);
 }
 bindTotalGoal();

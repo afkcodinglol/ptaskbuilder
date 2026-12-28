@@ -1886,13 +1886,19 @@ function addAcquires(list, start, o){
       if(e === undefined || (/^raw /.test(id) && out.slice(e + 1, i).some(x => /^SKILL:COOKING:\d+:BANK/i.test(x.raw)))){ first.set(id, i); continue; }
       const tool = [...TOOL_ITEMS].some(k => acquireName(k).toLowerCase() === id);
       const add = +m[3] - (+m[2] - 1);
+      /* your own gather joining an automatic one makes the joined task yours: automatic ones are made again
+         on the next pass, and your amount would go with them (one of several items stays apart instead) */
+      const auto = x => (x.why || '').startsWith(ACQUIRE_WHY), mine = !tool && add > 0 && !auto(t) && auto(out[e]);
+      if(mine && out[e].raw.includes('&')) continue;
       if(!tool && add > 0){
         /* the earlier gather's part for this item gets the extra (one item of several, or the only one) */
         const raw = 'ACQUIRE:' + out[e].raw.slice(8).split('&').map(part => {
           const pm = part.match(/^([^,]+),(\d+)-(\d+)$/);
           return pm && pm[1].trim().toLowerCase() === id ? `${pm[1]},${pm[2]}-${+pm[3] + add}` : part;
         }).join('&');
-        out[e] = Object.assign({}, out[e], {raw, why:`${out[e].why || ''}; +${add} for a later task (one gather for every use)`});
+        out[e] = Object.assign({}, out[e], {raw, why:mine
+          ? `${t.why || `Your goal: ${m[1].trim()}`}; also for ${out[e].why.slice(ACQUIRE_WHY.length)} (one gather for every use)`
+          : `${out[e].why || ''}; +${add} for a later task (one gather for every use)`});
       }
       drop();
     }
