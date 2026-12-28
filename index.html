@@ -1558,7 +1558,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-28 10:54">v1.246</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-28 11:00">v1.247</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -11918,8 +11918,9 @@ function tlQuestCost(P, k, o, st){
   let total = 0, raised = 0;
   SKILLS.forEach(s => {
     const l = need[s] || 1;
-    /* a slow skill's training counts three times: quests that need a lot of it are picked last */
-    if(l > lvl(S, s)){ const t = trainMinutes(S, s, l, o); mins += (isFinite(t) ? t : 120) * (st.slow.has(s) ? 3 : 1); }
+    /* a slow skill's training counts three times, an ironman's four eight times: quests that need a lot of it
+       are picked last */
+    if(l > lvl(S, s)){ const t = trainMinutes(S, s, l, o); mins += (isFinite(t) ? t : 120) * (st.hard.has(s) ? 8 : st.slow.has(s) ? 3 : 1); }
     const end = lvlOf(Math.max(S.xp[s], xpFor(l)) + (gain[s] || 0));
     total += end;
     if(end > st.from[s]) raised++;
@@ -11940,6 +11941,14 @@ function tlSlow(S, o){
     if(hours && xp / hours < 18000) slow.add(s);
   });
   return slow;
+}
+/* The skills a list only trains when something needs them: the slow ones while Questing and Skilling are both
+   on, and on an ironman's Fast Track, whatever the switches say, the ones that take a lot of gathering first */
+const TL_IRON_SKIP = ['RANGED', 'FARMING', 'SMITHING', 'CRAFTING'];
+function tlSkip(S, o, {quests, skills, style}){
+  const skip = quests && skills ? tlSlow(S, o) : new Set();
+  if(style === 'fast' && o.mode === 'iron') TL_IRON_SKIP.forEach(s => skip.add(s));
+  return skip;
 }
 /* How far each skill can be trained from here. Without quests, only as far as a method needs none. Farming past
    bagged plants and an ironman's Herblore need the farm runs (runs: the plan has them) */
@@ -12024,16 +12033,22 @@ function tlCut(list, start, o, goal){
   }
   return list;
 }
-/* training only, from state S to the total level. The slow skills stay out while the others can get there */
+/* training only, from state S to the total level. The skills the list leaves out stay out while the others can
+   get there; when they can't, the slow ones come in first, then an ironman's four (info.needed: which) */
 function tlTrain(S, goal, o, rng, st){
   let runs = false, caps = tlCaps(S, o, false), oo = o;
   /* the total level these caps come to; Hitpoints follows the combat training */
   const reach = c => SKILLS.reduce((n, s) => n + (s === 'HITPOINTS'
     ? lvlOf(S.xp[s] + [...COMBAT_TRAIN].reduce((x, k) => x + Math.max(0, xpFor(c[k]) - S.xp[k]) / 3, 0)) : c[s]), 0);
-  const quick = Object.assign({}, caps);
-  st.slow.forEach(s => { quick[s] = lvl(S, s); });
+  const without = skip => { const c = Object.assign({}, caps); skip.forEach(s => { c[s] = lvl(S, s); }); return c; };
+  const skips = [...st.slow], hard = skips.filter(s => st.hard.has(s)), quick = without(skips);
   if(reach(quick) >= goal) caps = quick;
-  else if(st.slow.size && st.info.slowTop === undefined) st.info.slowTop = reach(quick);
+  else if(skips.length){
+    if(st.info.slowTop === undefined) st.info.slowTop = reach(quick);
+    const most = without(hard), all = reach(most) < goal;
+    if(!all) caps = most;
+    skips.forEach(s => { if(all || !st.hard.has(s)) st.info.needed.add(s); });
+  }
   /* a goal past what the usual methods reach: the farm runs join in (Farming to 99, an ironman's herbs) */
   if(reach(caps) < goal && !o.noQuests){ runs = true; oo = Object.assign({}, o, {farmRuns:true}); caps = tlCaps(S, oo, true); }
   const want = tlTargets(S, goal, oo, rng, caps, st), P = createPlanner(S, oo);
@@ -12102,7 +12117,7 @@ function tlQuestsOnly(S0, goal, o, rng, info, st){
     const near = open.filter(k => P.preDone(k) && !stuck.has(k)).map(k => {
       const m = P.miss(k);
       if(!m.length || m.some(x => x.t !== 'skill' && x.t !== 'cb' && x.t !== 'sum')) return null;
-      const mins = m.reduce((a, x) => a + (x.t === 'skill' ? reqTrainMinutes(S, x.skill, x.need, o) : (x.need - x.have) * 20), 0);
+      const mins = m.reduce((a, x) => a + (x.t === 'skill' ? reqTrainMinutes(S, x.skill, x.need, o) * (st.hard.has(x.skill) ? 8 : st.slow.has(x.skill) ? 3 : 1) : (x.need - x.have) * 20), 0);
       return isFinite(mins) ? {k, m, mins} : null;
     }).filter(Boolean).sort((a, b) => a.mins - b.mins);
     if(!near.length) break;
@@ -12161,10 +12176,10 @@ function tlBuild({start, goal, quests, skills, style, fresh, recent, seed, unloc
   const now = opts(), farm = now.mode === 'iron' && !!now.farmRoute && !!now.farmRuns;
   const over = {rng, questXp:false, skipCanifis:false, combatRoute:false, farmRoute:farm, farmRuns:farm, noQuests:!quests};
   const o = opts(over), iron = o.mode === 'iron' && settings.acquire;
-  /* what the list is made for: the style, the levels it starts from, and the slow skills training leaves out
-     while Questing and Skilling are both on */
-  const st = {style, info, from:Object.fromEntries(SKILLS.map(s => [s, lvl(start, s)])), slow:quests && skills && !unlockOnly ? tlSlow(start, o) : new Set()};
-  info.slow = [...st.slow];
+  /* what the list is made for: the style, the levels it starts from, and the skills training leaves out */
+  const st = {style, info, from:Object.fromEntries(SKILLS.map(s => [s, lvl(start, s)])), slow:tlSkip(start, o, {quests:quests && !unlockOnly, skills, style})};
+  st.hard = new Set(style === 'fast' && o.mode === 'iron' ? TL_IRON_SKIP : []);
+  info.needed = new Set();
   /* the skills training raises, and how many went up a level so far */
   st.train = SKILLS.filter(s => s !== 'HITPOINTS' && !st.slow.has(s) && !(o.defPure && s === 'DEFENCE'));
   st.ups = S => SKILLS.filter(s => lvl(S, s) > st.from[s]).length;
@@ -12213,7 +12228,7 @@ function tlBuild({start, goal, quests, skills, style, fresh, recent, seed, unloc
   if(live.length < list.length){ const n = simulate(live, start, o); if(n.issues <= s.issues && tlTotal(n.end) >= Math.min(goal, tlTotal(s.end))){ list = live; s = n; } }
   list = tlNotes(list, goal);
   /* slow training still there for a quest that was cut again */
-  const left = info.slowTop !== undefined ? 0 : list.filter((t, i) => /^Goal: /.test(t.why || '') && levelTask(s.rows[i].p) && st.slow.has(s.rows[i].p.skill)).length;
+  const left = list.filter((t, i) => /^Goal: /.test(t.why || '') && levelTask(s.rows[i].p) && st.slow.has(s.rows[i].p.skill) && !info.needed.has(s.rows[i].p.skill)).length;
   return {list, sim:s, total:tlTotal(s.end), left, raised:SKILLS.filter(k => lvl(s.end, k) > st.from[k]).length, info};
 }
 const tlSig = list => list.map(t => t.raw).join('\n');
@@ -12290,8 +12305,8 @@ function openTotalGoal(){
 }
 /* what the chosen style does, and the slow skills it leaves out */
 function tlStyleNote(){
-  const c = tlCfg(), slow = c.quests && c.skills ? SKILLS.filter(s => tlSlow(sim.end, opts()).has(s)).map(SKILL_LABEL) : [];
-  $('#tlStyleNote').textContent = TL_STYLES[c.style] + (slow.length ? ` Slow skills are only trained when needed: ${slow.join(', ')}.` : '');
+  const c = tlCfg(), skip = tlSkip(sim.end, opts(), c), slow = SKILLS.filter(s => skip.has(s)).map(SKILL_LABEL);
+  $('#tlStyleNote').textContent = TL_STYLES[c.style] + (slow.length ? ` Only trained when needed: ${slow.join(', ')}.` : '');
 }
 function tlMsg(html){ const el = $('#tlErr'); el.innerHTML = html; el.hidden = !html; }
 function tlGenerate(){
@@ -12337,8 +12352,8 @@ function tlWarnings(){
     ? `<b>Questing was needed.</b> Training that needs no quest only reaches ${n(tl.info.skillTop)} total level, so ${quests} quest${quests === 1 ? '' : 's'} that unlock more training had to be added.`
     : `<b>Questing was needed.</b> ${quests} quest${quests === 1 ? ' is' : 's are'} in the list to pay for or unlock the items this training uses.`);
   if(tl.info.slowTop !== undefined){
-    const names = SKILLS.filter(s => tl.info.slow.includes(s) && rows.some(r => levelTask(r.p) && r.p.skill === s && !r.redundant)).map(SKILL_LABEL);
-    if(names.length) out.push(`<b>Slow skills were needed.</b> The quicker skills only reach about ${n(tl.info.slowTop)} total level, so ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} are` : `${names[0]} is`} trained as well.`);
+    const names = SKILLS.filter(s => tl.info.needed.has(s) && rows.some(r => levelTask(r.p) && r.p.skill === s && !r.redundant)).map(SKILL_LABEL);
+    if(names.length) out.push(`<b>More skills were needed.</b> The ones this list would keep to only reach about ${n(tl.info.slowTop)} total level, so ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} are` : `${names[0]} is`} trained as well.`);
   }
   if(total > tl.goal) out.push(`This list ends at ${n(total)} total level, ${n(total - tl.goal)} past your goal of ${n(tl.goal)}${tl.undo.length ? '' : `: a quest's XP goes over it`}.`);
   if(total < tl.goal) out.push(`This list ends at ${n(total)} total level, ${n(tl.goal - total)} short of your goal of ${n(tl.goal)}.`);

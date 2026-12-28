@@ -53,7 +53,8 @@ Use it online at **https://afkcodinglol.github.io/ptaskbuilder/**, or run it off
    least time. Its Questing and Skilling switches are its own and leave Planner Settings alone. With both on,
    skills that are slow from where your list ends (Slayer always; usually Agility and Thieving, and Prayer and
    early Magic on an ironman) are only trained for a quest that needs them, an ironman's coins, or a goal the
-   other skills can't reach, which a warning says; the window names them. With Skilling off it only uses quests; when those can't reach the
+   other skills can't reach, which a warning says; the window names them. Fast Track on an
+   ironman treats Ranged, Farming, Smithing and Crafting the same way, whatever the switches say. With Skilling off it only uses quests; when those can't reach the
    goal, the least training that opens more quests goes in, and a warning says so. With Questing off, quests
    go in only when training can't get there without them, or when an ironman needs one for coins, also with a
    warning. Add puts the tasks after the ones already in your list, which stay as they are.
