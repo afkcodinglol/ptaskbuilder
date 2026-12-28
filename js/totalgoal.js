@@ -619,10 +619,15 @@ function openTotalGoal(){
   tlIncRender();
   tlStyleNote();
   /* the goal typed last, or the next round hundred at least 50 levels up */
-  $('#tlGoal').max = tlMax();
+  $('#tlGoal').dataset.max = tlMax();
   $('#tlGoal').value = tl.made ? tl.goal : c.goal > now && c.goal <= tlMax() ? c.goal : Math.min(tlMax(), Math.ceil((now + 50) / 100) * 100);
   /* the goals typed last, when your list isn't there yet */
-  TL_GOALS.forEach(x => { const v = tl.made ? tl.goals[x.k] : c[x.k] > x.at(sim.end) ? c[x.k] : 0; $(x.id).value = v || ''; $(x.id).max = x.max(); });
+  TL_GOALS.forEach(x => {
+    const v = tl.made ? tl.goals[x.k] : c[x.k] > x.at(sim.end) ? c[x.k] : 0, max = x.max(), el = $(x.id);
+    el.value = v ? Math.min(v, max) : '';
+    el.dataset.max = max;
+    el.title = `Highest for this account: ${max}`;
+  });
   tlGoalNote();
   $('#tlNow').textContent = now.toLocaleString();
   $('#tlMax').textContent = tlMax().toLocaleString();
@@ -636,12 +641,28 @@ const TL_GOALS = [
   {k:'qp', id:'#tlQp', name:'quest points', at:S => S.qp, max:() => { const P = createPlanner(sim.end, opts()); return Object.values(DB).reduce((n, e) => n + (e.type === 'QUEST' && !sim.end.done.has(e.key) && !P.excluded(e.key) ? e.qp || 0 : 0), sim.end.qp); }},
   {k:'cb', id:'#tlCb', name:'combat', at:S => combatLevel(S), max:() => combatOf(s => s === 'DEFENCE' && settings.defPure ? 1 : 99)},
   {k:'pray', id:'#tlPray', name:'Prayer', at:S => lvl(S, 'PRAYER'), max:() => 99}];
+/* digits only, and never past the highest there is: a bigger number becomes it (typed or pasted) */
+function tlDigits(el){
+  const was = el.value, max = +el.dataset.max || 0;
+  let v = was.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  if(max && +v > max) v = String(max);
+  if(v === was) return;
+  /* the cursor stays where it was between the digits */
+  const at = was.slice(0, el.selectionStart).replace(/\D/g, '').length;
+  el.value = v;
+  el.setSelectionRange(Math.min(at, v.length), Math.min(at, v.length));
+}
+/* up and down arrows: one more or less, from where your list ends when the box is empty */
+function tlStep(el, by, from){
+  const v = el.value ? +el.value + by : from + Math.max(0, by);
+  el.value = Math.max(1, Math.min(+el.dataset.max || v, v));
+}
 /* what is typed in them: {goals} (0: any), or {err, id} */
 function tlReadGoals(){
   const goals = {};
   for(const x of TL_GOALS){
     const el = $(x.id), v = String(el.value).trim(), n = Math.round(+v), now = x.at(sim.end), what = x.k === 'qp' ? x.name : `${x.name} level`;
-    if(!v && !(el.validity && el.validity.badInput)){ goals[x.k] = 0; continue; }
+    if(!v){ goals[x.k] = 0; continue; }
     if(!Number.isFinite(n) || n < Math.max(1, now)) return {id:x.id, err:`Your list already ends at ${now} ${x.k === 'qp' ? x.name : x.name + ' level'}. Type ${Math.max(1, now)} or more, or leave it empty.`.replace(/(\d+) (combat|Prayer) level/, '$2 level $1')};
     if(n > x.max()) return {id:x.id, err:x.k === 'qp' ? `${x.max()} is the most quest points this account can get.` : `${x.max()} is the highest ${what}${settings.defPure && x.k === 'cb' ? ' for a pure (1 Defence)' : ''}.`};
     goals[x.k] = n;
@@ -649,7 +670,7 @@ function tlReadGoals(){
   return {goals};
 }
 function tlGoalNote(){
-  $('#tlGoalNote').textContent = tlCfg().quests ? `Optional. Quest points go at most ${TL_QP_OVER} over.` : `Optional. With Questing off, quest points are only a limit (at most ${TL_QP_OVER} over).`;
+  $('#tlGoalNote').hidden = tlCfg().quests;
 }
 /* what the chosen style does, and the slow skills it leaves out */
 function tlStyleNote(){
@@ -837,8 +858,12 @@ function bindTotalGoal(){
   $('#baseGoals').addEventListener('click', e => { if(e.target.closest('#tlBtn')) openTotalGoal(); });
   $('#tlRandom').addEventListener('click', tlGenerate);
   ['#tlGoal'].concat(TL_GOALS.map(x => x.id)).forEach(id => {
-    $(id).addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); tlGenerate(); } });
-    $(id).addEventListener('input', () => tlMsg(''));
+    const at = (TL_GOALS.find(x => x.id === id) || {at:tlTotal}).at;
+    $(id).addEventListener('keydown', e => {
+      if(e.key === 'Enter'){ e.preventDefault(); tlGenerate(); }
+      else if(e.key === 'ArrowUp' || e.key === 'ArrowDown'){ e.preventDefault(); tlStep(e.target, e.key === 'ArrowUp' ? 1 : -1, at(sim.end)); tlMsg(''); }
+    });
+    $(id).addEventListener('input', e => { tlDigits(e.target); tlMsg(''); });
   });
   /* a switch makes a new list at once when there is one to replace */
   [['#tlQuests', 'quests'], ['#tlSkills', 'skills']].forEach(([id, k]) => $(id).addEventListener('change', e => {

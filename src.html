@@ -772,16 +772,14 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .tl-side{display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto}
 .tl-main{position:relative;display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0}
 .tl-goal{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700;font-size:.88rem;color:#ff981f}
-.tl-goal input{width:112px;height:36px;text-align:center;outline:none;font:700 1.15rem Verdana,sans-serif;-moz-appearance:textfield}
-.tl-goal input::-webkit-inner-spin-button,.tl-goal input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.tl-goal input{width:112px;height:36px;text-align:center;outline:none;font:700 1.15rem Verdana,sans-serif}
 .tl-goal input:focus{border-color:#ff981f}
 .tl-range{font-size:.68rem;color:#c8b48a}
 .tl-goals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:4px}
 .tl-goals label{display:grid;gap:4px;min-width:0;font-weight:700;font-size:.62rem;color:#ff981f;text-align:center}
 .tl-goals label span{display:grid;justify-items:center;gap:3px;white-space:nowrap}
 .tl-goals img{width:18px;height:18px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(1px 1px 0 rgba(0,0,0,.8))}
-.tl-goals input{width:100%;height:30px;text-align:center;outline:none;font:700 .9rem Verdana,sans-serif;-moz-appearance:textfield}
-.tl-goals input::-webkit-inner-spin-button,.tl-goals input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.tl-goals input{width:100%;height:30px;text-align:center;outline:none;font:700 .9rem Verdana,sans-serif}
 .tl-goals input::placeholder{color:#8f7d5c;font-weight:400;font-size:.76rem}
 .tl-goals input:focus{border-color:#ff981f}
 .tl-range b{color:#ffff00}
@@ -1521,7 +1519,7 @@ body.has-bg .panel{background:radial-gradient(ellipse at 50% 0%,rgba(77,66,52,.8
 .panel-head{border-bottom:1px solid #1c1710;box-shadow:0 1px 0 #57493a}
 .panel-title{color:#ff981f;font-family:Verdana,sans-serif;letter-spacing:.3px;text-shadow:1px 1px 0 #000}
 /* inputs and selects: dark slots, yellow text */
-.search input,.modal-input,.sel,#boardSearch,input[type=number],textarea{background:#1c1710;border:1px solid #0f0c08;border-radius:2px;color:#ffff00;
+.search input,.modal-input,.sel,#boardSearch,input[type=number],.tl-goal input,.tl-goals input,textarea{background:#1c1710;border:1px solid #0f0c08;border-radius:2px;color:#ffff00;
   box-shadow:inset 0 1px 3px rgba(0,0,0,.8),0 1px 0 #57493a;text-shadow:1px 1px 0 #000}
 .search input::placeholder,.modal-input::placeholder,#boardSearch::placeholder,textarea::placeholder{color:#8a7a5c;text-shadow:none}
 .search input:focus,.modal-input:focus,.sel:focus,#boardSearch:focus,textarea:focus{border-color:#ff981f;outline:none}
@@ -1698,14 +1696,14 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   <div class="tl-cols">
     <div class="tl-side">
       <div class="osw-panel tl-goalbox">
-        <label class="tl-goal"><span>Total Level</span><input id="tlGoal" type="number" min="33" inputmode="numeric" autocomplete="off"></label>
+        <label class="tl-goal"><span>Total Level</span><input id="tlGoal" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label>
         <div class="tl-range">Your list ends at <b id="tlNow"></b>. Highest: <b id="tlMax"></b></div>
         <div class="tl-goals">
-          <label title="Quest points the list gets to, and at most 5 more. Empty: any"><span><img src="https://oldschool.runescape.wiki/images/Quest_point_icon.png" alt="" onerror="this.style.visibility='hidden'">Quest Points</span><input id="tlQp" type="number" min="0" inputmode="numeric" autocomplete="off" placeholder="Any"></label>
-          <label title="Combat level the list ends at. Empty: any"><span><img src="https://oldschool.runescape.wiki/images/Combat_icon.png" alt="" onerror="this.style.visibility='hidden'">Combat Level</span><input id="tlCb" type="number" min="0" inputmode="numeric" autocomplete="off" placeholder="Any"></label>
-          <label title="Prayer level the list ends at. Empty: any"><span><img src="https://oldschool.runescape.wiki/images/Prayer_icon.png" alt="" onerror="this.style.visibility='hidden'">Prayer Level</span><input id="tlPray" type="number" min="0" inputmode="numeric" autocomplete="off" placeholder="Any"></label>
+          <label title="Quest points the list gets to. Empty: any"><span><img src="https://oldschool.runescape.wiki/images/Quest_point_icon.png" alt="" onerror="this.style.visibility='hidden'">Quest Points</span><input id="tlQp" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Any"></label>
+          <label title="Combat level the list ends at. Empty: any"><span><img src="https://oldschool.runescape.wiki/images/Combat_icon.png" alt="" onerror="this.style.visibility='hidden'">Combat Level</span><input id="tlCb" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Any"></label>
+          <label title="Prayer level the list ends at. Empty: any"><span><img src="https://oldschool.runescape.wiki/images/Prayer_icon.png" alt="" onerror="this.style.visibility='hidden'">Prayer Level</span><input id="tlPray" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Any"></label>
         </div>
-        <div class="tl-range" id="tlGoalNote"></div>
+        <div class="tl-range" id="tlGoalNote" hidden>With Questing off, quest points are only a limit.</div>
         <div class="tl-err" id="tlErr" role="alert" hidden></div>
         <button class="osw-btn tl-roll" id="tlRandom" type="button"><img src="https://oldschool.runescape.wiki/images/Dice_(6).png" alt="">Randomize</button>
       </div>
