@@ -2002,14 +2002,14 @@ function planAndInsertNow({targets = [], skills = [], acts = [], label, at = nul
 }
 
 /* ---------------- Base levels and Max cape ----------------
-   Under the Stats: every skill to 70, 80 or 90, or 99 (Max cape), from the end of the list. The skills train
+   Under the Stats: every skill to 50, 60 or 70, or 99 (Max cape), from the end of the list. The skills train
    side by side (planBuild's together), after the quests whose XP saves the most training toward all of
    them; ironman Farming is left to the farm runs while everything else trains, and Herblore goes last so
    the runs bank herbs first. The repeating tasks (birdhouses, Kingdom, Hespori, Tears of Guthix...) are
    started first only when that makes the whole plan faster: their unlocks cost time that only a long plan
    earns back. Pures leave Defence at 1 (no Max cape). */
-const BASE_GOALS = [{n:70, name:'Base 70s', icon:'Stats_icon'}, {n:80, name:'Base 80s', icon:'Stats_icon'},
-  {n:90, name:'Base 90s', icon:'Stats_icon'}, {n:99, name:'Max cape', icon:'Max_cape', max:true}];
+const BASE_GOALS = [{n:50, name:'Base 50s', icon:'Stats_icon'}, {n:60, name:'Base 60s', icon:'Stats_icon'},
+  {n:70, name:'Base 70s', icon:'Stats_icon'}, {n:99, name:'Max cape', icon:'Max_cape', max:true}];
 const baseSkillList = () => SKILLS.filter(s => !(settings.defPure && s === 'DEFENCE'));
 function renderBaseGoals(){
   const end = sim.end, list = baseSkillList();

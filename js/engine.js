@@ -201,8 +201,9 @@ function tickBg(S, minutes){
   }
 }
 function lvl(S, s){ return lvlOf(S.xp[s]); }
-function combatLevel(S){
-  const L = s => lvl(S, s);
+function combatLevel(S){ return combatOf(s => lvl(S, s)); }
+/* combat level from any source of levels: L(skill) */
+function combatOf(L){
   const base = 0.25 * (L('DEFENCE') + L('HITPOINTS') + Math.floor(L('PRAYER') / 2));
   const melee = 0.325 * (L('ATTACK') + L('STRENGTH'));
   const range = 0.325 * Math.floor(L('RANGED') * 1.5);
@@ -787,10 +788,24 @@ function createPlanner(start, o){
     return f || {stall:true};
   }
 
+  /* quest points after quest k with everything it needs (o.qpKeep: quests still to come whose points are kept free) */
+  const chains = new Map();
+  function qpWith(k){
+    if(!chains.has(k)){
+      const acc = new Set(), add = x => { if(acc.has(x) || !DB[x]) return; acc.add(x); preOf(DB[x]).forEach(add); };
+      add(k);
+      chains.set(k, [...acc]);
+    }
+    const open = chains.get(k).filter(x => !S.done.has(x)), qpOf = l => l.reduce((n, x) => n + (DB[x].qp || 0), 0);
+    /* a quest that asks for quest points itself brings the account to those first */
+    const asks = Math.max(0, ...open.map(x => (DB[x].req || {}).QP || 0));
+    return Math.max(S.qp + qpOf(open), asks + (DB[k].qp || 0)) + qpOf((o.qpKeep || []).filter(x => DB[x] && !S.done.has(x) && !open.includes(x)));
+  }
   function excluded(k, ignoreCaps){
     const e = DB[k];
     if(!e) return true;
     if(o.noQuests && e.type === 'QUEST') return true;   /* a Total Level Goal with Questing off */
+    if(o.qpMax && e.type === 'QUEST' && qpWith(k) > o.qpMax) return true;   /* its quest point goal */
     if(e.partner && !o.partner) return true;
     if(e.noIron && o.mode === 'iron') return true;
     if(deepBlocked(k, o)) return true;   /* hardcore ironmen stay out of the deep Wilderness */
@@ -1506,6 +1521,11 @@ function createPlanner(start, o){
       if(needed.has(e.key)) continue;
       const c = fits(e.key);
       if(!c) continue;
+      if(o.qpMax){
+        /* fillers stay within the quest point limit, together with everything else that is coming */
+        const fresh = [...c.keys()].filter(kk => !needed.has(kk) && !S.done.has(kk)), keep = (o.qpKeep || []).filter(kk => DB[kk] && !needed.has(kk) && !S.done.has(kk) && !fresh.includes(kk));
+        if(fresh.concat(keep).reduce((n, kk) => n + (DB[kk].qp || 0), proj) > o.qpMax) continue;
+      }
       c.forEach((w, kk) => {
         if(needed.has(kk) || S.done.has(kk)) return;
         needed.set(kk, kk === e.key ? `Quest points toward ${qpNeed} for ${qpFor}` : w);
@@ -2604,7 +2624,7 @@ function assignLamps(list, start, o){
       let best = null;
       /* Ironmen: lamps go on Prayer whenever the lamp allows it: Prayer is the slowest and costliest
          skill for an ironman to train (bones are scarce). Lamps a quest needs for a level are already set. */
-      if(o.mode === 'iron' && lampGainFor(p.entry, 'PRAYER', after, o) > 0) best = {s:'PRAYER', sv:0};
+      if(o.mode === 'iron' && !(o.prayMax && lvl(after, 'PRAYER') >= o.prayMax) && lampGainFor(p.entry, 'PRAYER', after, o) > 0) best = {s:'PRAYER', sv:0};
       if(!best) for(const [s, top] of Object.entries(later)){
         /* combat-skill training also gives Hitpoints that later combat levels count on: leave it alone */
         if(COMBAT_TRAIN.has(s) || s === 'SLAYER') continue;

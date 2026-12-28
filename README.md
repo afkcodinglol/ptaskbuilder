@@ -33,7 +33,7 @@ Use it online at **https://afkcodinglol.github.io/ptaskbuilder/**, or run it off
    read (it would give the name's normal-world stats), so this reads Jagex's table directly through
    [Jina Reader](https://jina.ai/reader) (r.jina.ai), which passes the page on to any site. A failed lookup
    links Jagex's page for the name.
-   Under Stats, **Every skill to** has Base 70s, Base 80s, Base 90s and Max cape (99 in every skill, Sailing
+   Under Stats, **Every skill to** has Base 50s, Base 60s, Base 70s and Max cape (99 in every skill, Sailing
    included). Max cape does everything the account can: every quest, diary and milestone not done yet (no
    partner quests with partner off, no imp-bead quests on ironmen, no deep Wilderness on hardcore) and every
    repeating task, as well as the 99s. Each plans every skill to that level from the end of the list, and shows how many skills the
@@ -47,6 +47,11 @@ Use it online at **https://afkcodinglol.github.io/ptaskbuilder/**, or run it off
    (see Slayer trains combat below).
    **Total Level Goal**, under those, opens a window that makes a random list for a total level you type.
    Randomize makes another one, and the list, its end stats and its time are shown before anything is added.
+   Under it, Quest Points, Combat Level and Prayer Level are optional goals. Quests are picked until the quest
+   points are reached, and never go more than 5 past them unless your included tasks need more (with Questing
+   off they are only a limit). Combat and Prayer are trained to their goals, and the rest of the training,
+   Slayer too, and lamps don't take them past it. The total level comes first: a warning says when a goal is
+   missed or passed, and by how much.
    The list there works like the main one: drag cards, type a position, click to edit, right-click to insert,
    change lamps, delete, Fix here, and Undo (its own steps). Training Style picks what the list is made for:
    All-Rounder levels up as many different skills as it can, Fast Track (the default) reaches the goal in the
