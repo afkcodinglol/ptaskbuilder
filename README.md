@@ -48,8 +48,12 @@ Use it online at **https://afkcodinglol.github.io/ptaskbuilder/**, or run it off
    **Total Level Goal**, under those, opens a window that makes a random list for a total level you type.
    Randomize makes another one, and the list, its end stats and its time are shown before anything is added.
    The list there works like the main one: drag cards, type a position, click to edit, right-click to insert,
-   change lamps, delete, Fix here, and Undo (its own steps). Its Questing and Skilling switches are its own
-   and leave Planner Settings alone. With Skilling off it only uses quests; when those can't reach the
+   change lamps, delete, Fix here, and Undo (its own steps). Training Style picks what the list is made for:
+   All-Rounder levels up as many different skills as it can, Fast Track (the default) reaches the goal in the
+   least time. Its Questing and Skilling switches are its own and leave Planner Settings alone. With both on,
+   skills that are slow from where your list ends (Slayer always; usually Agility and Thieving, and Prayer and
+   early Magic on an ironman) are only trained for a quest that needs them, an ironman's coins, or a goal the
+   other skills can't reach, which a warning says; the window names them. With Skilling off it only uses quests; when those can't reach the
    goal, the least training that opens more quests goes in, and a warning says so. With Questing off, quests
    go in only when training can't get there without them, or when an ironman needs one for coins, also with a
    warning. Add puts the tasks after the ones already in your list, which stay as they are.

@@ -779,6 +779,14 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .tl-err{font-size:.7rem;line-height:1.4;color:#ff7a66}
 .tl-roll{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 14px;font-size:.84rem}
 .tl-roll img{width:20px;height:20px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(1px 1px 0 #000)}
+.tl-stylebox{display:grid;gap:5px}
+.tl-style{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tl-style .set-tile{justify-content:center;gap:7px;padding:8px 6px}
+.tl-style .set-tile img{width:18px;height:18px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(1px 1px 0 rgba(0,0,0,.8))}
+.tl-style .set-tile:not(:has(> input:checked)) img{filter:grayscale(.55) brightness(.8) drop-shadow(1px 1px 0 rgba(0,0,0,.8))}
+.tl-style .set-tile .t{font-size:.76rem;white-space:nowrap}
+.tl-style .set-tile:has(> input:focus-visible){outline:2px solid #ff981f;outline-offset:-2px}
+#tlStyleNote{line-height:1.45}
 .tl-togs{display:grid;gap:6px}
 .tl-togs .set-tile{padding:5px 9px}
 .tl-togs .set-ic{flex-basis:38px;height:30px}
@@ -1663,6 +1671,14 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <div class="tl-range">Your list ends at <b id="tlNow"></b>. Highest: <b id="tlMax"></b></div>
         <div class="tl-err" id="tlErr" role="alert" hidden></div>
         <button class="osw-btn tl-roll" id="tlRandom" type="button"><img src="https://oldschool.runescape.wiki/images/Dice_(6).png" alt="">Randomize</button>
+      </div>
+      <div class="tl-stylebox">
+        <div class="tl-h" id="tlStyleH">Training Style</div>
+        <div class="tl-style" id="tlStyle" role="radiogroup" aria-labelledby="tlStyleH" aria-describedby="tlStyleNote">
+          <label class="set-tile" title="Levels up as many different skills as it can"><input type="radio" name="tlStyle" value="wide"><img src="https://oldschool.runescape.wiki/images/Stats_icon.png" alt=""><span class="t">All-Rounder</span></label>
+          <label class="set-tile" title="Reaches the goal in the least time"><input type="radio" name="tlStyle" value="fast"><img src="https://oldschool.runescape.wiki/images/Stamina_potion(4).png" alt=""><span class="t">Fast Track</span></label>
+        </div>
+        <div class="tl-range" id="tlStyleNote"></div>
       </div>
       <div class="tl-togs">
         <label class="set-tile" title="Quests picked at random, with what they need. For this window only"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/Quest_point_icon.png" alt=""></span><span class="set-main"><span class="t">Questing</span></span><input type="checkbox" id="tlQuests"><span class="set-sw"></span></label>
