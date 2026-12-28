@@ -233,7 +233,7 @@ const SHOP_PRICE = {'Air rune':5, 'Water rune':5, 'Earth rune':5, 'Fire rune':5,
   /* molten glass: a bucket of sand and soda ash, 5 coins each at the charter ships; planks: the
      sawmill fee (OSRS Wiki), logs gathered */
   'Molten glass':10, 'Swamp paste':42, 'Plank':100, 'Raw shrimps':5, 'Raw herring':10,
-  'Bread':12, 'Cake':0, 'Pot of flour':10, 'Cabbage':1, 'Onion':3, 'Lemon':2, 'Raw chicken':1, 'Stew':20, 'Papyrus':10,
+  'Bread':12, 'Pot of flour':10, 'Cabbage':1, 'Onion':3, 'Lemon':2, 'Raw chicken':1, 'Stew':20, 'Papyrus':10,
   'Bag of salt':10, 'Empty sack':1, 'Seaweed':5, 'Soda ash':5, 'Compost':20, 'Raw cod':10, 'Raw sardine':10, 'Raw mackerel':15, 'Raw tuna':40,
   'Raw shark':170, 'Pink skirt':2, 'Fake beard':1, 'Kharidian headpiece':1, 'Bolt of cloth':650, 'Bronze axe':16, 'Steel longsword':500,
   'Steel mace':225, 'Steel warhammer':640, 'Steel dagger':125, 'Black dagger':240, 'Mithril 2h sword':2600, 'Black full helm':1372,
@@ -281,19 +281,14 @@ function valuablesShards(S, target){
   S.items['blessed bone shards'] = (S.items['blessed bone shards'] || 0) + n;
   return n;
 }
-/* Food for combat quests, combat training and Sailing (the bot takes food to sea now): cakes, 56 a gather
-   (the user, 2026-12-18). An ironman steals them at a cake stall (5 Thieving, which the opener trains), so
-   they cost no coins; the gather's min (FOOD_MIN) makes the bot steal more whenever the bank drops below it.
-   Some tasks may still want swordfish: the user will say which. Before that: swordfish and lobsters, bought cooked from Alfonse the Waiter at the Shrimp and
-   Parrot in Brimhaven (swordfish 104 coins, lobsters 91; 3 of each a world in game, the user, 2026-12-09,
-   though the OSRS Wiki lists 2 swordfish). Both are bought, swordfish in whole worlds of 3 and lobsters for
-   the rest: about 97 coins each with the price rising as the stock goes down. One gather buys at most 27
-   (12 swordfish and 15 lobsters, about 2,600 coins, the user, 2026-12-09: a bigger buy
-   wasn't affordable when Sailing paid less than planned); the bot buys again when it runs out, and each
-   quest that fights eats about 5. The coins come from coin quests, then Sailing port (cargo) tasks, then stealing
-   valuables if the plan needs a lot (earnCoins). */
-const FOOD_PER_FIGHT = 5, FOOD_BATCH = 56, FOOD_PRICE = 0, FOOD_MIN = 10;   /* FOOD_BATCH: what one gather steals */
-const FOOD_SHOP = [['Cake', 56]];   /* [item, one gather] */
+/* Food for combat quests, combat training and Sailing (the bot takes food to sea too): cakes. An ACQUIRE can't get
+   them (the user, 2026-12-28): the bot steals and banks them while SKILL:THIEVING trains at the cake stall, from 5
+   to 25 (fruit stalls after that, with Client of Kourend done). So an ironman trains Thieving to 25 right before
+   the first task that eats, once a list, and nothing is gathered for food after it. 16 XP a steal, a cake 65% of
+   the time (OSRS Wiki, Baker's stall): about 300 cakes from 5 to 25, no coins. A list that eats more says so on
+   that task. Before that: ACQUIRE:Cake, and before that swordfish and lobsters from Brimhaven. */
+const FOOD_PER_FIGHT = 5, CAKE_FROM = 5, CAKE_TOP = 25, CAKES_PER_THIEVING_XP = 0.65 / 16;
+const FOOD_WHY = 'Food: ', FOOD_TASK = `SKILL:THIEVING:${CAKE_TOP}`;
 /* hardcore ironman armour (hcGear): mithril, worn once the early quests reach these levels */
 const HC_WHY = 'Hardcore safety: ';
 /* Imp Catcher's beads on an ironman: the gather keeps one of each, so two of each colour (about 90 imp kills
@@ -301,45 +296,26 @@ const HC_WHY = 'Hardcore safety: ';
    in about 10, so a staff of fire and 300 mind runes (the user, 2026-12-10) */
 const IMP_STAFF = 'Staff of fire', IMP_RUNES = 300;   /* the Defence task it adds: made again on every plan */
 const HC_DEFENCE = 20, HC_ARMOUR = ['Mithril full helm', 'Mithril platebody', 'Mithril platelegs'], HC_READY = {ATTACK:40, STRENGTH:30};
-const FOOD_IDS = new Set(FOOD_SHOP.map(([n]) => n.toLowerCase()));
-const FOOD_TEXT = 'cakes';
-const FOOD_ALL_TEXT = {all:'all the food the rest of the list eats, its fights and combat training, in one trip: about 10% spare',
-  ahead:`food for the fights, combat training and Sailing ahead, ${FOOD_BATCH} a gather: the bot steals more when it drops below ${FOOD_MIN}`};
-/* banked food */
-const foodHave = items => FOOD_SHOP.reduce((a, [n]) => a + ((items || {})[n.toLowerCase()] || 0), 0);
-/* one gather for n food, split like the shop's stock: swordfish rounded down to whole worlds of 3, lobsters
-   the rest (27: 12 and 15), each part's min just above what is banked so it fires now */
-function foodRaw(items, n){
-  const per = FOOD_SHOP.reduce((a, [, k]) => a + k, 0);
-  let left = n;
-  const parts = FOOD_SHOP.map(([nm, k], i) => {
-    const q = i === FOOD_SHOP.length - 1 ? left : Math.floor(n / per) * k;
-    left -= q;
-    const h = Math.floor((items || {})[nm.toLowerCase()] || 0);
-    return q > 0 ? `${nm},${Math.max(h + 1, FOOD_MIN)}-${h + q}` : null;
-  }).filter(Boolean);
-  return 'ACQUIRE:' + parts.join('&');
+/* banked cakes */
+const foodHave = items => (items || {}).cake || 0;
+/* the cakes training Thieving to `target` banks */
+function stealCakes(S, target){
+  const got = Math.max(0, Math.min(xpFor(CAKE_TOP), xpFor(target)) - Math.max(xpFor(CAKE_FROM), S.xp.THIEVING)) * CAKES_PER_THIEVING_XP;
+  if(!got) return;
+  if(!S.items) S.items = {};
+  S.items.cake = foodHave(S.items) + got;
 }
-/* eating n food (last kind first) */
-function eatFood(S, n){
-  if(!S.items) return;
-  for(const [nm] of FOOD_SHOP.slice().reverse()){
-    const id = nm.toLowerCase(), k = Math.min(S.items[id] || 0, n);
-    if(k > 0){ S.items[id] -= k; n -= k; }
-    if(n <= 0) return;
-  }
-}
+function eatFood(S, n){ if(S.items && S.items.cake) S.items.cake = Math.max(0, S.items.cake - n); }
 const COMBAT_REQ = new Set(['ATTACK', 'STRENGTH', 'DEFENCE', 'RANGED', 'HITPOINTS', 'CB', 'ATTSTR']);
 /* quests with a fight that their requirements don't show, or that the bot won't start without food (Ernest
-   the Chicken and Client of Kourend: the bot takes food, so the first batch of it is bought right at
-   the start of an ironman list, after Pandemonium and Sailing port tasks pay for it) */
+   the Chicken and Client of Kourend) */
 const FIGHT_QUESTS = new Set(['ERNEST_THE_CHICKEN', 'CLIENT_OF_KOUREND', 'WITCHS_HOUSE', 'DEMON_SLAYER', 'VAMPYRE_SLAYER', 'DRAGON_SLAYER_I', 'MONKEY_MADNESS_I', 'MONKEY_MADNESS_II',
   'THE_GRAND_TREE', 'LOST_CITY', 'MERLINS_CRYSTAL', 'HOLY_GRAIL', 'HEROES_QUEST', 'FAMILY_CREST', 'DESERT_TREASURE_I', 'HORROR_FROM_THE_DEEP',
   'THE_FREMENNIK_TRIALS', 'REGICIDE', 'UNDERGROUND_PASS', 'HAUNTED_MINE', 'RFD_CULINAROMANCER', 'RFD_EVIL_DAVE', 'RFD_MONKEY', 'RFD_AMIK_VARZE',
   'SONG_OF_THE_ELVES', 'MOURNINGS_END_PART_I', 'ROVING_ELVES', 'SHILO_VILLAGE', 'KINGS_RANSOM', 'GRIM_TALES', 'FAIRYTALE_I', 'NATURE_SPIRIT',
   /* no fight a wiki lists, but the bot takes food for them (the user, 2026-12-09) */
   'HAZEEL_CULT', 'MURDER_MYSTERY', 'CLOCK_TOWER']);
-/* quests whose combat requirement is only there to survive, with no fight to buy food for: Waterfall
+/* quests whose combat requirement is only there to survive, with no fight to bring food for: Waterfall
    Quest is safe with the Hitpoints from Witch's House */
 const NO_FOOD_QUESTS = new Set(['WATERFALL_QUEST']);
 function fightsIn(e){
@@ -348,9 +324,8 @@ function fightsIn(e){
   if(/combat|food|weapon|melee|ranged|magic gear/i.test(QUEST_GEAR[e.id] || '')) return true;
   return [e.req, e.rec, e.ireq, e.irec].some(r => Object.keys(r || {}).some(k => COMBAT_REQ.has(k)));
 }
-const foodCost = e => fightsIn(e) ? FOOD_PER_FIGHT * FOOD_PRICE : 0;
 /* Combat training at crabs (Attack, Strength, Defence, Ranged) eats food too: about 70 an hour (the
-   user's safe figure for the bot, 2026-12), about 6,800 coins an hour of training. The hours come from the
+   user's safe figure for the bot, 2026-12). The hours come from the
    crab rates, so Attack 30 to 40 (about an hour) eats about 70. */
 const COMBAT_FOOD_PER_HOUR = 70;
 function combatHours(skill, xp0, xp1){
@@ -365,6 +340,20 @@ function combatHours(skill, xp0, xp1){
 const SAILING_FOOD_PER_HOUR = 10;
 const eatsFood = skill => COMBAT_TRAIN.has(skill) || skill === 'SAILING';
 const combatFoodFor = (skill, xp0, xp1) => eatsFood(skill) && xp1 > xp0 ? Math.ceil(combatHours(skill, xp0, xp1) * (skill === 'SAILING' ? SAILING_FOOD_PER_HOUR : COMBAT_FOOD_PER_HOUR)) : 0;
+/* food a task eats from state S on */
+function foodFor(p, S){
+  if(p.kind === 'QUEST') return p.entry && !S.done.has(p.key) && fightsIn(p.entry) ? FOOD_PER_FIGHT : 0;
+  if(p.kind !== 'SKILL' || !p.level || (p.mod && p.skill !== 'SAILING') || lvl(S, p.skill) >= p.level) return 0;
+  return combatFoodFor(p.skill, S.xp[p.skill], xpFor(p.level));
+}
+/* Tasks that eat more than is banked while Thieving could still steal it (an ironman's cakes come before what
+   eats them): what a reorder or a trim must not add */
+function foodLate(s, o){
+  if(o.mode !== 'iron' || !o.gatherReqs) return 0;
+  let n = 0;
+  for(let i = 0; i < s.rows.length && lvl(s.states[i], 'THIEVING') < CAKE_TOP; i++) if(foodHave(s.states[i].items) < foodFor(s.rows[i].p, s.states[i])) n++;
+  return n;
+}
 const GP_WHY = 'Coins: ';
 const UNLOCK_CHUNK_MIN = 30;
 /* Stealing valuables (Children of the Sun, Thieving 1 to 50: hours of work) is unlocked only when the
@@ -515,7 +504,6 @@ const ACQUIRE_ITEMS = (() => {
      willow longbow 320, so no Fletching level or bow string is needed */
   add('Oak longbow|Willow longbow');
   /* other quest items NPC shops sell (OSRS Wiki shop tables; shops behind a late unlock left out) */
-  add('Cake', 'THI:5');   /* stolen at a cake stall: the bot's food gather (the user, 2026-12-18) */
   /* soda ash: the bot cooks banked giant seaweed into it first, then buys the rest (the user, 2026-12-21) */
   add('Soda ash');
   add('Bread|Pot of flour|Cabbage|Onion|Lemon|Raw chicken|Stew|Papyrus|Bag of salt|Empty sack|Seaweed|Compost');
@@ -580,8 +568,8 @@ const ACQUIRE_ITEMS = (() => {
      Emporium, Port Piscarilius) has shrimps, tuna, bass and swordfish but no trout or salmon (Death
      Plateau's cooked trout stopped it): those two are left to the quest (NOT_BUYABLE) */
   add('Shrimps', 'COO:1'); add('Tuna', 'COO:30'); add('Bass', 'COO:43');
-  /* swordfish and lobsters (food for fights): bought cooked at the Shrimp and Parrot in Brimhaven, any Cooking level */
-  add('Swordfish|Lobster');   /* and lobsters (food too), from the same shop */
+  /* swordfish and lobsters: bought cooked at the Shrimp and Parrot in Brimhaven, any Cooking level */
+  add('Swordfish|Lobster');
   add('Raw shrimps|Raw herring');   /* Frankie's Fishing Emporium (raw cod, sardine and others are listed with the shop items) */
   /* redberry pie (The Knight's Sword, Prying Times): the bot buys it at the Pie Shop in the Cooks' Guild,
      which lets in 32 Cooking with a chef's hat worn (the user, 2026-12-09), so the hat is gathered first
@@ -600,7 +588,8 @@ const NOT_BUYABLE = {
   'leather':"no shop sells it and the bot doesn't tan hides",
   'hard leather':"no shop sells it and the bot doesn't tan hides",
   'bow string':"the bot can pick flax but can't spin it, and no shop it can reach sells bow strings",
-  'arrow shaft':"an ACQUIRE for arrow shafts doesn't work: SKILL:FLETCHING makes its own from banked logs on the way to 10"
+  'arrow shaft':"an ACQUIRE for arrow shafts doesn't work: SKILL:FLETCHING makes its own from banked logs on the way to 10",
+  'cake':`the bot steals its cakes while it trains Thieving from ${CAKE_FROM} to ${CAKE_TOP} (${FOOD_TASK})`
 };
 /* The quest item lists use the wiki's wording; the backend needs the exact in-game item name.
    Generic tools become the bronze tool (skipped when a steel one is already owned), and potions
@@ -620,6 +609,8 @@ function acquireName(name){ return cleanName(ACQUIRE_AS[name] || name); }
 /* Lists saved before the item names were fixed: rewrite e.g. ACQUIRE:Pickaxe,1-1 to ACQUIRE:Bronze pickaxe,1-1 */
 function fixAcquireRaw(raw){
   if(!/^ACQUIRE:/i.test(raw)) return raw;
+  /* the food gather of lists made before v1.253: Thieving steals the cakes */
+  if(/^ACQUIRE:Cake,[\d\s-]+$/i.test(raw.trim())) return FOOD_TASK;
   return raw.slice(0, 8) + raw.slice(8).split('&').map(part => {
     const i = part.indexOf(',');
     const n = (i < 0 ? part : part.slice(0, i)).trim();
@@ -841,7 +832,6 @@ const UNSTRUNG_WHY = 'Fletching (unstrung bows): ';
    1,750 items blown an hour */
 function acquireMinutes(S, raw){
   let t = 0;
-  const food = {};
   raw.slice(8).split('&').forEach(part => {
     const m = part.match(/^(.*),\s*(\d+)\s*(?:-\s*(\d+))?$/);
     if(!m) return;
@@ -856,11 +846,7 @@ function acquireMinutes(S, raw){
     else if(id === 'arrow shaft') t += (max - have) / 4000 * 60;
     else if(FLETCH_BOW_IDS.has(id)) t += (max - have) / 250 * 60;
     else if(id === 'dragon bones') t += (max - have) / 40 * 60;   /* safespotting blue dragons: about 40 bones an hour (a guess) */
-    else if(FOOD_IDS.has(id)) food[id] = max - have;
   });
-  /* food: the walk to a cake stall, then about 15 cakes a minute */
-  const cakes = Object.values(food).reduce((a, n) => a + n, 0);
-  if(cakes) t += 5 + cakes / 15;
   return t;
 }
 /* Motherlode Mine: every pay-dirt becomes one ore, rolled by Mining level from the best ore down
@@ -927,7 +913,7 @@ function consumeQuestItems(S, entry){
     if(S.items[id]) S.items[id] = Math.max(0, S.items[id] - it.qty);
   }
   /* a quest that fights eats banked food */
-  if(foodHave(S.items) && fightsIn(entry)) eatFood(S, FOOD_PER_FIGHT);
+  if(fightsIn(entry)) eatFood(S, FOOD_PER_FIGHT);
 }
 /* Training a skill that uses supplies uses up banked ones: gain / XP-each of them. Items worth the
    same XP each are used together (herb + secondary + vial); otherwise the best go first (willow logs
@@ -947,7 +933,7 @@ function consumesItem(skill, id){ const m = consumesMap()[skill]; return !!(m &&
 function consumeTraining(S, skill, gain){
   if(!S.items || !(gain > 0)) return;
   /* combat training eats banked food (COMBAT_FOOD_PER_HOUR) */
-  if(eatsFood(skill) && foodHave(S.items) > 0) eatFood(S, combatFoodFor(skill, S.xp[skill], S.xp[skill] + gain));
+  if(eatsFood(skill)) eatFood(S, combatFoodFor(skill, S.xp[skill], S.xp[skill] + gain));
   /* ironman Prayer uses up the banked blessed bone shards first (5 XP each): before, the shards were never
      used up, so 68,000 shards (about Prayer 59) looked like enough for :SHARDS tasks all the way to 85 */
   if(skill === 'PRAYER' && S.items['blessed bone shards'] > 0){
@@ -1178,8 +1164,8 @@ function addAcquires(list, start, o){
   let birdSeeds = false;
   /* ironman glassblowing tasks go back to the Crafting task they were made from, and are made again */
   const seenGlass = new Set();
-  /* rows this pass makes itself (coins, hardcore safety): dropped here and made again */
-  const remade = w => [GP_WHY, UNSTRUNG_WHY, HC_WHY].some(x => (w || '').startsWith(x));
+  /* rows this pass makes itself (coins, hardcore safety, food): dropped here and made again */
+  const remade = w => [GP_WHY, UNSTRUNG_WHY, HC_WHY, FOOD_WHY].some(x => (w || '').startsWith(x));
   list = list.flatMap(t => {
     /* a quest of the list's own that was pulled forward for one of those stays in the list */
     if(t.own !== undefined){ const {own, ...rest} = t; return [remade(t.why) ? Object.assign(rest, {why:own}) : rest]; }
@@ -1188,15 +1174,23 @@ function addAcquires(list, start, o){
     seenGlass.add(t.glass.id);
     return [{raw:t.glass.raw, why:t.glass.why}];
   });
-  const base = list.filter(t => !((t.raw.toUpperCase().startsWith('ACQUIRE:') || t.raw.toUpperCase().startsWith('MINIGAME:WINTERTODT:')) && (t.why || '').startsWith(ACQUIRE_WHY))
+  const bare = l => l.filter(t => !((t.raw.toUpperCase().startsWith('ACQUIRE:') || t.raw.toUpperCase().startsWith('MINIGAME:WINTERTODT:')) && (t.why || '').startsWith(ACQUIRE_WHY))
     && !remade(t.why));
-  if(o.mode !== 'iron') return base;
+  const base = bare(list);
+  if(o.mode !== 'iron'){
+    /* no gathers wanted: the Thieving for the cakes stays as plain training when a task after it needs the level
+       (listMode: the account the list is for, when only its gathers are switched off) */
+    if(!list.some(t => (t.why || '').startsWith(FOOD_WHY))) return base;
+    const own = bare(list.map(t => (t.why || '').startsWith(FOOD_WHY) ? Object.assign({}, t, {why:`Thieving ${parseRaw(t.raw).level}, which later tasks need`}) : t));
+    const as = Object.assign({}, o, {mode:o.listMode || o.mode}), unmet = l => simulate(l, start, as).issues;
+    return unmet(own) < unmet(base) ? own : base;
+  }
   base.splice(0, base.length, ...foundryBeforeGear(base, start, o));
   const S = cloneState(start);
   const out = [];
   /* the coin balance as each task went in (for mergeGather: a gather moved earlier must be affordable there) */
   const balAt = [];
-  out.push = (...a) => { a.forEach(() => balAt.push(coins)); return Array.prototype.push.apply(out, a); };
+  out.push = (...a) => { a.forEach(t => { balAt.push(coins); eats(parseRaw(t.raw)); }); return Array.prototype.push.apply(out, a); };
   const gotTool = new Set();
   const userAcq = new Set(base.filter(t => t.raw.toUpperCase().startsWith('ACQUIRE:')).map(t => t.raw.toUpperCase()));
   let wtWithWc = false;
@@ -1319,63 +1313,28 @@ function addAcquires(list, start, o){
   };
   /* Doing a quest: pay its coin costs, gather its items, collect its coin reward */
   const busy = new Set();   /* quests being placed right now: never started again from inside */
-  /* Food is bought for the whole list ahead whenever the bank runs low: the fights and the combat training
-     from base task `from` on (counted on the base list), plus 10% spare, less the bank. A list with a food
-     ACQUIRE before every fight and crab chunk (swordfish, Strength, swordfish, Strength...) crashed the
-     client. One buy is kept within the Max task (about 10 food a minute of world hopping: 1,150 in 2 hours)
-     and the coins the account has after earning what it can there (less what the next tasks spend); a list that eats more buys again when
-     that runs out, a few times in all instead of before every chunk. */
-  const foodAhead = from => {
-    let n = 0;
-    for(let k = from; k < base.length; k++){
-      const q = parseRaw(base[k].raw), s0 = sim0.states[k];
-      if(!s0) continue;
-      if(q.kind === 'QUEST' && q.entry && !s0.done.has(q.key) && fightsIn(q.entry)) n += FOOD_PER_FIGHT;
-      else if(q.kind === 'SKILL' && (!q.mod || q.skill === 'SAILING') && eatsFood(q.skill) && q.level) n += combatFoodFor(q.skill, s0.xp[q.skill], xpFor(q.level));
+  /* Food: Thieving to 25 at the cake stall before the first task the banked cakes don't cover (one task, or more
+     when it is longer than the Max task). Once Thieving is past the stall nothing is gathered for food */
+  let foodTask = null, ate = 0, ranOut = '';
+  const foodFirst = need => {
+    if(foodHave(S.items) >= need) return;
+    while(lvl(S, 'THIEVING') < CAKE_TOP){
+      let b = lvl(S, 'THIEVING') + 1;
+      while(b < CAKE_TOP && trainMinutes(S, 'THIEVING', b + 1, o) <= (o.capMin || 120)) b++;
+      const raw = `SKILL:THIEVING:${b}`, pf = parseRaw(raw), m = taskMinutes(S, pf, o), had = foodHave(S.items);
+      const t = {raw, why:''};
+      out.push(t); applyTask(S, pf); placed(pf, m);
+      t.why = `${FOOD_WHY}the bot steals and banks cakes on the way to Thieving ${b}, about ${Math.round(foodHave(S.items) - had)} (no coins), for the fights, combat training and Sailing after it`;
+      foodTask = foodTask || t;
     }
-    return n;
   };
-  /* [food to buy now, what it covers: 'all' (the rest of the list), 'ahead' (as much of it as one buy can)
-     or ''] for a need of `n` */
-  const foodBuy = n => {
-    const step = v => Math.floor(v / FOOD_PER_FIGHT) * FOOD_PER_FIGHT;
-    const want = step(foodAhead(pos) * 1.1 + FOOD_PER_FIGHT - 1) - Math.floor(foodHave(S.items));
-    n = Math.min(n, FOOD_BATCH);   /* one gather buys at most FOOD_BATCH: refills buy the rest */
-    let m = Math.max(n, Math.min(want, FOOD_BATCH, step(((o.capMin || 120) - 5) * 10)));
-    if(m <= n) return [n, ''];
-    /* coins kept back for what the next tasks spend besides food (quest costs, tools, supplies) */
-    const keep = base.slice(pos + 1, pos + 1 + COIN_AHEAD_TASKS).reduce((a, t, k) => { const q = parseRaw(t.raw), s0 = sim0.states[pos + 1 + k];
-      return a + (q.kind === 'QUEST' && q.entry && !S.done.has(q.key) ? questCost(q.entry.id) : 0)
-        + (q.kind === 'SKILL' && s0 && !eatsFood(q.skill) ? supplyCoins(s0, q) : 0); }, 0);
-    /* free food (stolen cakes): no coins to earn or keep back */
-    if(FOOD_PRICE && m * FOOD_PRICE + keep > coins) earnCoins(m * FOOD_PRICE + keep, `${FOOD_TEXT} for the list ahead (${m}, about ${(m * FOOD_PRICE).toLocaleString()} coins)`);
-    if(FOOD_PRICE) m = Math.max(n, Math.min(m, step(Math.max(0, coins - keep) / FOOD_PRICE)));
-    return m <= n ? [n, ''] : [m, m >= want ? 'all' : 'ahead'];
+  /* what the list eats once the cakes are stolen, and the first task they don't cover (for the food task's note) */
+  const eats = p => {
+    const n = foodTask ? foodFor(p, S) : 0;
+    ate += n;
+    if(n > foodHave(S.items) && !ranOut && lvl(S, 'THIEVING') >= CAKE_TOP) ranOut = p.entry ? p.entry.name : `${SKILL_LABEL(p.skill)} ${p.level}`;
   };
-  /* The bot refills an ACQUIRE whenever its item drops below the min (the user, 2026-12-08), so a list has
-     one food gather: the first, made when food is first needed. After that, food that runs out is bought
-     again by that same task, up to its max: no second food ACQUIRE (a list full of them crashed the
-     client). The planner counts each refill's coins (earned before the task it happens in) and banks the
-     food; the first gather's note says how many refills the list makes. */
-  let foodTask = null;
   const gfGear = new Map();   /* out index of a Foundry task's gathers -> quest gear it might melt */
-  const foodFirst = () => {
-    const t = out[out.length - 1];
-    if(!t || !t.raw.toLowerCase().startsWith('acquire:' + FOOD_SHOP[0][0].toLowerCase() + ',')) return;
-    const parts = t.raw.slice(8).split('&').map(x => { const m = x.match(/^(.*),\s*\d+\s*-\s*(\d+)$/); return m ? [m[1].trim().toLowerCase(), +m[2]] : null; }).filter(Boolean);
-    foodTask = {t, parts, size:parts.reduce((a, [, q]) => a + q, 0), refills:0, food:0, coins:0, what:[]};
-  };
-  /* the bank needs `n` food here: refills of the first food gather (each buys its max again) */
-  const foodRefill = (n, what) => {
-    const have = Math.floor(foodHave(S.items)), k = foodTask.size ? Math.ceil((n - have) / foodTask.size) : 0;
-    if(k <= 0) return;
-    const food = k * foodTask.size, cost = food * FOOD_PRICE;
-    if(cost > coins) earnCoins(cost, `${FOOD_TEXT} the food gather buys again for ${what} (${food}, about ${cost.toLocaleString()} coins)`);
-    coins -= cost;
-    foodTask.parts.forEach(([id, q]) => S.items[id] = (S.items[id] || 0) + k * q);
-    foodTask.refills += k; foodTask.food += food; foodTask.coins += cost;
-    if(!foodTask.what.includes(what)) foodTask.what.push(what);
-  };
   /* Hardcore ironman safety (the user, 2026-12-10, after a hardcore ironman died in Twilight's Promise with
      1 Defence): once the early quests reach 40 Attack and 30 Strength, Defence to 20 and a mithril full
      helm, platebody and platelegs (about 9,200 coins; the bot wears the best gear it has). 5 Defence and
@@ -1410,6 +1369,7 @@ function addAcquires(list, start, o){
           coinKeys.add(WEAPON_QUEST);
           doQuest({raw:WEAPON_QUEST, why:`${HC_WHY}unlocks the shop with the adamant scimitar (Fortis Blacksmith) for this training`}, parseRaw(WEAPON_QUEST));
         }
+        foodFirst(foodFor(pd, S));
         meleeGear(pd);
         paySupplies(pd);
         out.push({raw, why:`${HC_WHY}${HC_DEFENCE} Defence to wear mithril armour (40 Attack and 30 Strength reached)`});
@@ -1446,19 +1406,9 @@ function addAcquires(list, start, o){
     const fights = fightsIn(p.entry) || impFight;
     const cost = (IRON_QUEST_ITEMS[p.entry.id] || []).filter(it => it.name === 'Coins').reduce((a, it) => a + it.qty, 0)
       + (IRON_QUEST_ITEMS[p.entry.id] || []).filter(it => SHOP_PRICE[it.name] && !canAcquire(it.name, S)).reduce((a, it) => a + SHOP_PRICE[it.name] * it.qty, 0);
-    /* food: a batch of 27 swordfish and lobsters bought before a fight the bank's food won't cover (coins
-       earned first: coin quests, Sailing port tasks...) */
     const held = COINS_HELD[p.entry.id] || 0;
     if(held > coins) earnCoins(held, `${p.entry.name} (the bot wants ${held.toLocaleString()} coins banked)`);
-    if(fights && Math.floor(foodHave(S.items)) < FOOD_PER_FIGHT && foodTask) foodRefill(FOOD_PER_FIGHT, p.entry.name);
-    else if(fights && Math.floor(foodHave(S.items)) < FOOD_PER_FIGHT){
-      const [n, all] = foodBuy(FOOD_BATCH), food = n * FOOD_PRICE;
-      if(food > coins) earnCoins(food, `${FOOD_TEXT} for ${p.entry.name} (${n}, about ${food.toLocaleString()} coins)`);
-      pushGather(foodRaw(S.items, n),
-        `${ACQUIRE_WHY}${p.entry.name}: food, ${n} ${FOOD_TEXT} stolen at a cake stall (no coins; ${all ? FOOD_ALL_TEXT[all] : `about ${FOOD_PER_FIGHT} eaten a fight`})`);
-      coins -= food;
-      foodFirst();
-    }
+    if(fights) foodFirst(FOOD_PER_FIGHT);
     if(impFight) impSupplies();
     /* the coins for a quest's ironman extras (rings of recoil, fight runes) and the quest itself all at once, so no
        coin task lands between the gathers */
@@ -1495,8 +1445,6 @@ function addAcquires(list, start, o){
       const key = 'QUEST:' + id;
       if(S.done.has(key) || busy.has(key) || o.defPure && pureBlocked(key, S)) continue;
       const cost = (IRON_QUEST_ITEMS[id] || []).filter(it => it.name === 'Coins').reduce((a, it) => a + it.qty, 0);
-      /* a coin quest that needs food comes only once the food can be paid for (Ernest the Chicken) */
-      if(fightsIn(DB[key]) && Math.floor(foodHave(S.items)) < FOOD_PER_FIGHT && coins < FOOD_BATCH * FOOD_PRICE) continue;
       /* coins it wants banked first (Sheep Herder's 1,250): Sailing port tasks make them before stealing
          valuables is unlocked */
       const held = Math.max(cost, COINS_HELD[id] || 0);
@@ -1520,9 +1468,9 @@ function addAcquires(list, start, o){
     if(!rogueWanted() || !valuablesOn()){ const want = coinsAhead(pos) - coins; L = chunkEnd(L, want); }
     coinTask(L, reason);
   };
-  /* coins the next COIN_AHEAD_TASKS tasks spend (quest costs and shop items, food) from task `from` on */
+  /* coins the next COIN_AHEAD_TASKS tasks spend (quest costs and shop items) from task `from` on */
   const coinsAhead = from => base.slice(from, from + COIN_AHEAD_TASKS).reduce((a, t, k) => { const q = parseRaw(t.raw);
-    return a + (q.kind === 'QUEST' && q.entry && !S.done.has(q.key) ? questCost(q.entry.id) + foodCost(q.entry) : 0)
+    return a + (q.kind === 'QUEST' && q.entry && !S.done.has(q.key) ? questCost(q.entry.id) : 0)
       + (q.kind === 'SKILL' && sim0.states[from + k] ? supplyCoins(sim0.states[from + k], q) : 0); }, 0);
   const gpAt = L => Math.round((xpFor(L) - Math.max(S.xp.THIEVING, XP[50])) * GP_PER_THIEVING_XP);
   /* stretch a chunk to at least COIN_CHUNK_MIN, then on while more is wanted, up to COIN_CHUNK_MAX */
@@ -1547,6 +1495,7 @@ function addAcquires(list, start, o){
     const got = sailingCoins(S, L);
     if(!got) return;
     const raw = `SKILL:SAILING:${L}`;
+    foodFirst(foodFor(parseRaw(raw), S));
     out.push({raw, why:`${GP_WHY}Sailing cargo tasks for ${reason} (port coin bags, about ${got.toLocaleString()} coins)`});
     applyTask(S, parseRaw(raw));
     coins += got;
@@ -1598,7 +1547,7 @@ function addAcquires(list, start, o){
     let cost = 0, time = 0, worst = 0;
     for(let j = pos + 1; j < base.length && j < pos + 400; j++){
       const q = parseRaw(base[j].raw), Sj = sim0.states[j];
-      if(q.kind === 'QUEST' && q.entry && !S.done.has(q.key)) cost += questCost(q.entry.id) + foodCost(q.entry);
+      if(q.kind === 'QUEST' && q.entry && !S.done.has(q.key)) cost += questCost(q.entry.id);
       if(q.kind === 'SKILL' && Sj) cost += supplyCoins(Sj, q);
       const need = cost - coins;
       if(need > 0 && need > rate * duty * time * 0.8) worst = Math.max(worst, need);
@@ -1627,7 +1576,7 @@ function addAcquires(list, start, o){
     if(p.kind === 'SKILL' && p.skill && p.level) spend += supplyCoins(sim0.states[bi], p);
     if(p.kind === 'STARTER' && !start.done.has('IRON_STARTER_PART1')) income += 50000;
     if(p.kind === 'SKILL' && p.skill === 'SAILING' && p.level) income += sailingCoins(sim0.states[bi], p.level);
-    if(p.kind === 'QUEST' && p.entry && !start.done.has(p.key)){ income += COIN_REWARDS[p.entry.id] || 0; spend += questCost(p.entry.id) + foodCost(p.entry); }
+    if(p.kind === 'QUEST' && p.entry && !start.done.has(p.key)){ income += COIN_REWARDS[p.entry.id] || 0; spend += questCost(p.entry.id); }
     if(p.skill && STEEL_TOOL[p.skill] && (p.kind === 'SKILL' || p.kind === 'ACTIVITY')) steelFor.add(p.skill);
   });
   steelFor.forEach(sk => spend += TOOL_PRICE[STEEL_TOOL[sk]]);
@@ -1713,13 +1662,13 @@ function addAcquires(list, start, o){
   };
   /* Finishing the unlock all at once (coins are needed before it is done) would put the Thieving
      chunks back to back: a quest from later in the list goes between them when it is ready now, needs
-     no coins or food and its items can be gathered (its later copy is then skipped) */
+     no coins and its items can be gathered (its later copy is then skipped) */
   const fillerQuest = () => {
     for(let j = pos + 1; j < base.length; j++){
       const t = base[j], q = parseRaw(t.raw);
       if(t.hc || q.kind !== 'QUEST' || !q.entry || S.done.has(q.key) || busy.has(q.key)) continue;
       const e = q.entry;
-      if(foodCost(e) || questCost(e.id) > coins || e.pre.some(k => !S.done.has(k))) continue;
+      if(questCost(e.id) > coins || e.pre.some(k => !S.done.has(k))) continue;
       if(missingReqs(e, S, o).some(m => !m.rec) || (o.defPure && pureBlocked(q.key, S))) continue;
       if((IRON_QUEST_ITEMS[e.id] || []).some(it => it.name !== 'Coins' && !canAcquire(it.name, S))) continue;
       coinKeys.add(q.key);
@@ -1760,7 +1709,6 @@ function addAcquires(list, start, o){
     const m = raw.match(/^ACQUIRE:([^,&]+),(\d+)-(\d+)$/i);
     if(!m) return false;
     const id = m[1].trim().toLowerCase();
-    if(FOOD_IDS.has(id)) return false;   /* food batches: bought when the last one runs low, never merged */
     const wiki = Object.keys(SHOP_PRICE).find(k => acquireName(k).toLowerCase() === id);
     const tool = [...TOOL_ITEMS].some(k => acquireName(k).toLowerCase() === id);
     const have = +m[2] - 1, add = +m[3] - have;
@@ -1853,8 +1801,9 @@ function addAcquires(list, start, o){
       if(!unlockChunk()) coinChunk();
       continue;
     }
-    /* Giants' Foundry names the alloy of the bars just gathered (MINIGAME:GF:50:IRON_STEEL) */
+    if(p.kind === 'SKILL') foodFirst(foodFor(p, S));
     meleeGear(p);
+    /* Giants' Foundry names the alloy of the bars just gathered (MINIGAME:GF:50:IRON_STEEL) */
     const n0 = out.length, alloy = gatherSupplies(p);
     if(p.methodId === 'GF' && (t.why || '').includes('the bank holds')) t = Object.assign({}, t, {why:t.why.replace(GF_GEAR_RE, '')});
     if(alloy){
@@ -1880,11 +1829,8 @@ function addAcquires(list, start, o){
     const t0 = out[neg];
     out[neg] = Object.assign({}, t0, {why:`${(t0.why || '').replace(GP_SHORT_RE, '')} (about ${most.toLocaleString()} coins short by here: too little to unlock stealing valuables for, so the bot needs them from elsewhere)`});
   }
-  /* the food gather's refills, on its note */
-  if(foodTask && foodTask.refills){
-    const w = foodTask.what, list = w.length > 4 ? `${w.slice(0, 3).join(', ')} and ${w.length - 3} more` : w.join(', ');
-    foodTask.t.why += `. The bot gathers it again whenever it drops below its min: about ${foodTask.refills} refill${foodTask.refills === 1 ? '' : 's'} in this list, ${foodTask.food.toLocaleString()} food${foodTask.coins ? ` for about ${foodTask.coins.toLocaleString()} coins` : ''} (${list}), each about ${Math.round(5 + foodTask.size / 15)} minutes`;
-  }
+  /* a list that eats more cakes than Thieving steals, on the food task's note */
+  if(foodTask && ranOut) foodTask.why += `. The list eats about ${ate.toLocaleString()} food in all: these run out around ${ranOut}, so have other food banked by then`;
   /* logs for Vale Totems chopped where their Woodcutting XP counts */
   return bankAfterSailing(beadsBeforeImpCatcher(logsAsWoodcutting(out, start, o)), start, o);
 
@@ -1908,7 +1854,6 @@ function addAcquires(list, start, o){
         continue;
       }
       const id = m[1].trim().toLowerCase();
-      if(FOOD_IDS.has(id)) continue;   /* food batches stay apart */
       const e = first.get(id);
       if(e === undefined || (/^raw /.test(id) && out.slice(e + 1, i).some(x => /^SKILL:COOKING:\d+:BANK/i.test(x.raw)))){ first.set(id, i); continue; }
       const tool = [...TOOL_ITEMS].some(k => acquireName(k).toLowerCase() === id);
@@ -1978,18 +1923,8 @@ function addAcquires(list, start, o){
     if(lvl(S, 'CRAFTING') < to) raise(S, 'CRAFTING', to);
   }
   /* coins a training task's bought supplies cost (planks for Mahogany Homes, molten glass) */
-  /* food (swordfish and lobsters) to buy for combat training: what it eats, plus a batch for the fights after it (one trip, one
-     Sailing chunk, instead of a second one at the next quest), less what the bank has; none while the bank
-     covers the training and a fight after it */
-  function combatFoodBuy(S0, p){
-    if(o.mode !== 'iron' || p.kind !== 'SKILL' || (p.mod && p.skill !== 'SAILING') || !eatsFood(p.skill) || !p.level || lvl(S0, p.skill) >= p.level) return 0;
-    const need = combatFoodFor(p.skill, S0.xp[p.skill], xpFor(p.level)), have = Math.floor(foodHave(S0.items));
-    return need && have < need + FOOD_PER_FIGHT ? need + FOOD_BATCH - have : 0;
-  }
   function supplyCoins(S0, p){
     if(p.kind !== 'SKILL' || !p.skill || !p.level || lvl(S0, p.skill) >= p.level) return 0;
-    const fish = combatFoodBuy(S0, p);
-    if(fish) return fish * FOOD_PRICE;
     if(p.skill === 'COOKING' && !p.mod && lvl(S0, 'COOKING') < COOK_TOP){
       let c = 0;
       for(const [name, x, a, b, price, stop, stockW] of COOK_FISH){
@@ -2001,21 +1936,10 @@ function addAcquires(list, start, o){
     return trainingSupplies(S0, p, o, false, true).reduce((a, it) => a + (SHOP_PRICE[it.name] || 0) * it.qty, 0);
   }
   function paySupplies(p){
-    let c = supplyCoins(S, p);
-    let fish = combatFoodBuy(S, p), all = '';
-    if(!c && !fish) return;   /* free food (stolen cakes) still needs its gather */
-    if(fish && foodTask){ foodRefill(combatFoodFor(p.skill, S.xp[p.skill], xpFor(p.level)) + FOOD_PER_FIGHT, `${SKILL_LABEL(p.skill)} ${p.level}`); return; }
-    if(fish){ [fish, all] = foodBuy(fish); c = fish * FOOD_PRICE; }
-    if(c > coins) earnCoins(c, fish ? `${FOOD_TEXT} for ${SKILL_LABEL(p.skill)} ${p.level} training (${fish}, about ${c.toLocaleString()} coins)` : `${SKILL_LABEL(p.skill)} ${p.level} supplies`);
+    const c = supplyCoins(S, p);
+    if(!c) return;
+    if(c > coins) earnCoins(c, `${SKILL_LABEL(p.skill)} ${p.level} supplies`);
     coins -= c;
-    /* combat training: the food it eats, bought after the coins are made */
-    if(fish){
-      pushGather(foodRaw(S.items, fish),
-        `${ACQUIRE_WHY}${SKILL_LABEL(p.skill)} ${p.level}: food, ${fish} ${FOOD_TEXT} stolen at a cake stall (no coins; ${all ? FOOD_ALL_TEXT[all] : `about ${p.skill === 'SAILING' ? SAILING_FOOD_PER_HOUR + ' eaten an hour at sea' : COMBAT_FOOD_PER_HOUR + ' eaten an hour of combat training'}, the rest for the fights after it`})`);
-      foodFirst();
-      /* training that eats more than one gather holds: the bot buys again as it runs out */
-      if(foodTask) foodRefill(combatFoodFor(p.skill, S.xp[p.skill], xpFor(p.level)) + FOOD_PER_FIGHT, `${SKILL_LABEL(p.skill)} ${p.level}`);
-    }
   }
   /* SKILL:COOKING:<level>:BANK cooks every raw food in the bank, raw quest food included (its ACQUIRE would
      then buy it again, and the next bank cook cook it again). So on an ironman whose plan trains Cooking,
@@ -2193,7 +2117,7 @@ function beadsBeforeImpCatcher(list){
   return rest.slice(0, at).concat([one], rest.slice(at));
 }
 /* The bot ends a Sailing task with a full inventory, and an ACQUIRE task right after doesn't bank first: it
-   can run out of room (bought swordfish) and crash. A quest or skill task starts with an inventory clean-up, so
+   can run out of room (bought food) and crash. A quest or skill task starts with an inventory clean-up, so
    one always goes between Sailing and a gather: the Sailing (with the coin tasks and gathers that lead up to
    it: Pandemonium) moves up to just before the quest or skill task ahead of it, after that
    task's own gathers. Run at the end of addAcquires, so every rebuild (a new goal, Shuffle, Optimize) comes
@@ -2202,7 +2126,7 @@ function bankAfterSailing(list, start, o){
   const S_done = p => start.done.has(p.key);
   const isAcq = t => /^ACQUIRE:/i.test(t.raw.trim());
   const isSail = t => { const p = parseRaw(t.raw); return p.kind === 'SKILL' && p.skill === 'SAILING'; };
-  const lead = t => isAcq(t) || (t.why || '').startsWith(GP_WHY);
+  const lead = t => isAcq(t) || (t.why || '').startsWith(GP_WHY) || (t.why || '').startsWith(FOOD_WHY);   /* (the cakes a Sailing takes to sea) */
   let cur = list, s0 = null;
   for(let i = 0; i < cur.length - 1; i++){
     if(!isSail(cur[i]) || !isAcq(cur[i + 1])) continue;

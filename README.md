@@ -326,7 +326,7 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
   list's gathers and coin tasks made again, so it never brings its own second copies.
   Ironman Crafting is a molten glass gather followed by `SKILL:CRAFTING`, which blows the banked glass (the
   backend crafts from what an ironman owns): the best glass item for each level, beer glass to light orb. Items the bot's ACQUIRE can't get (cooked trout and salmon, whose raw fish isn't in its fish
-  shop; leather, which it doesn't tan; bow strings, as it picks flax but can't spin it) get no gather (the quest gets them itself), and an ACQUIRE for one is flagged.
+  shop; leather, which it doesn't tan; bow strings, as it picks flax but can't spin it; cakes, which it steals while training Thieving) get no gather (the quest gets them itself), and an ACQUIRE for one is flagged.
 - **Quest past Canifis rooftop** (part of Quest XP before training in Planner settings, on by default): Canifis rooftop (40 to 50 Agility) is a
   closely watched course and the plugin's Agility task picks the course itself, so 40 to 50 comes from
   quests instead: before any training there, every quest that gives Agility XP (or The Tourist Trap's lamp
@@ -336,7 +336,7 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
   last level) is trained there. Off, a quest is done only when it costs at most 4 times the training it saves.
   Any Agility task that trains at Canifis rooftop shows a ban-rate warning.
 - **Never Sailing straight into a gather**: the bot ends a Sailing task with a full inventory and an ACQUIRE
-  task doesn't bank first, so it could run out of room (the swordfish it just bought) and crash. A quest or
+  task doesn't bank first, so it could run out of room (food it just bought) and crash. A quest or
   skill task starts with an inventory clean-up, so one always goes between them: the Sailing, with the coin
   tasks that lead up to it, moves up to just before the quest or skill task ahead of it (kept when the list
   stays valid and about as quick), on every rebuild, Shuffle and Optimize included.
@@ -355,25 +355,18 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
   Sailing port tasks then pay for the first purchases (general store tools now have prices), with a quest
   in between (the inventory clean-up after Sailing). Coins are tracked through the list (quest costs, approximate shop prices, steel tools
   (the steel axe only after Ardougne Easy, the one way the bot's gather for it works; before that the bot keeps its axe; a logs or ore gather below 6 Woodcutting or Mining trains to 6 first, since the bot's gather fails below that),
-  coin rewards, and food). **Food is cakes now** (`ACQUIRE:Cake,10-56`): 56 stolen at a cake stall (5 Thieving,
-  no coins) before the first task that eats, which is usually the first Sailing (the bot takes food to sea now,
-  about 10 an hour by guess); the bot steals more whenever the bank drops below 10. The rest of this paragraph is
-  how food worked before (swordfish and lobsters from Alfonse the Waiter at the Shrimp and Parrot in Brimhaven,
-  bought in the shop's own ratio (3 swordfish at 104 coins and 3 lobsters at 91 a world, swordfish in whole
-  worlds of 3 and lobsters for the rest; about 97 coins each), with an `ACQUIRE:Swordfish,1-12&Lobster,1-15` gather right before the first fight the
-  bank's food won't cover (Ernest the Chicken and Client of Kourend, which the bot won't start without food). The
-  coins come from Pandemonium and Sailing port tasks only (no coin quests: Sheep Herder got bot accounts banned and
-  Ernest the Chicken needs food itself), so a new ironman list opens Thieving 5, the spade, X Marks the Spot, Pandemonium, Sailing, a quest,
-  then the food, about 5 eaten per quest that fights. Combat training at crabs (`SKILL:ATTACK`, `STRENGTH`,
-  `DEFENCE`, `RANGED`) eats food too, about 70 an hour (about 6,800 coins an hour). A list has one food
-  gather (a list with a food ACQUIRE before every crab chunk, swordfish, Strength, swordfish, Strength...,
-  crashed the client: lots of ACQUIRE tasks do). It buys at most 27 food (12 swordfish and 15 lobsters, about
-  2,600 coins), fewer if the list ahead eats less, so it is always affordable, keeping back what the next 40
-  tasks spend besides food. The bot
-  refills an ACQUIRE whenever its item drops below the min, so when that food runs out the same gather buys
-  its max again: the planner counts those refills (their coins are made before the task they happen in, the
-  food is banked) and the gather's note says how many the list makes (none for a quest list, 1 for 60 Attack
-  and Strength, about 8 for 75 Attack, Strength and Defence). Refill time isn't in the list's total. Sailing counts too: the backend's cargo tasks (Sailing
+  and coin rewards). The coins come from Pandemonium and Sailing port tasks only (no coin quests: Sheep Herder got bot
+  accounts banned and Ernest the Chicken needs food itself). **Food is cakes the bot steals while it trains Thieving**:
+  its `ACQUIRE` can't get cakes, but `SKILL:THIEVING` trains at the cake stall from 5 to 25 and banks them (fruit stalls
+  after that, with Client of Kourend done). So a list has one `SKILL:THIEVING:25` right before the first task that eats
+  (a quest that fights, combat training at crabs, or Sailing), about 300 cakes and no coins (16 XP a steal, a cake 65%
+  of the time, OSRS Wiki), and nothing is gathered for food after it, or at all once Thieving is 25. A new ironman list
+  opens Thieving 5, the spade, X Marks the Spot, Pandemonium, Thieving 25, then Sailing. A quest that fights eats about
+  5, combat training at crabs (`SKILL:ATTACK`, `STRENGTH`, `DEFENCE`, `RANGED`) about 70 an hour and Sailing about 10 an
+  hour (a guess): a list that eats more than the cakes says on that task how much and where they run out (60 Attack,
+  Strength and Defence eat about 1,600). Reordering never moves something that eats ahead of it, Max Task splits it,
+  and with Gather Quest Items off it goes, unless a later task needs the Thieving level. Lists saved with the old
+  `ACQUIRE:Cake` gather load with the Thieving task in its place. Sailing counts too: the backend's cargo tasks (Sailing
   17 to 34) pay port coin bags, about 1 coin per Sailing XP (about 18,000 coins from 17 to 34; a bot account makes 15,000
   to 20,000 from Sailing 1 to 34); stealing valuables pays about 0.85 coins per Thieving XP (a bot account made
   about 31,000 from Thieving 50 to 53); sea charting

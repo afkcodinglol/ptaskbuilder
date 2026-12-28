@@ -134,7 +134,7 @@ function load(){
         settings.lampV6 = true;
       }
       tasks = Array.isArray(d.tasks) ? d.tasks.filter(t => t && t.raw) : [];
-      tasks.forEach(t => { t.raw = fixAcquireRaw(t.raw); });
+      tasks.forEach(t => { const raw = fixAcquireRaw(t.raw); if(raw === FOOD_TASK && raw !== t.raw) t.why = `${FOOD_WHY}the bot steals and banks cakes on the way to Thieving ${CAKE_TOP} (no coins)`; t.raw = raw; });
       if(d.views && Array.isArray(d.views.list)) views = d.views;
       return;
     }
@@ -346,7 +346,7 @@ function normalizeView(){
     return [t];
   });
   const prev = tasks;
-  tasks = addAcquires(tasks, S0, opts(iron && settings.acquire ? {} : {mode:'main'}));
+  tasks = addAcquires(tasks, S0, opts(iron && settings.acquire ? {} : {mode:'main', listMode:settings.mode}));
   /* ACQUIRE tasks are made again each time: one that is the same as before keeps its uid (it is the same task) */
   const kept = new Set(tasks), pool = new Map(), key = t => t.raw + '|' + (t.why || '');
   prev.forEach(t => { if(t.uid && !kept.has(t)){ if(!pool.has(key(t))) pool.set(key(t), []); pool.get(key(t)).push(t.uid); } });
@@ -1734,7 +1734,7 @@ function applyCap(){
 /* Add or remove the ironman ACQUIRE tasks on the current list */
 function refreshAcquires(on){
   const before = tasks.length;
-  const next = on ? addAcquires(tasks, startState(), opts()) : addAcquires(tasks, startState(), opts({mode:'main'}));
+  const next = on ? addAcquires(tasks, startState(), opts()) : addAcquires(tasks, startState(), opts({mode:'main', listMode:settings.mode}));
   if(next.length === before) return 0;
   pushUndo();
   tasks = next;
@@ -2933,7 +2933,7 @@ const acqKey = name => { const n = cleanName(name).toLowerCase(); return n ? Obj
 const acqTidy = v => v.replace(/[^A-Za-z0-9 ()]/g, '').replace(/^\s+/, '').replace(/\s{2,}/g, ' ').toLowerCase().replace(/^[a-z]/, c => c.toUpperCase());
 /* (a capital first letter and the rest lowercase, as every bot item name and wiki sprite file is: iron ORE -> Iron ore) */
 /* items the bot doesn't buy or make with a skill */
-const ACQ_HOW_ITEM = {'Dragon bones':'Blue dragons, Taverley Dungeon', 'Cake':'Stolen at a cake stall', 'Soda ash':'Giant seaweed cooked first, then bought'};
+const ACQ_HOW_ITEM = {'Dragon bones':'Blue dragons, Taverley Dungeon', 'Soda ash':'Giant seaweed cooked first, then bought'};
 function acqInfo(name, S){
   const n = name.trim().toLowerCase();
   if(!n) return {cls:'', txt:'Type an item, or pick one from the list'};
@@ -4031,9 +4031,10 @@ function reorderRandomly(list, {from = 0, to = list.length, frac = 0.1, ms = 250
     });
     return n;
   };
-  /* ...an ironman's melee training stays after the quest that unlocks its adamant scimitar, and training never moves
+  /* ...an ironman's melee training stays after the quest that unlocks its adamant scimitar, what eats stays after the
+     Thieving that steals its cakes, and training never moves
      ahead of a quest that gives XP in its skill */
-  const measure = l => { const s = simulate(l, start, o); return {issues:s.issues, red:s.rows.filter(r => r.redundant).length, total:s.total, b2b:b2b(s), late:canLate(s) + weaponLate(s, o) + trainBeforeQuestXp(s)}; };
+  const measure = l => { const s = simulate(l, start, o); return {issues:s.issues, red:s.rows.filter(r => r.redundant).length, total:s.total, b2b:b2b(s), late:canLate(s) + weaponLate(s, o) + foodLate(s, o) + trainBeforeQuestXp(s)}; };
   const m0 = measure(list);
   /* blocks: each task with the gather tasks right before it; only the from..to range can move */
   const head = list.slice(0, from), tail = list.slice(to), mid = list.slice(from, to);

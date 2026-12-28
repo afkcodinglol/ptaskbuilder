@@ -350,12 +350,14 @@ function tlQuestsOnly(S0, goal, o, rng, info, st){
    needs come out. A task an ironman gather was made for only goes when the rest isn't enough. All-Rounder
    first takes only what leaves as many skills raised */
 function tlTrim(list, start, o, goal, st, missing){
-  const t0 = performance.now(), isGather = t => (t.why || '').startsWith(ACQUIRE_WHY);
+  const t0 = performance.now(), isGather = t => (t.why || '').startsWith(ACQUIRE_WHY), isFood = t => (t.why || '').startsWith(FOOD_WHY);
   let s = simulate(list, start, o);
   for(const [all, keep] of st.style === 'wide' ? [[false, true], [true, true], [false], [true]] : [[false], [true]]) for(let i = list.length - 1; i >= 0 && tlTotal(s.end) > goal && performance.now() - t0 < 1500; i--){
     const p = s.rows[i].p, over = tlTotal(s.end) - goal, cands = [];
     if(list[i].hc || isGather(list[i])) continue;
     if(!all && (i && isGather(list[i - 1]) || p.entry && list.some(t => isGather(t) && t.why.startsWith(ACQUIRE_WHY + p.entry.name)))) continue;
+    /* an ironman's cakes (Thieving to 25) stay while something left eats them */
+    if(isFood(list[i]) && s.rows.some((r, j) => foodFor(r.p, s.states[j]))) continue;
     if(levelTask(p) && !s.rows[i].redundant){
       const cur = lvl(s.states[i], p.skill);
       for(let l = Math.max(cur, p.level - over); l < p.level; l++) cands.push(l <= cur ? null : Object.assign({}, list[i], {raw:withLevel(list[i].raw, p, l)}));
@@ -363,7 +365,7 @@ function tlTrim(list, start, o, goal, st, missing){
     for(const c of cands){
       const next = c ? list.slice(0, i).concat([c], list.slice(i + 1)) : list.slice(0, i).concat(list.slice(i + 1));
       const n = simulate(next, start, o);
-      if(n.issues > s.issues || tlTotal(n.end) < goal || missing(n.end, next) > missing(s.end, list) || keep && st.ups(n.end) < st.ups(s.end)) continue;
+      if(n.issues > s.issues || foodLate(n, o) > foodLate(s, o) || tlTotal(n.end) < goal || missing(n.end, next) > missing(s.end, list) || keep && st.ups(n.end) < st.ups(s.end)) continue;
       list = next; s = n;
       break;
     }
@@ -402,7 +404,9 @@ function tlEase(list, start, o, st, include){
   return list;
 }
 /* a note that names a quest the list doesn't have (its last quests were cut) says what the task is for instead */
-function tlNotes(list, goal){
+function tlNotes(list, goal, s){
+  /* (an ironman's cakes left with nothing to eat them only count for the total) */
+  if(!s.rows.some((r, i) => foodFor(r.p, s.states[i]))) list = list.map(t => (t.why || '').startsWith(FOOD_WHY) ? Object.assign({}, t, {why:tlWhy(goal)}) : t);
   const has = new Set(list.map(t => { const e = parseRaw(t.raw).entry; return e && e.name; }));
   const named = new Set(Object.values(DB).map(e => e.name));
   return list.map(t => {
@@ -490,8 +494,10 @@ function tlBuild({start, goal, goals = {}, quests, skills, style, include = [], 
         emitOpener(P, false, route);
         const next = tlInclude(P.S, include, rng, goal, quests, over);
         if(over.qpMax && P.S.qp > over.qpMax || tlPast(S, P.S, st)) continue;
-        /* All-Rounder: room for a level in each of the other skills too */
-        const room = style === 'wide' ? Math.max(10, st.train.filter(s => lvl(next.S, s) <= st.from[s]).length + 5) : include.length ? 0 : 10;
+        /* All-Rounder: room for a level in each of the other skills too; an ironman: and for the Thieving that steals
+           the opener's food */
+        const cakes = iron ? Math.max(0, CAKE_TOP - lvl(next.S, 'THIEVING')) : 0;
+        const room = cakes + (style === 'wide' ? Math.max(10, st.train.filter(s => lvl(next.S, s) <= st.from[s]).length + 5) : include.length ? 0 : 10);
         if(tlTotal(tlGoalTrain(next.S, o, st).S) <= goal - room){ out.push(...P.out); inc = next; break; }
       }
       /* the included tasks come next, and the rest of the list makes up the levels that are left */
@@ -551,7 +557,7 @@ function tlBuild({start, goal, goals = {}, quests, skills, style, include = [], 
   /* nothing that is already done */
   const live = list.filter((x, i) => !s.rows[i].redundant);
   if(live.length < list.length){ const n = simulate(live, start, o); if(n.issues <= s.issues && missing(n.end, live) <= missing(s.end, list) && tlTotal(n.end) >= Math.min(goal, tlTotal(s.end))){ list = live; s = n; } }
-  list = tlNotes(list, goal);
+  list = tlNotes(list, goal, s);
   /* slow training still there for a quest that was cut again */
   const left = list.filter((t, i) => /^Goal: /.test(t.why || '') && levelTask(s.rows[i].p) && st.slow.has(s.rows[i].p.skill) && !info.needed.has(s.rows[i].p.skill)).length;
   info.missing = tlMissing(include, s.end, list).map(x => x.label);
