@@ -1550,7 +1550,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-28 03:25">v1.240</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-28 09:56">v1.241</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -2034,7 +2034,11 @@ q('A_PORCINE_OF_INTEREST','A Porcine of Interest',1,'n','','','SLA:1000',{rec:'M
 q('ANIMAL_MAGNETISM','Animal Magnetism',1,'i','SLA:18,CRA:19,RNG:30,WC:35','THE_RESTLESS_GHOST,ERNEST_THE_CHICKEN,PRIEST_IN_PERIL','CRA:1000,FLE:1000,SLA:1000,WC:2500');
 q('MERLINS_CRYSTAL',"Merlin's Crystal",6,'i','MAG:35,HP:20','','FM:1000');
 q('HOLY_GRAIL','Holy Grail',2,'i','ATT:20,MAG:35,HP:20','MERLINS_CRYSTAL','DEF:15300,PRA:11000',{melee:'ATT:40,STR:40',note:'Black Knight Titan is fought in melee with Excalibur: 40 Attack and 40 Strength'});
-q('DRAGON_SLAYER_I','Dragon Slayer I',2,'e','QP:32,MAG:41','','DEF:18650,STR:18650',{note:'The bot does it on a low-level account now (no 43 Prayer; the user, 2026-12-18)'});
+/* Dragon Slayer I: no 43 Prayer (the user, 2026-12-18); 5 Magic, not 41: the bot fights with water spells (the
+   user, 2026-12-28). Ironmen bring stolen cakes (5 Thieving) and rings of recoil they make from scratch: gold bars
+   mined and smelted (40 Mining, 40 Smithing, like the Gold bar gather), a sapphire ring (20 Crafting, which also
+   cuts the gem) and Lvl-1 Enchant (7 Magic) */
+q('DRAGON_SLAYER_I','Dragon Slayer I',2,'e','QP:32,MAG:5','','DEF:18650,STR:18650',{ireq:'THI:5,MAG:7,CRA:20,MIN:40,SMI:40',note:'Fought with water spells: 5 Magic and no 43 Prayer. Ironmen need 5 Thieving to steal cakes, and 7 Magic, 20 Crafting, 40 Mining and 40 Smithing to make rings of recoil'});
 q('LOST_CITY','Lost City',3,'e','CRA:31,WC:36,MAG:39','','CRA:1500,WC:1500');
 q('WHAT_LIES_BELOW','What Lies Below',1,'i','RC:35,MAG:35,HP:20,MIN:42','RUNE_MYSTERIES','DEF:2000,RC:8000');
 q('THE_DIG_SITE','The Dig Site',2,'i','AGI:10,HER:10,THI:25','DRUIDIC_RITUAL','HER:2000,MIN:15300');
@@ -5546,7 +5550,7 @@ const QUEST_GEAR = {
   ZOGRE_FLESH_EATERS:'Combat gear', LUNAR_DIPLOMACY:'Combat gear', DREAM_MENTOR:'Combat gear (no Prayer), food and 20 more food of three kinds (6, 7 and 7) for Cyrisus', FALLEN_FROM_GRACE:'Raft or skiff, combat gear and food',
   ENAKHRAS_LAMENT:'Runes for Fire Bolt, Wind Bolt and Crumble Undead (or stronger)', SPIRITS_OF_THE_ELID:'Crush, stab and slash weapons, a light source',
   MA1:'Runes or a powered staff', A_SOULS_BANE:'A weapon', THE_LOST_TRIBE:'A light source', WANTED:'A light source',
-  MONKEY_MADNESS_II:'A light source', DRAGON_SLAYER_I:'A magic or ranged weapon', IN_AID_OF_THE_MYREQUE:"Efaritay's aid or silver weaponry, food",
+  MONKEY_MADNESS_II:'A light source', DRAGON_SLAYER_I:'Runes for water spells (Water Strike or stronger), food and rings of recoil', IN_AID_OF_THE_MYREQUE:"Efaritay's aid or silver weaponry, food",
   TAI_BWO_WANNAI_TRIO:'Ranged or magic gear, or a halberd',
   DEATH_TO_THE_DORGESHUUN:'A closed light source (lantern), a weapon and food', GRIM_TALES:'Ranged or magic gear and high healing food',
   MAKING_FRIENDS_WITH_MY_ARM:'Melee or ranged gear', LAIR_OF_TARN_RAZORLOR:'Combat gear and food'

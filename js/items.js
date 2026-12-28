@@ -189,7 +189,7 @@ const QUEST_GEAR = {
   ZOGRE_FLESH_EATERS:'Combat gear', LUNAR_DIPLOMACY:'Combat gear', DREAM_MENTOR:'Combat gear (no Prayer), food and 20 more food of three kinds (6, 7 and 7) for Cyrisus', FALLEN_FROM_GRACE:'Raft or skiff, combat gear and food',
   ENAKHRAS_LAMENT:'Runes for Fire Bolt, Wind Bolt and Crumble Undead (or stronger)', SPIRITS_OF_THE_ELID:'Crush, stab and slash weapons, a light source',
   MA1:'Runes or a powered staff', A_SOULS_BANE:'A weapon', THE_LOST_TRIBE:'A light source', WANTED:'A light source',
-  MONKEY_MADNESS_II:'A light source', DRAGON_SLAYER_I:'A magic or ranged weapon', IN_AID_OF_THE_MYREQUE:"Efaritay's aid or silver weaponry, food",
+  MONKEY_MADNESS_II:'A light source', DRAGON_SLAYER_I:'Runes for water spells (Water Strike or stronger), food and rings of recoil', IN_AID_OF_THE_MYREQUE:"Efaritay's aid or silver weaponry, food",
   TAI_BWO_WANNAI_TRIO:'Ranged or magic gear, or a halberd',
   DEATH_TO_THE_DORGESHUUN:'A closed light source (lantern), a weapon and food', GRIM_TALES:'Ranged or magic gear and high healing food',
   MAKING_FRIENDS_WITH_MY_ARM:'Melee or ranged gear', LAIR_OF_TARN_RAZORLOR:'Combat gear and food'
