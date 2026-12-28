@@ -842,7 +842,7 @@ function tlRender(){
 }
 function tlFoot(){
   const has = tl.tasks.length > 0, k = tasks.length;
-  $('#tlAdd').disabled = !has || tl.busy;
+  ['#tlAdd', '#tlCopy', '#tlExport'].forEach(id => { $(id).disabled = !has || tl.busy; });
   $('#tlRandom').disabled = tl.busy;
   $('#tlUndo').disabled = !tl.undo.length || tl.busy;
   $('#tlAdd').textContent = has ? `Add ${tl.tasks.length} Task${tl.tasks.length === 1 ? '' : 's'}` : 'Add To List';
@@ -908,6 +908,9 @@ function bindTotalGoal(){
   new MutationObserver(() => { if(pickTo && $('#tlPickModal').classList.contains('modal-hidden')){ pickTo = null; tlRefresh(); } })
     .observe($('#tlPickModal'), {attributes:true, attributeFilter:['class']});
   $('#tlAdd').addEventListener('click', tlAdd);
+  /* the list here as text, without adding it to yours */
+  $('#tlCopy').addEventListener('click', () => copyText(tlSig(tl.tasks), `Copied ${tl.tasks.length} task${tl.tasks.length === 1 ? '' : 's'}`));
+  $('#tlExport').addEventListener('click', () => openExport(tl.tasks));
 }
 bindTotalGoal();
 renderBaseGoals();

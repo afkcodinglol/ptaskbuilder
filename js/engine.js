@@ -842,7 +842,7 @@ function createPlanner(start, o){
     return false;
   }
   P.excluded = excluded;
-  /* prerequisite quests, plus ironman-only ones (The Feud's adamant scimitar before Shadow of the Storm) */
+  /* prerequisite quests, plus ironman-only ones (Children of the Sun before Imp Catcher) */
   const preOf = e => {
     let p = o.mode === 'iron' && (e.ipre || []).length ? e.pre.concat(e.ipre) : e.pre;
     /* Gather Quest Items on: the quest that unlocks its gathers (Children of the Sun for dyes) comes first */
@@ -1189,16 +1189,16 @@ function createPlanner(start, o){
     unlockTried.add(k);
     return {unlock:[k], why:`Agility XP instead of training at Canifis rooftop: +${Math.round(g).toLocaleString()} Agility`};
   }
-  /* Ironman melee weapon: The Feud gives an adamant scimitar (the bot loots it), so it is done before any manual
-     Attack, Strength or Defence training at crabs, for the weapon, not its XP: its 30 Thieving and 35 Magic
-     are planned first if needed. Only once the scimitar can be wielded (30 Attack: the combat route's
-     Waterfall Quest gets there). Mains buy their weapons. */
+  /* Ironman melee weapon: an adamant scimitar is acquired (meleeGear, items.js) before any manual Attack, Strength
+     or Defence training at crabs, and its shop takes Children of the Sun, so that quest comes first. Only once
+     the scimitar can be wielded (30 Attack: the combat route's Waterfall Quest gets there). Mains buy their
+     weapons. (The Feud gives none: the user, 2026-12-28.) */
   function weaponStep(s){
-    if(o.mode !== 'iron' || !MELEE_TRAIN.has(s) || lvl(S, 'ATTACK') < 30) return null;
+    if(!weaponGather(o) || !MELEE_TRAIN.has(s) || lvl(S, 'ATTACK') < MELEE_WEAPON_ATTACK) return null;
     const k = WEAPON_QUEST;
     if(S.done.has(k) || unlockTried.has(k) || excluded(k, true)) return null;
     unlockTried.add(k);
-    return {unlock:[k], why:'Adamant scimitar from The Feud (the bot loots it) before combat training'};
+    return {unlock:[k], why:'Unlocks the shop with the adamant scimitar (Fortis Blacksmith) before combat training'};
   }
   /* Quest XP before training (the user's rule): train a skill until a quest that gives XP in it opens up,
      do that quest and every other quest the account can do that gives that skill's XP, then train on. No
@@ -1741,10 +1741,13 @@ const IRON_COMBAT_ROUTE = [
   ['TREE_GNOME_VILLAGE', 'Attack XP'],
   ['FIGHT_ARENA', 'Attack to 40 and Thieving XP']];
 const ROUTE_WHY = 'Ironman combat route: ';
-/* Ironman melee weapon: The Feud's adamant scimitar (the bot loots it) comes before manual Attack, Strength
-   and Defence training (weaponStep); reordering (spreadTraining, the shuffle) keeps that training after it */
+/* Ironman melee weapon: an adamant scimitar, acquired before manual Attack, Strength and Defence training
+   (meleeGear, items.js). Fortis Blacksmith in Varlamore sells it (2,560 coins, OSRS Wiki), so Children of the
+   Sun comes first (weaponStep; the user, 2026-12-28); reordering (spreadTraining, the shuffle) keeps that
+   training after the quest. Only with Gather Quest Items on: nothing is acquired without it */
 const MELEE_TRAIN = new Set(['ATTACK', 'STRENGTH', 'DEFENCE']);
-const WEAPON_QUEST = 'QUEST:THE_FEUD';
+const WEAPON_QUEST = 'QUEST:CHILDREN_OF_THE_SUN', MELEE_WEAPON = 'Adamant scimitar', MELEE_WEAPON_ATTACK = 30;
+const weaponGather = o => o.mode === 'iron' && !!o.gatherReqs;
 /* Training that comes before a quest giving XP (or a lamp) in the same skill, counted per pair: a reorder must
    not add any (quest XP comes first, the training tops up to the level after it). Pairs already in a list
    (training to a level a quest needs, the quest then giving XP in it: Sleeping Giants' 15 Smithing) stay. */
@@ -1762,14 +1765,14 @@ function trainBeforeQuestXp(s){
   });
   return n;
 }
-/* Ironman melee training rows (with the scimitar wieldable: 30 Attack) that come before The Feud in a list
-   that has it: what a reorder must not add */
+/* Ironman melee training rows (with the scimitar wieldable: 30 Attack) that come before its unlock quest in a
+   list that has it: what a reorder must not add */
 function weaponLate(s, o){
-  if(o.mode !== 'iron') return 0;
+  if(!weaponGather(o)) return 0;
   const fi = s.rows.findIndex(r => r.p.key === WEAPON_QUEST && !r.redundant);
   if(fi < 0) return 0;
   let n = 0;
-  for(let i = 0; i < fi; i++){ const p = s.rows[i].p; if(p.kind === 'SKILL' && MELEE_TRAIN.has(p.skill) && lvl(s.states[i], 'ATTACK') >= 30) n++; }
+  for(let i = 0; i < fi; i++){ const p = s.rows[i].p; if(p.kind === 'SKILL' && MELEE_TRAIN.has(p.skill) && lvl(s.states[i], 'ATTACK') >= MELEE_WEAPON_ATTACK) n++; }
   return n;
 }
 const QUEST_ROUTES = {
@@ -2075,8 +2078,8 @@ function spreadTraining(list, start, o, recent, noBal, sail = 2){
     if(Object.values(streams).reduce((a, q) => a + q.length, 0) < 3) return false;
     const pend = pendingSkills();
     if(Object.keys(e.xp || {}).some(s => pend.has(s))) return false;
-    /* The Feud is not held back while an ironman's melee training (which waits for its scimitar) is to come */
-    if(it.p.key === WEAPON_QUEST && o.mode === 'iron' && [...MELEE_TRAIN].some(s => pend.has(s))) return false;
+    /* the scimitar's unlock quest is not held back while an ironman's melee training (which waits for it) is to come */
+    if(it.p.key === WEAPON_QUEST && weaponGather(o) && [...MELEE_TRAIN].some(s => pend.has(s))) return false;
     /* a quest that unlocks a training method still to be used (an ironman's Herblore) is not held back */
     if([...pend].some(s => (METHODS[s] || []).some(m => m.pre.includes(it.p.key)))) return false;
     /* nothing after it may need it, or the XP it gives (Roving Elves' Strength for Holy Grail) */
@@ -2112,16 +2115,16 @@ function spreadTraining(list, start, o, recent, noBal, sail = 2){
     /* a repeating task or minigame waits for what it needs (compost runs after Bone Voyage) */
     if(it.p.kind === 'ACTIVITY' && it.p.entry && missingReqs(it.p.entry, S, o).some(m => !m.rec)) return false;
     if(lvl(S, it.p.skill) >= it.p.level) return true;
-    /* ironman melee training planned after The Feud (its adamant scimitar) stays after it */
-    if(o.mode === 'iron' && MELEE_TRAIN.has(it.p.skill) && it.p.kind === 'SKILL' && base.states[it.i].done.has(WEAPON_QUEST) && !S.done.has(WEAPON_QUEST)) return false;
+    /* ironman melee training planned after the scimitar's unlock quest stays after it */
+    if(weaponGather(o) && MELEE_TRAIN.has(it.p.skill) && it.p.kind === 'SKILL' && base.states[it.i].done.has(WEAPON_QUEST) && !S.done.has(WEAPON_QUEST)) return false;
     /* Wintertodt planned after 50 Woodcutting (magic log rolls) stays after it */
     if(it.p.methodId === 'WT' && lvl(base.states[it.i], 'WOODCUTTING') >= 50 && lvl(S, 'WOODCUTTING') < 50) return false;
     if(it.p.methodId){ const m = METHOD_BY_ID[it.p.methodId]; if(m && lvl(S, it.p.skill) < m.from) return false; }
     const m = taskMinutes(S, it.p, o);
     return isFinite(m) && m <= (loose ? it.mins * 1.15 + 5 : it.mins * 1.05 + 1);
   };
-  /* an ironman's melee training never jumps ahead of The Feud (its adamant scimitar) */
-  const waitsForWeapon = (h, m) => o.mode === 'iron' && m.p.key === WEAPON_QUEST && h.p.kind === 'SKILL' && MELEE_TRAIN.has(h.p.skill);
+  /* an ironman's melee training never jumps ahead of the quest that unlocks its adamant scimitar */
+  const waitsForWeapon = (h, m) => weaponGather(o) && m.p.key === WEAPON_QUEST && h.p.kind === 'SKILL' && MELEE_TRAIN.has(h.p.skill);
   /* a chunk may jump ahead of the not-yet-placed tasks before its barrier only if none of them feed its skill */
   /* loose: quests that give only a little XP in the skill (under a tenth of the chunk: A Shell of a Friend's
      2,500 Construction) don't hold it back */

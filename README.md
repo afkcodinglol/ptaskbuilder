@@ -47,6 +47,7 @@ Use it online at **https://afkcodinglol.github.io/ptaskbuilder/**, or run it off
    (see Slayer trains combat below).
    **Total Level Goal**, under those, opens a window that makes a random list for a total level you type.
    Randomize makes another one, and the list, its end stats and its time are shown before anything is added.
+   Copy List and Export List take the list as text without adding it to yours.
    Under it, Quest Points and each combat stat (Attack, Strength, Defence, Ranged, Magic, Prayer) are optional
    goals. Quests are picked until the quest points are reached, and never go more than 5 past them unless your
    included tasks need more (with Questing off they are only a limit). Each stat with a goal is trained to it,
@@ -187,11 +188,12 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
 - **Ironman combat route**: instead of training early combat on crabs, fresh ironmen do X Marks the Spot,
   Client of Kourend, Witch's House, Waterfall Quest, Tree Gnome Village and Fight Arena in that order
   (9 Magic, 30 Strength, 40 Attack) whenever the plan needs combat stats, and otherwise when it is no slower.
-- **Adamant scimitar before combat training**: The Feud gives an adamant scimitar (the bot loots it), so on an
-  ironman it is done before any Attack, Strength or Defence training at crabs, for the weapon rather than its
-  XP: its 30 Thieving and 35 Magic are planned first if needed. Only once the scimitar can be wielded (30
-  Attack, which the combat route reaches). Spreading the training and Shuffle never move melee training ahead
-  of it. Mains buy their weapons, so nothing changes there.
+- **Adamant scimitar before combat training**: with Gather Quest Items on, an ironman acquires an adamant
+  scimitar (`ACQUIRE:Adamant scimitar,1-1`, 2,560 coins at Fortis Blacksmith in Varlamore) right before its
+  first Attack, Strength or Defence training at crabs. Children of the Sun unlocks the shop, so it is planned
+  first. Only once the scimitar can be wielded (30 Attack, which the combat route reaches). Spreading the
+  training and Shuffle never move melee training ahead of that quest. Mains buy their weapons, so nothing
+  changes there.
 - **Goal levels after questing**: quests are the XP boost toward a goal level, never the other way round. A
   goal-level training task ("Goal: ..." or "Your goal: ...") goes after every quest in the list that gives XP (or
   a lamp) in its skill, so the training only tops up what the quests leave (and goes if the quests get there on

@@ -240,7 +240,7 @@ const SHOP_PRICE = {'Air rune':5, 'Water rune':5, 'Earth rune':5, 'Fire rune':5,
   'Black platebody':3840, 'Black platelegs':1920, 'Steel platebody':2000, 'Steel platelegs':1000, 'Cooked meat':4, 'Cup of tea':10,
   'Spice':230, 'Iron spear':91, 'Mithril axe':520, 'Steel full helm':715,
   /* hardcore armour (OSRS Wiki: Barbarian Village Helmet Shop, Horvik and Fortis Blacksmith, Louie) */
-  'Mithril full helm':1430, 'Mithril platebody':5200, 'Mithril platelegs':2600, 'Staff of fire':1500, 'Oak plank':250, 'Teak plank':500, 'Mahogany plank':1500,
+  'Mithril full helm':1430, 'Mithril platebody':5200, 'Mithril platelegs':2600, 'Adamant scimitar':2560, 'Staff of fire':1500, 'Oak plank':250, 'Teak plank':500, 'Mahogany plank':1500,
   'Oak longbow':160, 'Willow longbow':320, 'Ring mould':5, 'Sapphire':250};
 /* Stealing valuables (Civitas illa Fortis, 50 Thieving, Children of the Sun) is the ironman coin
    method: 45 Thieving XP and 55 coins per valuable (OSRS Wiki), about 1.2 coins per XP on paper, but a bot
@@ -524,6 +524,7 @@ const ACQUIRE_ITEMS = (() => {
   add('Bronze axe|Steel longsword|Steel mace|Steel warhammer|Steel dagger|Black dagger|Mithril 2h sword');
   add('Black full helm|Black platebody|Black platelegs|Steel platebody|Steel platelegs');
   add('Mithril full helm|Mithril platebody|Mithril platelegs');   /* hardcore ironman armour */
+  add('Adamant scimitar', '', 'CHILDREN_OF_THE_SUN');   /* melee training (meleeGear): Fortis Blacksmith, Varlamore (the user, 2026-12-28) */
   /* Imp Catcher's beads: the backend's ACQUIRE gets them on an ironman only once Children of the Sun is done (the user, 2026-12-10) */
   add('Black bead|Yellow bead|Red bead|White bead', '', 'CHILDREN_OF_THE_SUN');
   /* dyes: the backend's ACQUIRE buys them on an ironman only once Children of the Sun is done (the user, 2026-12-12);
@@ -1177,14 +1178,18 @@ function addAcquires(list, start, o){
   let birdSeeds = false;
   /* ironman glassblowing tasks go back to the Crafting task they were made from, and are made again */
   const seenGlass = new Set();
+  /* rows this pass makes itself (coins, hardcore safety): dropped here and made again */
+  const remade = w => [GP_WHY, UNSTRUNG_WHY, HC_WHY].some(x => (w || '').startsWith(x));
   list = list.flatMap(t => {
+    /* a quest of the list's own that was pulled forward for one of those stays in the list */
+    if(t.own !== undefined){ const {own, ...rest} = t; return [remade(t.why) ? Object.assign(rest, {why:own}) : rest]; }
     if(!t.glass) return [t];
     if(seenGlass.has(t.glass.id)) return [];
     seenGlass.add(t.glass.id);
     return [{raw:t.glass.raw, why:t.glass.why}];
   });
   const base = list.filter(t => !((t.raw.toUpperCase().startsWith('ACQUIRE:') || t.raw.toUpperCase().startsWith('MINIGAME:WINTERTODT:')) && (t.why || '').startsWith(ACQUIRE_WHY))
-    && !(t.why || '').startsWith(GP_WHY) && !(t.why || '').startsWith(UNSTRUNG_WHY) && !(t.why || '').startsWith(HC_WHY));
+    && !remade(t.why));
   if(o.mode !== 'iron') return base;
   base.splice(0, base.length, ...foundryBeforeGear(base, start, o));
   const S = cloneState(start);
@@ -1376,6 +1381,18 @@ function addAcquires(list, start, o){
      helm, platebody and platelegs (about 9,200 coins; the bot wears the best gear it has). 5 Defence and
      steel first was a waste of coins (the user). Not on a pure (no Defence). */
   let hcBusy = false, hcDone = false;
+  /* The adamant scimitar for an ironman's melee training: acquired once, right before the first Attack, Strength
+     or Defence task with 30 Attack (to wield it) after Children of the Sun (its shop) */
+  const wantsWeapon = (p, at) => weaponGather(o) && p.kind === 'SKILL' && MELEE_TRAIN.has(p.skill) && lvl(at, p.skill) < p.level && lvl(at, 'ATTACK') >= MELEE_WEAPON_ATTACK
+    && !gotTool.has(MELEE_WEAPON) && !(stock(MELEE_WEAPON) > 0);
+  const meleeGear = p => {
+    if(!wantsWeapon(p, S) || !canAcquire(MELEE_WEAPON, S)) return;
+    const price = SHOP_PRICE[MELEE_WEAPON];
+    gotTool.add(MELEE_WEAPON);
+    if(price > coins) earnCoins(price, `an adamant scimitar for combat training (${price.toLocaleString()} coins)`);
+    pushGather(`ACQUIRE:${acquireName(MELEE_WEAPON)},1-1`, `${ACQUIRE_WHY}combat training: adamant scimitar (${price.toLocaleString()} coins, Fortis Blacksmith in Varlamore), the bot's weapon from here on`, {name:MELEE_WEAPON, tool:true});
+    coins -= price;
+  };
   const hcGear = () => {
     if(hcDone || hcBusy || o.mode !== 'iron' || !o.hardcore || o.defPure) return;
     if((o.lvMax || {}).DEFENCE && o.lvMax.DEFENCE < HC_DEFENCE) return;   /* a Defence goal under what the armour needs */
@@ -1388,6 +1405,12 @@ function addAcquires(list, start, o){
       if(cost > coins) earnCoins(cost, `mithril armour for hardcore safety (${cost.toLocaleString()} coins)`);
       if(lvl(S, 'DEFENCE') < HC_DEFENCE){
         const raw = `SKILL:DEFENCE:${HC_DEFENCE}`, pd = parseRaw(raw), m = taskMinutes(S, pd, o);
+        /* the scimitar's shop takes a quest: done first, wherever the list has it */
+        if(wantsWeapon(pd, S) && !S.done.has(WEAPON_QUEST) && !busy.has(WEAPON_QUEST) && !o.noQuests){
+          coinKeys.add(WEAPON_QUEST);
+          doQuest({raw:WEAPON_QUEST, why:`${HC_WHY}unlocks the shop with the adamant scimitar (Fortis Blacksmith) for this training`}, parseRaw(WEAPON_QUEST));
+        }
+        meleeGear(pd);
         paySupplies(pd);
         out.push({raw, why:`${HC_WHY}${HC_DEFENCE} Defence to wear mithril armour (40 Attack and 30 Strength reached)`});
         applyTask(S, pd); placed(pd, m);
@@ -1416,6 +1439,7 @@ function addAcquires(list, start, o){
   };
   const doQuest = (t, p) => {
     if(busy.has(p.key) || S.done.has(p.key)) return;
+    if(remade(t.why)){ const mine = base.find(x => parseRaw(x.raw).key === p.key); if(mine) t = Object.assign({}, t, {own:mine.why || ''}); }
     busy.add(p.key);
     hcGear();
     const impFight = p.entry.id === 'IMP_CATCHER' && (IRON_QUEST_ITEMS[p.entry.id] || []).some(it => canAcquire(it.name, S));
@@ -1607,6 +1631,7 @@ function addAcquires(list, start, o){
     if(p.skill && STEEL_TOOL[p.skill] && (p.kind === 'SKILL' || p.kind === 'ACTIVITY')) steelFor.add(p.skill);
   });
   steelFor.forEach(sk => spend += TOOL_PRICE[STEEL_TOOL[sk]]);
+  if(base.some((t, bi) => wantsWeapon(parseRaw(t.raw), sim0.states[bi]))) spend += SHOP_PRICE[MELEE_WEAPON];
   /* coin quests not in the list yet can be pulled in before any thieving */
   const inBase = new Set(base.map(t => parseRaw(t.raw).key));
   COIN_QUESTS.forEach(id => { const k = 'QUEST:' + id; if(!start.done.has(k) && !inBase.has(k)) income += COIN_REWARDS[id] - questCost(id); });
@@ -1829,6 +1854,7 @@ function addAcquires(list, start, o){
       continue;
     }
     /* Giants' Foundry names the alloy of the bars just gathered (MINIGAME:GF:50:IRON_STEEL) */
+    meleeGear(p);
     const n0 = out.length, alloy = gatherSupplies(p);
     if(p.methodId === 'GF' && (t.why || '').includes('the bank holds')) t = Object.assign({}, t, {why:t.why.replace(GF_GEAR_RE, '')});
     if(alloy){

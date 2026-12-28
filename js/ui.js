@@ -3301,8 +3301,9 @@ function doImport(mode){
   renderAll();
   toast(`Loaded ${loaded} task${loaded === 1 ? '' : 's'}${dups ? `; ${dups} duplicate${dups === 1 ? '' : 's'} removed (the earliest copy kept)` : ''}${left ? `; ${left} left out (they give or need Defence XP, and Pure is on)` : ''}`, left ? 'warn' : '');
 }
-function openExport(){
-  $('#exportText').value = tasks.map(t => t.raw).join('\n');
+/* a list's tasks as text (the main list's, or the one given) */
+function openExport(list){
+  $('#exportText').value = (Array.isArray(list) ? list : tasks).map(t => t.raw).join('\n');
   openModal('#exportModal');
 }
 
@@ -4030,7 +4031,7 @@ function reorderRandomly(list, {from = 0, to = list.length, frac = 0.1, ms = 250
     });
     return n;
   };
-  /* ...an ironman's melee training stays after The Feud (its adamant scimitar), and training never moves
+  /* ...an ironman's melee training stays after the quest that unlocks its adamant scimitar, and training never moves
      ahead of a quest that gives XP in its skill */
   const measure = l => { const s = simulate(l, start, o); return {issues:s.issues, red:s.rows.filter(r => r.redundant).length, total:s.total, b2b:b2b(s), late:canLate(s) + weaponLate(s, o) + trainBeforeQuestXp(s)}; };
   const m0 = measure(list);
