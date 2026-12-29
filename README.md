@@ -451,9 +451,9 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
   `STRIKE_HP` in js/items.js.
 - **Imp Catcher on ironmen**: the beads are an ACQUIRE, which the backend can only do once Children of the Sun
   is done, so the quest and its bead gather wait for it. The four beads are one gather, directly before the
-  quest, so the bot hands them in while they're still in its inventory. The bot kills imps for them with Fire
-  Strike (13 Magic, which the planner reaches first), so a staff of fire (once, 1,500 coins) and 300 mind runes
-  are gathered first, with food, and the coins for them are made beforehand: two of each bead is about 90 kills.
+  quest, so the bot hands them in while they're still in its inventory. The bot kills imps for them with Wind
+  Strike (13 Magic, which the planner reaches first; it hits up to 8 there), so the staff of air above and 300 mind
+  runes are gathered first, with food, and the coins for them are made beforehand: two of each bead is about 90 kills.
 - **Dragon Slayer I on ironmen**: the bot fights with Water Strike and rings of recoil it makes itself, so with
   Gather Quest Items on, everything for them is gathered right before the quest: a ring mould, gold bars (mined
   and smelted), cut sapphires (gem shops), cosmic runes, and the water, air and mind runes for 300 casts in one

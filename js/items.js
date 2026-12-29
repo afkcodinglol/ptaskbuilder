@@ -290,11 +290,11 @@ function valuablesShards(S, target){
 const FOOD_PER_FIGHT = 5, CAKE_FROM = 5, CAKE_TOP = 25, CAKES_PER_THIEVING_XP = 0.65 / 16;
 const FOOD_WHY = 'Food: ', FOOD_TASK = `SKILL:THIEVING:${CAKE_TOP}`;
 /* hardcore ironman armour (hcGear): mithril, worn once the early quests reach these levels */
-const HC_WHY = 'Hardcore safety: ';
+const HC_WHY = 'Hardcore safety: ';   /* the Defence task it adds: made again on every plan */
 /* Imp Catcher's beads on an ironman: the gather keeps one of each, so two of each colour (about 90 imp kills
-   at 5/128 a colour). Fire Strike (13 Magic, max hit 8) kills an imp in 2 or 3 casts, Wind Strike (max hit 2)
-   in about 10, so a staff of fire and 300 mind runes (the user, 2026-12-10) */
-const IMP_STAFF = 'Staff of fire', IMP_RUNES = 300;   /* the Defence task it adds: made again on every plan */
+   at 5/128 a colour). At 13 Magic, Wind Strike hits up to 8 like Fire Strike and kills an imp in 2 or 3 casts, so
+   300 mind runes, with the staff of air the other quest fights use (the user, 2026-12-28) */
+const IMP_RUNES = 300;
 const HC_DEFENCE = 20, HC_ARMOUR = ['Mithril full helm', 'Mithril platebody', 'Mithril platelegs'], HC_READY = {ATTACK:40, STRENGTH:30};
 /* banked cakes */
 const foodHave = items => (items || {}).cake || 0;
@@ -408,7 +408,7 @@ const IRON_EXTRA_ITEMS = {
    Left out, where Magic doesn't work or something else has to win the fight: Priest in Peril and The Slug Menace
    (immune), Recruitment Drive and Roving Elves (nothing may be brought in), Demon Slayer and Shadow of the Storm
    (Silverlight), Fairytale I (magic secateurs), Temple of Ikov (ice arrows), Spirits of the Elid and A Soul's Bane
-   (melee weapons), the ogre bow birds and the underwater crabs. Imp Catcher and Dragon Slayer I have their own */
+   (melee weapons), the ogre bow birds and the underwater crabs. Dragon Slayer I has its own (Water Strike) */
 const STRIKE_HP = Object.fromEntries(`
 BIOHAZARD:19 SHIELD_OF_ARRAV:20 TAI_BWO_WANNAI_TRIO:20 MOURNINGS_END_PART_I:19 GHOSTS_AHOY:32 A_RUFF_SITUATION:33
 MUDFOOTS_BIG_ADVENTURE:33 VAMPYRE_SLAYER:35 ELEMENTAL_WORKSHOP_I:35 A_PORCINE_OF_INTEREST:40 CREATURE_OF_FENKENSTRAIN:40
@@ -433,8 +433,9 @@ const STRIKE_MORE = {
 };
 for(const [id, hp] of Object.entries(STRIKE_HP)) IRON_EXTRA_ITEMS[id] = (id === 'LOST_CITY' ? [] : [{name:STRIKE_STAFF, qty:1, use:'Wind Strike in quest fights (free air runes), bought once'}])
   .concat([{name:STRIKE_RUNE, qty:Math.ceil(hp / 50) * 50, use:'Wind Strike'}], (STRIKE_MORE[id] || []).map(([name, qty, use]) => ({name, qty, use})));
+IRON_EXTRA_ITEMS.IMP_CATCHER = [{name:STRIKE_STAFF, qty:1, use:'Wind Strike in quest fights (free air runes), bought once'}, {name:STRIKE_RUNE, qty:IMP_RUNES, use:'Wind Strike on the imps'}];
 /* whether a quest's fights are won with the staff (what an ironman needs the coins for it by) */
-const usesStaff = e => !!e && e.type === 'QUEST' && e.id in STRIKE_HP && e.id !== 'LOST_CITY';
+const usesStaff = e => !!e && e.type === 'QUEST' && (e.id in STRIKE_HP || e.id === 'IMP_CATCHER') && e.id !== 'LOST_CITY';
 /* every quest's items on an ironman: the wiki's and the extras above, an item in both counted once */
 const IRON_QUEST_ITEMS = Object.assign({}, QUEST_ITEMS);
 for(const [id, extra] of Object.entries(IRON_EXTRA_ITEMS)){
@@ -558,8 +559,8 @@ const ACQUIRE_ITEMS = (() => {
   add('Purple dye');   /* the backend's ACQUIRE buys it in Ardougne (the user, 2026-12-12) */
   /* rings of recoil (Dragon Slayer I): moulds from crafting shops, cut sapphires from gem shops (Al Kharid, Falador; OSRS Wiki) */
   add('Ring mould|Sapphire');
-  add('Staff of air');   /* Zaff's Superior Staffs (Varrock): quest fights (STRIKE_HP) */
-  add('Staff of fire');   /* Zaff's Superior Staffs (Varrock): Fire Strike on the imps for those beads */
+  add('Staff of air');   /* Zaff's Superior Staffs (Varrock): quest fights (STRIKE_HP) and the imps for those beads */
+  add('Staff of fire');   /* Zaff's too */
   add('Cooked meat', '', 'PLAGUE_CITY');   /* West Ardougne general store */
   add('Cup of tea|Spice|Iron spear|Mithril axe|Steel full helm', '', 'CHILDREN_OF_THE_SUN');   /* Varlamore shops */
   add('Potato seed|Onion seed|Cabbage seed|Marigold seed');
@@ -1436,20 +1437,6 @@ function addAcquires(list, start, o){
       }
     } finally { hcBusy = false; }
   };
-  /* Imp Catcher on an ironman: the bot kills imps for the beads with Fire Strike, so a staff of fire (once)
-     and mind runes are gathered first, and food: it fights (the user, 2026-12-10) */
-  const impSupplies = () => {
-    const staff = !gotTool.has(IMP_STAFF) && !stock(IMP_STAFF);
-    const cost = (staff ? SHOP_PRICE[IMP_STAFF] : 0) + IMP_RUNES * SHOP_PRICE['Mind rune'];
-    if(cost > coins) earnCoins(cost, `a staff of fire and mind runes for the imps (Imp Catcher's beads, about ${cost.toLocaleString()} coins)`);
-    if(staff){
-      pushGather(`ACQUIRE:${IMP_STAFF},1-1`, `${ACQUIRE_WHY}Imp Catcher: ${IMP_STAFF.toLowerCase()} (${SHOP_PRICE[IMP_STAFF].toLocaleString()} coins, Zaff's in Varrock), for Fire Strike on the imps`, {name:IMP_STAFF, tool:true});
-      gotTool.add(IMP_STAFF);
-    }
-    const min = stock('Mind rune') + 1;
-    pushGather(`ACQUIRE:Mind rune,${min}-${min + IMP_RUNES}`, `${ACQUIRE_WHY}Imp Catcher: ${IMP_RUNES} mind runes for Fire Strike on the imps (the beads), ${min} kept so it does not trigger again`, {name:'Mind rune'});
-    coins -= cost;
-  };
   const doQuest = (t, p) => {
     if(busy.has(p.key) || S.done.has(p.key)) return;
     if(remade(t.why)){ const mine = base.find(x => parseRaw(x.raw).key === p.key); if(mine) t = Object.assign({}, t, {own:mine.why || ''}); }
@@ -1462,7 +1449,6 @@ function addAcquires(list, start, o){
     const held = COINS_HELD[p.entry.id] || 0;
     if(held > coins) earnCoins(held, `${p.entry.name} (the bot wants ${held.toLocaleString()} coins banked)`);
     if(fights) foodFirst(FOOD_PER_FIGHT);
-    if(impFight) impSupplies();
     /* the coins for a quest's ironman extras (staff of air, fight runes, rings of recoil) and the quest itself all
        at once, so no coin task lands between the gathers */
     const kit = extraCost(p.entry.id);
@@ -2205,7 +2191,8 @@ function bankAfterSailing(list, start, o){
     /* (Thieving that steals the cakes it takes to sea stays ahead of it as well) */
     const cakes = k => { const p = parseRaw(cur[k].raw); return p.kind === 'SKILL' && p.skill === 'THIEVING' && lvl(s0.states[k], 'THIEVING') < CAKE_TOP && !(cur[k].why || '').startsWith(BANK_WHY); };
     let j = i - 1;
-    while(j >= 0 && (lead(cur[j]) || cakes(j))) j--;
+    /* (nothing goes between Imp Catcher and its beads) */
+    while(j >= 0 && (lead(cur[j]) || cakes(j) || parseRaw(cur[j].raw).key === 'QUEST:IMP_CATCHER')) j--;
     const T = j >= 0 ? cur[j] : null, pt = T && parseRaw(T.raw);
     /* never the quest that paid for the coin tasks or the task that opened the bank (X Marks the Spot, Thieving 5) */
     if(T && pt.kind !== 'STARTER' && !isSail(T) && !isCoinWhy(T.why) && !(T.why || '').startsWith(BANK_WHY) && ok(cur.slice(0, j).concat(cur.slice(j + 1, i + 1), [T], cur.slice(i + 1)))) continue;
