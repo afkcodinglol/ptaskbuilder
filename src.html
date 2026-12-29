@@ -797,6 +797,11 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .tl-style .set-tile:not(:has(> input:checked)) img{filter:grayscale(.55) brightness(.8) drop-shadow(1px 1px 0 rgba(0,0,0,.8))}
 .tl-style .set-tile .t{font-size:.76rem;white-space:nowrap}
 .tl-style .set-tile:has(> input:focus-visible){outline:2px solid #ff981f;outline-offset:-2px}
+.tl-acct{grid-template-columns:repeat(6,1fr);gap:4px}
+.tl-acct .set-tile{grid-column:span 2;gap:5px;padding:6px 3px}
+.tl-acct .set-tile:nth-child(n+4){grid-column:span 3}
+.tl-acct .set-tile img{width:15px;height:15px}
+.tl-acct .set-tile .t{font-size:.66rem}
 #tlStyleNote{line-height:1.45}
 .tl-inchead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
 .tl-inchead .osw-btn{padding:4px 12px;font-size:.72rem}
@@ -819,8 +824,9 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .tlp-list .lib-item.picked{background:linear-gradient(#55472c,#3b3020);box-shadow:inset 0 0 0 1px #a88f55}
 @media (max-width:760px){.tlp-cols{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.tlp-side{margin-top:0}.tlp-side .tl-inc{max-height:110px}.tlp-main .osw-tabs{flex-wrap:wrap}}
 .tl-togs{display:grid;gap:6px}
-.tl-togs .set-tile{padding:5px 9px}
-.tl-togs .set-ic{flex-basis:38px;height:30px}
+.tl-togs .set-tile{padding:3px 9px}
+.tl-togs .set-ic{flex-basis:36px;height:27px}
+.tl-togs .set-tile.tl-off{opacity:.45;cursor:not-allowed}
 .tl-h{font-weight:700;font-size:.84rem;color:#ff981f}
 .tl-stats{flex:none}
 .tl-stats .skfoot{flex-wrap:wrap;gap:2px 8px}
@@ -851,7 +857,7 @@ input:checked + .set-sw::after{transform:translateX(24px);background:linear-grad
 .tl-foot{align-items:center;flex-wrap:wrap}
 .tl-note{flex:1 1 150px;font-size:.7rem;color:#c8b48a}
 .bg-btn.tl-btn{grid-column:1/-1}
-@media (max-width:1180px){.tl-cols{grid-template-columns:270px minmax(0,1fr) 192px;gap:10px}}
+@media (max-width:1180px){.tl-cols{grid-template-columns:270px minmax(0,1fr) 192px;gap:10px}.tl-acct .set-tile{gap:3px;padding:6px 2px}.tl-acct .set-tile .t{font-size:.62rem}}
 @media (max-width:820px){.osw-tl{height:92vh}.tl-right{flex:none;overflow:visible}.tl-cols{display:flex;flex-direction:column;overflow-y:auto}.tl-side{flex:none;overflow:visible}.tl-main{flex:none;height:64vh}.osw-tl .card-title-row{flex-wrap:wrap}.osw-tl .card-raw{white-space:normal;overflow-wrap:anywhere}}
 .rw-head{grid-column:1/-1;margin:4px 2px -2px;font-weight:700;font-size:.8rem;color:#ff981f;border-bottom:1px solid #1c1710;box-shadow:0 1px 0 #57493a;padding-bottom:3px}
 .rw-head:first-child{margin-top:0}
@@ -1717,6 +1723,16 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
         <button class="osw-btn tl-roll" id="tlRandom" type="button"><img src="https://oldschool.runescape.wiki/images/Dice_(6).png" alt="">Randomize</button>
       </div>
       <div class="tl-stylebox">
+        <div class="tl-h" id="tlAcctH">Account Type</div>
+        <div class="tl-style tl-acct" id="tlAcct" role="radiogroup" aria-labelledby="tlAcctH">
+          <label class="set-tile" title="Ironman: gathers what it needs itself"><input type="radio" name="tlAcct" value="iron"><img src="https://oldschool.runescape.wiki/images/Ironman_chat_badge.png" alt=""><span class="t">Ironman</span></label>
+          <label class="set-tile" title="Hardcore ironman: one life, recommended levels trained, no deep Wilderness"><input type="radio" name="tlAcct" value="hcim"><img src="https://oldschool.runescape.wiki/images/Hardcore_ironman_chat_badge.png" alt=""><span class="t">Hardcore</span></label>
+          <label class="set-tile" title="Main account: buys what it needs"><input type="radio" name="tlAcct" value="main"><img src="https://oldschool.runescape.wiki/images/Infernal_cape.png" alt=""><span class="t">Main</span></label>
+          <label class="set-tile" title="Hardcore Worlds: a main account with one life"><input type="radio" name="tlAcct" value="hcw"><img src="https://oldschool.runescape.wiki/images/Hardcore_Worlds_icon.png" alt=""><span class="t">HC Worlds</span></label>
+          <label class="set-tile" title="Pure: stays at 1 Defence"><input type="radio" name="tlAcct" value="main+pure"><img src="https://oldschool.runescape.wiki/images/Robin_Hood_hat.png" alt=""><span class="t">Pure</span></label>
+        </div>
+      </div>
+      <div class="tl-stylebox">
         <div class="tl-h" id="tlStyleH">Training Style</div>
         <div class="tl-style" id="tlStyle" role="radiogroup" aria-labelledby="tlStyleH" aria-describedby="tlStyleNote">
           <label class="set-tile" title="Levels up as many different skills as it can"><input type="radio" name="tlStyle" value="wide"><img src="https://oldschool.runescape.wiki/images/Stats_icon.png" alt=""><span class="t">All-Rounder</span></label>
@@ -1727,6 +1743,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <div class="tl-togs">
         <label class="set-tile" title="Quests picked at random, with what they need. For this window only"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/Quest_point_icon.png" alt=""></span><span class="set-main"><span class="t">Questing</span></span><input type="checkbox" id="tlQuests"><span class="set-sw"></span></label>
         <label class="set-tile" title="Skills trained at random. Off: only what quests can't do without. For this window only"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/Stats_icon.png" alt=""></span><span class="set-main"><span class="t">Skilling</span></span><input type="checkbox" id="tlSkills"><span class="set-sw"></span></label>
+        <label class="set-tile"><span class="set-ic"><img src="https://oldschool.runescape.wiki/images/White_berries.png" alt=""></span><span class="set-main"><span class="t">Acquire Items</span></span><input type="checkbox" id="tlAcquire"><span class="set-sw"></span></label>
       </div>
       <div class="tl-incbox">
         <div class="tl-inchead"><span class="tl-h">Included Tasks</span><button class="osw-btn" id="tlIncAdd" type="button" title="Pick quests, levels, diaries, minigames and more that every list has to have">Add Tasks</button></div>

@@ -142,11 +142,14 @@ function load(){
   /* a first visit starts with an empty list */
   tasks = [];
 }
+/* The Total Level Goal window can plan for another account type (or without gathers): while it's open the settings
+   are lent to it, and the Planner's own wait here. They are the ones saved */
+let settingsAside = null;
 let saveTimer = null;
 function save(){
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    const data = JSON.stringify({settings, tasks, views});
+    const data = JSON.stringify({settings:settingsAside ? Object.assign({}, settings, settingsAside) : settings, tasks, views});
     /* the list comes first: if the browser is out of room, the stored undo steps make way for it */
     try{ localStorage.setItem(STORE_KEY, data); }
     catch(e){ try{ localStorage.removeItem(UNDO_KEY); localStorage.setItem(STORE_KEY, data); }catch(e2){} }

@@ -48,6 +48,11 @@ Use it online at **https://afkcodinglol.github.io/ptaskbuilder/**, or run it off
    **Total Level Goal**, under those, opens a window that makes a random list for a total level you type.
    Randomize makes another one, and the list, its end stats and its time are shown before anything is added.
    Copy List and Export List take the list as text without adding it to yours.
+   Account Type (Ironman, Hardcore, Main, HC Worlds, Pure) and Acquire Items (an ironman's ACQUIRE tasks, with
+   the coins and food for them) start on what your planner is set to; changing them there plans that list only
+   and leaves the planner's own settings alone. A picked type holds until you change the planner's. Adding a list made for another type
+   to an empty planner switches the planner to that type (Undo goes back); with tasks in it, the planner stays
+   as it is and the window says so. Acquire Items is off for accounts that aren't ironmen.
    Under it, Quest Points and each combat stat (Attack, Strength, Defence, Ranged, Magic, Prayer) are optional
    goals. Quests are picked until the quest points are reached, and never go more than 5 past them unless your
    included tasks need more (with Questing off they are only a limit). Each stat with a goal is trained to it,
@@ -58,11 +63,12 @@ Use it online at **https://afkcodinglol.github.io/ptaskbuilder/**, or run it off
    An ironman's gathers, coin tasks and food are counted while the list is picked, and made again whenever it is
    trimmed to the goal, so none is left for a task that went. Any Cooking on an ironman is all of 1 to 35 on
    bought fish, with the Sailing that pays for them (about 90 levels on a new account, food included), so
-   small goals leave Cooking out unless you included it.
+   small goals leave Cooking out unless you included it. The first quest fight counts the Sailing that pays for
+   its staff of air and mind runes the same way.
    The list there works like the main one: drag cards, type a position, click to edit, right-click to insert,
    change lamps, delete, Fix here, and Undo (its own steps). Training Style picks what the list is made for:
    All-Rounder levels up as many different skills as it can, Fast Track (the default) reaches the goal in the
-   least time. Its Questing and Skilling switches are its own and leave Planner Settings alone. With both on,
+   least time. Its switches are its own and leave Planner Settings alone. With both on,
    skills that are slow from where your list ends (Slayer always; usually Agility and Thieving, and Prayer and
    early Magic on an ironman) are only trained for a quest that needs them, an ironman's coins, or a goal the
    other skills can't reach, which a warning says; the window names them. Fast Track on an
@@ -380,7 +386,8 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
   more (over 50,000 coins), money comes before anything else: stealing valuables in Varlamore is unlocked right after the starter
   (Children of the Sun, 50 Thieving in short chunks), then one batch of it covers the coins for
   the quests ahead. A smaller shortfall doesn't unlock it (hours of Thieving for a few thousand coins): the task
-  where the coins run out gets a note with how many coins are short. When the plan needs a lot of coins (or reaches 50 Agility anyway), Agility goes to 50
+  where the coins run out gets a note with how many coins are short. A Total Level Goal list unlocks it from
+  2,000 coins short, because there the Thieving levels count toward the goal. When the plan needs a lot of coins (or reaches 50 Agility anyway), Agility goes to 50
   in short chunks right after the unlock and the rogue outfit comes next: its double house keys make
   stealing valuables about 15% faster, so the coin chunks wait for it (coins needed right away first).
   With Quest XP before training on (it covers Canifis rooftop), those chunks stop at 40 and the outfit waits for quests to reach 50. Stealing valuables also drops blessed bone statuettes (12/6,250 per valuable, 125
@@ -432,6 +439,16 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
   gathers need it (dyes, and Varlamore shop items: spice, cup of tea, iron spear, mithril axe), so the gathers
   are made; a list without it isn't flagged, as the quest task makes its own dyes at Aggie's. An ACQUIRE for a
   dye before Children of the Sun is flagged. Purple dye (Song of the Elves) is bought in Ardougne, with no unlock.
+- **Quest fights on ironmen**: the bot fights about nine quests in ten with Magic, so with Gather Quest Items on, an
+  ironman gets a staff of air (once, 1,500 coins, Zaff's in Varrock) before its first quest fight and mind runes
+  (3 coins each) for Wind Strike before each batch of fights, with the coins made first (Pandemonium, then Sailing).
+  The amounts are an estimate from the OSRS Wiki's Hitpoints: a mind rune per Hitpoint, rounded up to the next 50,
+  three times that against a lot of Magic defence, 500 a quest at most; one gather covers the fights among the next
+  ten quests, up to 500. Lost City gets air runes instead of the staff (no staffs on Entrana); Horror from the Deep and Family Crest get
+  the runes for their other spells too. Left out are fights Magic can't win or that need something else: Priest in
+  Peril and The Slug Menace (immune), Recruitment Drive and Roving Elves (nothing may be brought), Demon Slayer and
+  Shadow of the Storm (Silverlight), Fairytale I, Temple of Ikov, Spirits of the Elid, A Soul's Bane, and the ogre bow birds. The table is
+  `STRIKE_HP` in js/items.js.
 - **Imp Catcher on ironmen**: the beads are an ACQUIRE, which the backend can only do once Children of the Sun
   is done, so the quest and its bead gather wait for it. The four beads are one gather, directly before the
   quest, so the bot hands them in while they're still in its inventory. The bot kills imps for them with Fire

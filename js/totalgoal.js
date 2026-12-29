@@ -2,14 +2,14 @@
    Total Level Goal: type a total level and a random list of quests and training that gets there is planned
    from the end of your list. The window shows the end stats and the new tasks (moved, edited and deleted like
    the main list), Randomize plans another one, and Add To List puts the tasks after the ones you have.
-   Its Training Style and Questing and Skilling switches are its own (settings.tl): Planner settings are neither read for them nor
-   changed. Globals from ui.js and engine.js.
+   Its Account Type, Training Style and Questing, Skilling and Acquire Items switches are its own (settings.tl): the
+   Planner's settings stay as they are. Globals from ui.js and engine.js.
    ============================================================ */
 
 /* ---------------- Planning ---------------- */
 const tlTotal = S => SKILLS.reduce((n, s) => n + lvl(S, s), 0);
 /* the highest total level there is for this account type (a pure's Defence stays at 1) */
-const tlMax = () => SKILLS.length * 99 - (settings.defPure ? 98 : 0);
+const tlMax = () => SKILLS.length * 99 - (settings.defPure ? 99 - lvl(sim.end, 'DEFENCE') : 0);
 const tlWhy = goal => `Goal: ${goal.toLocaleString()} total level`;
 /* one random entry of [[weight, value]] */
 function tlPick(list, rng){
@@ -20,7 +20,7 @@ function tlPick(list, rng){
 /* A quest with everything it needs from here: minutes, and the total level after it (an estimate, only to
    choose by). null when the account can't do it (excluded, or short of quest points or combat). */
 function tlQuestCost(P, k, o, st){
-  const S = P.S, need = {}, gain = {}, ends = {}, cb = combatLevel(S), x0 = st.x || {}, x1 = {cook:x0.cook, eat:x0.eat};
+  const S = P.S, need = {}, gain = {}, ends = {}, cb = combatLevel(S), x0 = st.x || {}, x1 = {cook:x0.cook, eat:x0.eat, mage:x0.mage};
   let mins = 0, qp = S.qp, qpNeed = 0, more = 0;
   for(const x of P.closure(k, '', new Map()).keys()){
     if(S.done.has(x)) continue;
@@ -28,6 +28,7 @@ function tlQuestCost(P, k, o, st){
     if(!e || P.excluded(x)) return null;
     mins += entryMinutes(e, o); qp += e.qp || 0;
     if(fightsIn(e)) x1.eat = true;
+    if(usesStaff(e)) x1.mage = true;
     for(const [s, {v, rec}] of Object.entries(mergedReqs(e, o))){
       if(rec && !o.enforceRec) continue;
       if(s === 'QP') qpNeed = Math.max(qpNeed, v);
@@ -69,14 +70,15 @@ const TL_QP_OVER = 5;
 /* an ironman's coins can need these, whatever the list is made of: their points are kept free */
 const TL_QP_KEEP = ['PANDEMONIUM', 'CHILDREN_OF_THE_SUN', 'X_MARKS_THE_SPOT', 'CLIENT_OF_KOUREND'].map(id => 'QUEST:' + id);
 const tlShortQp = (S, st) => Math.max(0, (st.qp || 0) - S.qp);
-/* What an ironman's gathers add to a list (tlExtra: which of the two it needs): any Cooking training is all of it to
-   35 on bought fish, with the Sailing that pays for them (st.boat), and the first task that eats needs the cakes
-   (Thieving 25). {skill: level} */
+/* What an ironman's gathers add to a list (tlExtra: which of the three it needs): any Cooking training is all of it to
+   35 on bought fish, with the Sailing that pays for them, the first task that eats needs the cakes (Thieving 25), and
+   the first quest fight the staff of air and its runes, paid for with Sailing too (st.boat). {skill: level} */
 const tlExtra = list => {
   const ps = list.map(t => parseRaw(t.raw));
-  return {cook:ps.some(p => p.kind === 'SKILL' && p.skill === 'COOKING' && p.level), eat:ps.some(p => p.kind === 'QUEST' ? p.entry && fightsIn(p.entry) : p.kind === 'SKILL' && p.level && eatsFood(p.skill))};
+  return {cook:ps.some(p => p.kind === 'SKILL' && p.skill === 'COOKING' && p.level), eat:ps.some(p => p.kind === 'QUEST' ? p.entry && fightsIn(p.entry) : p.kind === 'SKILL' && p.level && eatsFood(p.skill)),
+    mage:ps.some(p => usesStaff(p.entry))};
 };
-const tlExtraLevels = (st, x) => !st.gathers || !x ? {} : {COOKING:x.cook ? COOK_TOP : 0, SAILING:x.cook ? st.boat : 0, THIEVING:x.eat ? CAKE_TOP : 0};
+const tlExtraLevels = (st, x) => !st.gathers || !x ? {} : {COOKING:x.cook ? COOK_TOP : 0, SAILING:x.cook ? x.mage ? st.boat.both : st.boat.cook : x.mage ? st.boat.mage : 0, THIEVING:x.eat ? CAKE_TOP : 0};
 /* the total level with the goals' levels in, and an ironman's gathers (x: tlExtra) */
 const tlTotalWith = (S, st, x = st.x) => { const f = tlExtraLevels(st, x); return SKILLS.reduce((n, s) => n + Math.max(lvl(S, s), st.floor[s] || 0, f[s] || 0), 0); };
 /* the highest combat level the stat goals leave room for */
@@ -333,13 +335,13 @@ function tlQuestsOnly(S0, goal, o, rng, info, st){
   /* a quest point goal ends the questing when it is reached */
   const qpDone = () => st.qp && !tlShortQp(S, st);
   /* what the tasks before these need stays needed */
-  const had = st.x, extra = () => { const x = tlExtra(P.out); return {cook:had.cook || x.cook, eat:had.eat || x.eat}; };
+  const had = st.x, extra = () => { const x = tlExtra(P.out); return {cook:had.cook || x.cook, eat:had.eat || x.eat, mage:had.mage || x.mage}; };
   for(let g = 0; g < 600 && (st.x = extra(), tlTotalWith(S, st)) < goal && !qpDone(); g++){
     const now = tlTotalWith(S, st), open = keys.filter(k => !S.done.has(k) && !P.excluded(k));
     const ready = open.filter(k => P.isReady(k)).map(k => {
       const raw = P.questRaw(k), T = cloneState(S);
       applyTask(T, parseRaw(raw));
-      return {k, raw, total:tlTotalWith(T, st, {cook:st.x.cook, eat:st.x.eat || fightsIn(DB[k])}), up:SKILLS.filter(s => lvl(T, s) > st.from[s]).length, qp:T.qp - S.qp, gap:tlGoalGap(T, st, o).over};
+      return {k, raw, total:tlTotalWith(T, st, {cook:st.x.cook, eat:st.x.eat || fightsIn(DB[k]), mage:st.x.mage || usesStaff(DB[k])}), up:SKILLS.filter(s => lvl(T, s) > st.from[s]).length, qp:T.qp - S.qp, gap:tlGoalGap(T, st, o).over};
     }).filter(x => !x.gap || x.gap <= tlGoalGap(S, st, o).over);
     if(ready.length){
       const fit = ready.filter(x => x.total <= goal);
@@ -544,6 +546,7 @@ function tlBuild({start, goal, goals = {}, quests, skills, style, include = [], 
     for(const id of Object.keys(c.quests)) if(lv[c.quests[id]] && !(now.mode === 'iron' && id === 'CLIENT_OF_KOUREND')) delete c.quests[id];
     Object.assign(over, {lvMax:lv, lampCfg:c});
   }
+  if(now.mode === 'iron' && settings.acquire) over.gpUnlockMin = GP_UNLOCK_TOTAL;
   const o = opts(over), iron = o.mode === 'iron' && settings.acquire;
   /* an ironman's gathers, coin tasks and cakes, made again for the tasks a list has now */
   const make = iron ? l => dropRedundant(breakRuns(addAcquires(l, start, o), start, o), start, o) : null;
@@ -560,7 +563,13 @@ function tlBuild({start, goal, goals = {}, quests, skills, style, include = [], 
     SKILLS.forEach(k => { if(k !== 'HITPOINTS' && (k !== s || s === 'COOKING') && lvl(e, k) > lvl(start, k)) r[k] = lvl(e, k); });
     return r;
   };
-  st.boat = iron ? st.brings('COOKING').SAILING || 0 : 0;
+  /* the Sailing that pays for the fish, for a first quest fight's staff and runes, and for both */
+  st.boat = {cook:0, mage:0, both:0};
+  if(iron){
+    const fight = ['WITCHS_HOUSE', ...Object.keys(STRIKE_HP)].map(id => 'QUEST:' + id).find(k => usesStaff(DB[k]) && !start.done.has(k)), cook = `SKILL:COOKING:${COOK_TOP}`;
+    const boat = l => { const e = simulate(addAcquires(l.filter(Boolean).map(raw => ({raw, why:''})), start, o), start, o).end; return lvl(e, 'SAILING') > lvl(start, 'SAILING') ? lvl(e, 'SAILING') : 0; };
+    st.boat = {cook:st.brings('COOKING').SAILING || 0, mage:fight ? boat([fight]) : 0, both:boat([fight, cook])};
+  }
   st.hard = new Set(style === 'fast' && o.mode === 'iron' ? TL_IRON_SKIP : []);
   info.needed = new Set();
   /* the skills training raises, and how many went up a level so far */
@@ -580,7 +589,8 @@ function tlBuild({start, goal, goals = {}, quests, skills, style, include = [], 
         if(over.qpMax && P.S.qp > over.qpMax || tlPast(S, P.S, st)) continue;
         /* All-Rounder: room for a level in each of the other skills too; an ironman: and for the Thieving that steals
            the opener's food */
-        const cakes = iron ? Math.max(0, CAKE_TOP - lvl(next.S, 'THIEVING')) : 0;
+        /* (and the Sailing for Witch's House's staff of air) */
+        const cakes = iron ? Math.max(0, CAKE_TOP - lvl(next.S, 'THIEVING')) + Math.max(0, st.boat.mage - lvl(next.S, 'SAILING')) : 0;
         const room = cakes + (style === 'wide' ? Math.max(10, st.train.filter(s => lvl(next.S, s) <= st.from[s]).length + 5) : include.length ? 0 : 10);
         if(tlTotal(tlGoalTrain(next.S, o, st).S) <= goal - room){ out.push(...P.out); inc = next; break; }
       }
@@ -685,7 +695,64 @@ const TL_DEFAULTS = {quests:true, skills:true, style:'fast', goal:0, qp:0, lv:{}
 const TL_STYLES = {wide:'Levels up as many different skills as it can.', fast:'Reaches the goal in the least time.'};
 const tlCfg = () => Object.assign({}, TL_DEFAULTS, settings.tl || {});
 const tlSet = x => { settings.tl = Object.assign(tlCfg(), x); save(); };
-const tl = {tasks:[], sim:null, undo:[], sig:'', info:{}, goal:0, goals:{}, made:false, busy:false};
+const tl = {tasks:[], sim:null, undo:[], sig:'', info:{}, goal:0, goals:{}, made:false, busy:false, home:''};
+/* ---------------- Account Type and Acquire Items ----------------
+   Both start on what the Planner is set to. Picking one here plans this window's list that way and leaves the
+   Planner alone: while the window is open the settings it plans by are swapped (settingsAside keeps the Planner's,
+   and save() writes those), and closing it puts them back. A picked account type holds until the Planner's changes */
+const TL_ASIDE = ['mode', 'hardcore', 'hcw', 'defPure', 'acquire', 'farmRuns', 'lampCfg', 'lampCfgOther'];
+const tlHome = () => settingsAside ? tl.home : viewKey();
+const tlAcct = () => { const a = tlCfg().acct; return a && a.at === tlHome() && VIEW_NAME[a.is] ? a.is : tlHome(); };
+const tlIron = k => k === 'iron' || k === 'hcim';
+const tlAcquires = () => { const c = tlCfg(); return c.acquire !== undefined ? !!c.acquire : tlIron(tlHome()) ? !!(settingsAside || settings).acquire : true; };
+function tlLend(){
+  tlGiveBack();
+  const key = tlAcct(), home = viewKey(), iron = tlIron(key), acquire = iron ? tlAcquires() : settings.acquire;
+  if(key === home && acquire === settings.acquire) return;
+  tl.home = home;
+  settingsAside = Object.fromEntries(TL_ASIDE.map(k => [k, settings[k]]));
+  if(key !== home){
+    const pure = key.endsWith('+pure');
+    settings.farmRuns = iron;
+    /* pures have a Lamp priority of their own; one that was never set up plans with the default */
+    if(pure !== !!settings.defPure){
+      settings.lampCfg = JSON.parse(JSON.stringify(settings.lampCfgOther || (pure ? PURE_LAMP_CFG : DEFAULT_LAMP_CFG)));
+      if(!lampReady()) settings.lampCfg.order = JSON.parse(JSON.stringify((pure ? PURE_LAMP_CFG : DEFAULT_LAMP_CFG).order));
+    }
+    setView(key);
+  }
+  settings.acquire = acquire;
+  sim = simulate(tasks, startState(), opts());
+}
+function tlGiveBack(){
+  if(!settingsAside) return;
+  Object.assign(settings, settingsAside);
+  settingsAside = null;
+  sim = simulate(tasks, startState(), opts());
+}
+/* the tiles as they are set; only ironmen gather their items */
+function tlAcctRender(){
+  const key = tlAcct(), iron = tlIron(key), box = $('#tlAcquire'), tile = box.closest('.set-tile');
+  $$('#tlAcct input').forEach(r => { r.checked = r.value === key; });
+  box.disabled = !iron;
+  box.checked = iron && tlAcquires();
+  tile.classList.toggle('tl-off', !iron);
+  tile.title = iron ? "Gathers quest and training items before they're needed (ACQUIRE tasks), with the coins and food for them. For this window only"
+    : 'Only ironmen gather their items: other accounts buy them';
+}
+/* one of the two changed: the limits and notes follow, and a list that is there is made again */
+function tlAcctChange(x){
+  tlSet(x);
+  tlLend();
+  tlAcctRender();
+  tlLimits();
+  tlStyleNote();
+  tlMsg('');
+  const c = tlCfg();
+  if(tl.made && (c.quests || c.skills)) tlGenerate();
+  else tlRender();
+}
+const tlListSig = () => [tlHome(), tlAcct(), tlAcquires(), listSig(tasks), tlTotal(sim.end), sim.end.qp].join('|');
 const TL_LIST = {
   main:false, board:'#tlBoard', scroller:'#tlScroll', highlight:-1,
   get tasks(){ return tl.tasks; }, set tasks(v){ tl.tasks = v; },
@@ -708,45 +775,62 @@ function tlButton(){
 }
 function openTotalGoal(){
   if(needLamps()) return;
+  tlLend();
   const now = tlTotal(sim.end);
-  if(now >= tlMax()){ toast(`Your list already ends at ${now.toLocaleString()} total level, the highest there is`); return; }
+  if(now >= tlMax()){ tlGiveBack(); toast(`Your list already ends at ${now.toLocaleString()} total level, the highest there is`); return; }
   /* the last list made is still there, unless the main list, account type or stats changed since */
-  const sig = [viewKey(), listSig(tasks), now, sim.end.qp].join('|');
+  const sig = tlListSig();
   if(sig !== tl.sig){ Object.assign(tl, {tasks:[], undo:[], info:{}, made:false, sig}); tl.sim = simulate([], sim.end, opts()); }
   const c = tlCfg();
   $('#tlQuests').checked = c.quests; $('#tlSkills').checked = c.skills;
   $$('#tlStyle input').forEach(r => { r.checked = r.value === c.style; });
+  tlAcctRender();
   /* included quests and levels your list has by now are left out */
   const open = c.include.filter(x => x.acts.length || tlMissing([x], sim.end, []).length);
   if(open.length < c.include.length) tlSet({include:open});
   tlIncRender();
   tlStyleNote();
   /* the goal typed last, or the next round hundred at least 50 levels up */
-  $('#tlGoal').dataset.max = tlMax();
   $('#tlGoal').value = tl.made ? tl.goal : c.goal > now && c.goal <= tlMax() ? c.goal : Math.min(tlMax(), Math.ceil((now + 50) / 100) * 100);
   /* the goals typed last, when your list isn't there yet */
   TL_GOALS.forEach(x => {
-    const now = x.at(sim.end), was = x.get(c), v = tl.made ? x.get(tl.goals) : was > now ? was : 0, max = x.max(), el = $(x.id);
-    el.dataset.max = max;
-    /* nothing left to train (a pure's Defence, a 99) */
-    el.disabled = !!x.s && now >= max;
-    el.value = v && !el.disabled ? Math.min(v, max) : '';
-    el.title = el.disabled ? (x.s === 'DEFENCE' && settings.defPure ? 'A pure stays at 1 Defence' : `Already ${now}`) : `Highest for this account: ${max}`;
+    const was = x.get(c), v = tl.made ? x.get(tl.goals) : was > x.at(sim.end) ? was : 0, el = $(x.id);
+    el.dataset.was = '';
+    el.disabled = false;
+    el.value = v || '';
   });
+  tlLimits();
   tlGoalNote();
-  $('#tlNow').textContent = now.toLocaleString();
-  $('#tlMax').textContent = tlMax().toLocaleString();
   tlMsg('');
   tlRender();
   openModal('#tlModal');
   setTimeout(() => { $('#tlGoal').focus(); $('#tlGoal').select(); }, 20);
+}
+/* where your list ends and the highest there is for the account type; a goal typed past it comes down to it */
+function tlLimits(){
+  const max = tlMax(), goal = $('#tlGoal');
+  goal.dataset.max = max;
+  if(+goal.value > max) goal.value = max;
+  $('#tlNow').textContent = tlTotal(sim.end).toLocaleString();
+  $('#tlMax').textContent = max.toLocaleString();
+  TL_GOALS.forEach(x => {
+    const now = x.at(sim.end), max = x.max(), el = $(x.id);
+    el.dataset.max = max;
+    /* nothing left to train (a pure's Defence, a 99): what was typed waits for an account type that can */
+    const off = !!x.s && now >= max;
+    if(off && !el.disabled) el.dataset.was = el.value;
+    if(!off && el.disabled) el.value = el.dataset.was || '';
+    el.disabled = off;
+    if(off) el.value = ''; else if(+el.value > max) el.value = max;
+    el.title = off ? (x.s === 'DEFENCE' && settings.defPure ? 'A pure stays at 1 Defence' : `Already ${now}`) : `Highest for this account: ${max}`;
+  });
 }
 /* the optional goals under the total level: where an end stands, and the highest there is for this account */
 /* the combat stats with a goal of their own (Hitpoints comes from training the others) */
 const TL_STATS = ['ATTACK', 'STRENGTH', 'DEFENCE', 'RANGED', 'MAGIC', 'PRAYER'];
 const TL_GOALS = [
   {id:'#tlQp', at:S => S.qp, get:g => g.qp || 0, max:() => { const P = createPlanner(sim.end, opts()); return Object.values(DB).reduce((n, e) => n + (e.type === 'QUEST' && !sim.end.done.has(e.key) && !P.excluded(e.key) ? e.qp || 0 : 0), sim.end.qp); }}
-].concat(TL_STATS.map(s => ({s, id:'#tl' + s, at:S => lvl(S, s), get:g => (g.lv || {})[s] || 0, max:() => s === 'DEFENCE' && settings.defPure ? 1 : 99})));
+].concat(TL_STATS.map(s => ({s, id:'#tl' + s, at:S => lvl(S, s), get:g => (g.lv || {})[s] || 0, max:() => s === 'DEFENCE' && settings.defPure ? lvl(sim.end, s) : 99})));
 /* digits only, and never past the highest there is: a bigger number becomes it (typed or pasted) */
 function tlDigits(el){
   const was = el.value, max = +el.dataset.max || 0;
@@ -861,10 +945,12 @@ function tlGenerate(){
   $('#tlModal').classList.add('tl-busy');
   tlFoot();
   const go = () => {
+    /* closed before it began: the settings are the Planner's again */
+    if(!tlOpen()){ tl.busy = false; $('#tlModal').classList.remove('tl-busy'); return; }
     try {
       /* planned like any Autofill list, whatever Autofill is set to */
       const r = withSettings({autofill:true}, () => tlPlan({start:sim.end, goal, goals, quests, skills, style, include, last:tl.made ? tlSig(tl.tasks) : '', fresh:!tasks.length, recent:recentSkills(tasks.length)}));
-      Object.assign(tl, {tasks:r.list, undo:[], info:Object.assign({quests, skills}, r.info), goal, goals, made:true, stale:false});
+      Object.assign(tl, {tasks:r.list, undo:[], info:Object.assign({quests, skills}, r.info), goal, goals, made:true, stale:false, sig:tlListSig()});
       TL_LIST.highlight = -1;
     } finally {
       tl.busy = false;
@@ -942,13 +1028,21 @@ function tlFoot(){
   $('#tlRandom').disabled = tl.busy;
   $('#tlUndo').disabled = !tl.undo.length || tl.busy;
   $('#tlAdd').textContent = has ? `Add ${tl.tasks.length} Task${tl.tasks.length === 1 ? '' : 's'}` : 'Add To List';
-  $('#tlNote').textContent = k ? `Goes after the ${k.toLocaleString()} task${k === 1 ? '' : 's'} already in your list.` : 'Your list is empty: these become its first tasks.';
+  const acct = tlAcct(), home = tlHome(), after = `after the ${k.toLocaleString()} task${k === 1 ? '' : 's'} already in your list`;
+  $('#tlNote').textContent = acct !== home
+    ? `Made for ${VIEW_NAME[acct]}. ${k ? `Your planner is on ${VIEW_NAME[home] || home} and stays there: these go ${after}.` : `Adding it switches your planner from ${VIEW_NAME[home] || home} to ${VIEW_NAME[acct]}.`}`
+    : k ? `Goes ${after}.` : 'Your list is empty: these become its first tasks.';
 }
 function tlAdd(){
   if(!tl.tasks.length || tl.busy) return;
   const at = tasks.length, all = dedupeList(tasks.concat(tl.tasks)), added = all.length - at, dup = tl.tasks.length - added;
   if(added <= 0){ toast('Those tasks are already in your list'); return; }
+  /* the Planner's own settings from here on. A list made for another account type, put in an empty planner, takes
+     the planner to that type (it would be planned as the wrong account from then on); Undo goes back */
+  const acct = tlAcct(), moved = !at && acct !== tlHome();
+  tlGiveBack();
   pushUndo();
+  if(moved){ ironDefaults(acct); setView(acct); resetViews(); }
   tasks = all;
   if(added > 3) pushHistory(tl.tasks.map(t => t.raw));
   highlightIdx = at;
@@ -957,7 +1051,7 @@ function tlAdd(){
   /* they are in your list now */
   tlSet({include:[]});
   renderAll();
-  toast(`Total Level Goal: added ${added} task${added === 1 ? '' : 's'}${dup > 0 ? `; ${dup} already in the list` : ''}. Your list ends at ${tlTotal(sim.end).toLocaleString()} total level. Undo (Ctrl+Z) takes them out.`, 'ok', 5000);
+  toast(`Total Level Goal: added ${added} task${added === 1 ? '' : 's'}${dup > 0 ? `; ${dup} already in the list` : ''}.${moved ? ` Your planner is now on ${VIEW_NAME[acct]}.` : ''} Your list ends at ${tlTotal(sim.end).toLocaleString()} total level. Undo (Ctrl+Z) takes them out.`, 'ok', 5000);
 }
 function bindTotalGoal(){
   bindBoard(TL_LIST);
@@ -985,6 +1079,10 @@ function bindTotalGoal(){
     tlStyleNote();
     if(tl.made) tlGenerate();
   });
+  $('#tlAcct').addEventListener('change', e => tlAcctChange({acct:e.target.value === tlHome() ? undefined : {is:e.target.value, at:tlHome()}}));
+  $('#tlAcquire').addEventListener('change', e => tlAcctChange({acquire:e.target.checked}));
+  /* closed in any way: the Planner's own settings come back */
+  new MutationObserver(() => { if(!tlOpen()) tlGiveBack(); }).observe($('#tlModal'), {attributes:true, attributeFilter:['class']});
   $('#tlUndo').addEventListener('click', tlUndo);
   $('#tlIncAdd').addEventListener('click', openTlPick);
   ['#tlInc', '#tlPickInc'].forEach(id => $(id).addEventListener('click', e => { const b = e.target.closest('.osw-x'); if(b) tlIncRemove(+b.dataset.i); }));

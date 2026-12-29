@@ -201,7 +201,7 @@ const TOOL_ITEMS = new Set(["Chef's hat",'Hammer','Pickaxe','Spade','Chisel','Kn
   'Ice gloves','Lobster pot','Small fishing net','Fishing rod','Fly fishing rod','Barbarian rod',"M'speak amulet",'Catspeak amulet',
   'Bullseye lantern','Ring mould','Necklace mould','Cake tin','Iron spit','Glassblowing pipe','Bird snare','Butterfly net','Silver sickle',
   'Smiths gloves (i)','Mourner gear','Excalibur','Lyre','Candle lantern or torch','Sapphire lantern','Desert shirt','Desert robe','Desert boots',
-  'Gloves','Leather gloves','Ring of charos','Lockpick','Fishbowl','Steel pickaxe','Steel axe','Staff of fire']);
+  'Gloves','Leather gloves','Ring of charos','Lockpick','Fishbowl','Steel pickaxe','Steel axe','Staff of fire','Staff of air']);
 /* Ironman tool upgrade bought before the first Mining / Woodcutting work */
 const STEEL_TOOL = {MINING:'Steel pickaxe', WOODCUTTING:'Steel axe'};
 const TOOL_PRICE = {'Steel pickaxe':500, 'Steel axe':200};
@@ -240,7 +240,7 @@ const SHOP_PRICE = {'Air rune':5, 'Water rune':5, 'Earth rune':5, 'Fire rune':5,
   'Black platebody':3840, 'Black platelegs':1920, 'Steel platebody':2000, 'Steel platelegs':1000, 'Cooked meat':4, 'Cup of tea':10,
   'Spice':230, 'Iron spear':91, 'Mithril axe':520, 'Steel full helm':715,
   /* hardcore armour (OSRS Wiki: Barbarian Village Helmet Shop, Horvik and Fortis Blacksmith, Louie) */
-  'Mithril full helm':1430, 'Mithril platebody':5200, 'Mithril platelegs':2600, 'Adamant scimitar':2560, 'Staff of fire':1500, 'Oak plank':250, 'Teak plank':500, 'Mahogany plank':1500,
+  'Mithril full helm':1430, 'Mithril platebody':5200, 'Mithril platelegs':2600, 'Adamant scimitar':2560, 'Staff of fire':1500, 'Staff of air':1500, 'Oak plank':250, 'Teak plank':500, 'Mahogany plank':1500,
   'Oak longbow':160, 'Willow longbow':320, 'Ring mould':5, 'Sapphire':250};
 /* Stealing valuables (Civitas illa Fortis, 50 Thieving, Children of the Sun) is the ironman coin
    method: 45 Thieving XP and 55 coins per valuable (OSRS Wiki), about 1.2 coins per XP on paper, but a bot
@@ -358,8 +358,9 @@ const GP_WHY = 'Coins: ';
 const UNLOCK_CHUNK_MIN = 30;
 /* Stealing valuables (Children of the Sun, Thieving 1 to 50: hours of work) is unlocked only when the
    plan needs a lot of coins: a small shortfall (a few hundred or thousand coins) is not worth it, so the
-   task where the coins run out gets a note instead */
-const GP_UNLOCK_MIN = 50000;
+   task where the coins run out gets a note instead. A Total Level Goal list unlocks it from a few thousand
+   (o.gpUnlockMin): there the 25 Thieving levels count toward the goal */
+const GP_UNLOCK_MIN = 50000, GP_UNLOCK_TOTAL = 2000;
 const GP_SHORT_RE = / \(about [\d,]+ coins short by here[^)]*\)$/;
 /* Coins from stealing valuables come in chunks of 30 to 60 minutes spread through the list (at most
    one per 90 minutes of other tasks) while the tasks coming up soon cost more than the bank holds, so the money is there before each purchase without one long Thieving block. A purchase that
@@ -398,6 +399,42 @@ const IRON_EXTRA_ITEMS = {
     {name:'Air rune', qty:WATER_CASTS, use:'Water Strike', trip:true},
     {name:'Mind rune', qty:WATER_CASTS, use:'Water Strike', trip:true}]
 };
+/* The bot fights about nine quests in ten with Magic (the user, 2026-12-28), so an ironman's quest fights get a
+   staff of air (once: free air runes) and mind runes for Wind Strike, which hits as hard as the best strike spell
+   the account's Magic level has (OSRS Wiki, since May 2024: up to 8 from 13 Magic). The Hitpoints of everything
+   the quest makes you kill (OSRS Wiki); three times that for what has a lot of Magic defence (trolls, the Black
+   Knight Titan, the Draugen), four times where strikes do a quarter of the damage (Slash Bash). A mind rune for
+   each, in fifties, about twice what the casts should take, 500 at most.
+   Left out, where Magic doesn't work or something else has to win the fight: Priest in Peril and The Slug Menace
+   (immune), Recruitment Drive and Roving Elves (nothing may be brought in), Demon Slayer and Shadow of the Storm
+   (Silverlight), Fairytale I (magic secateurs), Temple of Ikov (ice arrows), Spirits of the Elid and A Soul's Bane
+   (melee weapons), the ogre bow birds and the underwater crabs. Imp Catcher and Dragon Slayer I have their own */
+const STRIKE_HP = Object.fromEntries(`
+BIOHAZARD:19 SHIELD_OF_ARRAV:20 TAI_BWO_WANNAI_TRIO:20 MOURNINGS_END_PART_I:19 GHOSTS_AHOY:32 A_RUFF_SITUATION:33
+MUDFOOTS_BIG_ADVENTURE:33 VAMPYRE_SLAYER:35 ELEMENTAL_WORKSHOP_I:35 A_PORCINE_OF_INTEREST:40 CREATURE_OF_FENKENSTRAIN:40
+OBSERVATORY_QUEST:43 SCORPION_CATCHER:47 TALE_OF_THE_RIGHTEOUS:50 MOUNTAIN_DAUGHTER:50 CABIN_FEVER:52 THE_CORSAIR_CURSE:55
+IN_SEARCH_OF_THE_MYREQUE:55 THE_IDES_OF_MILK:58 THE_DEPTHS_OF_DESPAIR:60 A_SHELL_OF_A_FRIEND:60 FAMILY_CREST:60 MERLINS_CRYSTAL:70
+THE_TOURIST_TRAP:80 WANTED:82 GETTING_AHEAD:100 HAUNTED_MINE:100 ROYAL_TROUBLE:100 REGICIDE:110 WATCHTOWER:112 COLD_WAR:120
+THE_FEUD:125 THE_ASCENT_OF_ARCEUUS:130 RUM_DEAL:130 DEATH_TO_THE_DORGESHUUN:130 HEROES_QUEST:134 NATURE_SPIRIT:135
+WITCHS_HOUSE:144 LOST_CITY:145 RAG_AND_BONE_MAN_I:150 ONE_SMALL_FAVOUR:150 LUNAR_DIPLOMACY:150 THE_GRAND_TREE:157 GRIM_TALES:160
+LAIR_OF_TARN_RAZORLOR:160 ICTHLARINS_LITTLE_HELPER:165 TREE_GNOME_VILLAGE:170 MONKEY_MADNESS_I:170 WHAT_LIES_BELOW:175
+THE_FREMENNIK_TRIALS:180 FIGHT_ARENA:216 SHILO_VILLAGE:220 FAIRYTALE_II:224 HORROR_FROM_THE_DEEP:240 TWILIGHTS_PROMISE:300
+SHADOWS_OF_CUSTODIA:300 RFD_MONKEY:300 RFD_AMIK_VARZE:310 IN_AID_OF_THE_MYREQUE:310 MEAT_AND_GREET:340 MA1:390 TROLL_ROMANCE:420
+HOLY_GRAIL:426 ZOGRE_FLESH_EATERS:450 TROLL_STRONGHOLD:500 UNDERGROUND_PASS:500 DESERT_TREASURE_I:500 THE_FREMENNIK_ISLES:500
+A_KINGDOM_DIVIDED:500 MY_ARMS_BIG_ADVENTURE:500 SWAN_SONG:500 DEFENDER_OF_VARROCK:500 TROUBLED_TORTUGANS:500 FALLEN_FROM_GRACE:500
+RFD_CULINAROMANCER:500 DREAM_MENTOR:500 MAKING_FRIENDS_WITH_MY_ARM:500 MONKEY_MADNESS_II:500 SONG_OF_THE_ELVES:500`.trim().split(/\s+/).map(x => { const [id, hp] = x.split(':'); return [id, +hp]; }));
+const STRIKE_STAFF = 'Staff of air', STRIKE_RUNE = 'Mind rune', STRIKE_BATCH = 500;   /* runes one gather buys for the quests ahead, at most */
+/* runes those fights take on top. No staff gets onto Entrana (Lost City), but runes do; the Dagannoth Mother is only
+   hurt by the element she shows (Horror from the Deep), Chronozon has to take all four blasts (Family Crest) */
+const STRIKE_MORE = {
+  LOST_CITY:[['Air rune', 150, 'Wind Strike (no staff may be brought to Entrana)']],
+  HORROR_FROM_THE_DEEP:[['Water rune', 50, 'Water Strike on the Dagannoth Mother'], ['Earth rune', 100, 'Earth Strike on the Dagannoth Mother'], ['Fire rune', 150, 'Fire Strike on the Dagannoth Mother']],
+  FAMILY_CREST:[['Death rune', 12, 'the four blast spells on Chronozon'], ['Water rune', 9, 'Water Blast on Chronozon'], ['Earth rune', 12, 'Earth Blast on Chronozon'], ['Fire rune', 15, 'Fire Blast on Chronozon']]
+};
+for(const [id, hp] of Object.entries(STRIKE_HP)) IRON_EXTRA_ITEMS[id] = (id === 'LOST_CITY' ? [] : [{name:STRIKE_STAFF, qty:1, use:'Wind Strike in quest fights (free air runes), bought once'}])
+  .concat([{name:STRIKE_RUNE, qty:Math.ceil(hp / 50) * 50, use:'Wind Strike'}], (STRIKE_MORE[id] || []).map(([name, qty, use]) => ({name, qty, use})));
+/* whether a quest's fights are won with the staff (what an ironman needs the coins for it by) */
+const usesStaff = e => !!e && e.type === 'QUEST' && e.id in STRIKE_HP && e.id !== 'LOST_CITY';
 /* every quest's items on an ironman: the wiki's and the extras above, an item in both counted once */
 const IRON_QUEST_ITEMS = Object.assign({}, QUEST_ITEMS);
 for(const [id, extra] of Object.entries(IRON_EXTRA_ITEMS)){
@@ -521,6 +558,7 @@ const ACQUIRE_ITEMS = (() => {
   add('Purple dye');   /* the backend's ACQUIRE buys it in Ardougne (the user, 2026-12-12) */
   /* rings of recoil (Dragon Slayer I): moulds from crafting shops, cut sapphires from gem shops (Al Kharid, Falador; OSRS Wiki) */
   add('Ring mould|Sapphire');
+  add('Staff of air');   /* Zaff's Superior Staffs (Varrock): quest fights (STRIKE_HP) */
   add('Staff of fire');   /* Zaff's Superior Staffs (Varrock): Fire Strike on the imps for those beads */
   add('Cooked meat', '', 'PLAGUE_CITY');   /* West Ardougne general store */
   add('Cup of tea|Spice|Iron spear|Mithril axe|Steel full helm', '', 'CHILDREN_OF_THE_SUN');   /* Varlamore shops */
@@ -1213,7 +1251,7 @@ function addAcquires(list, start, o){
      training that would use the item up. Kept to the next LATER_QUESTS quests so an early account is
      not sent to buy or gather for the whole quest list at once. */
   const LATER_QUESTS = 10;
-  const laterNeed = (name, from) => {
+  const laterNeed = (name, from, most = Infinity) => {
     const id = acquireName(name).toLowerCase();
     const seenQ = new Set();
     let n = 0;
@@ -1224,7 +1262,7 @@ function addAcquires(list, start, o){
       if(q.kind !== 'QUEST' || !q.entry || S.done.has(q.key) || seenQ.has(q.key)) continue;
       if(seenQ.size >= LATER_QUESTS) break;
       seenQ.add(q.key);
-      for(const it of (IRON_QUEST_ITEMS[q.entry.id] || [])) if(it.name === name && !it.trip) n += it.qty;
+      for(const it of (IRON_QUEST_ITEMS[q.entry.id] || [])) if(it.name === name && !it.trip){ if(n + it.qty > most) return n; n += it.qty; }
     }
     return n;
   };
@@ -1234,9 +1272,24 @@ function addAcquires(list, start, o){
      count on what is banked above it */
   const kept = {};
   const spare = name => stock(name) - (kept[acquireName(name).toLowerCase()] || 0);
-  /* what gathering every item costs for a quest with ironman extras (IRON_EXTRA_ITEMS): 0 for a quest without any */
-  const extraCost = id => (IRON_EXTRA_ITEMS[id] ? IRON_QUEST_ITEMS[id] : []).filter(it => canAcquire(it.name, S)).reduce((a, it) => a
-    + (SHOP_PRICE[it.name] || 0) * (TOOL_ITEMS.has(it.name) ? (gotTool.has(it.name) || stock(it.name) ? 0 : 1) : spare(it.name) >= it.qty ? 0 : it.qty + 1), 0);
+  /* how many more of an item its gather gets for the quests ahead: mind runes a few quests at a time (a whole
+     list's would cost more than the first gather has coins for) */
+  const laterFor = it => laterNeed(it.name, pos + 1, it.name === STRIKE_RUNE ? Math.max(0, STRIKE_BATCH - it.qty) : Infinity);
+  /* what gathering every item costs for a quest with ironman extras (IRON_EXTRA_ITEMS), 0 for a quest without
+     any, and which of them (words) */
+  const extraCost = id => {
+    let cost = 0;
+    const buys = new Set();
+    for(const it of IRON_EXTRA_ITEMS[id] ? IRON_QUEST_ITEMS[id] : []){
+      if(!canAcquire(it.name, S)) continue;
+      const n = TOOL_ITEMS.has(it.name) ? (gotTool.has(it.name) || stock(it.name) ? 0 : 1) : spare(it.name) >= it.qty ? 0 : it.qty + 1 + (it.trip ? 0 : laterFor(it));
+      if(!n) continue;
+      cost += (SHOP_PRICE[it.name] || 0) * n;
+      buys.add(it.name === STRIKE_STAFF ? 'a staff of air' : / rune$/.test(it.name) ? 'runes' : /recoil/.test(it.use || '') ? 'rings of recoil' : 'items');
+    }
+    const w = [...buys], first = ['rings of recoil', 'a staff of air', 'runes', 'items'].filter(x => w.includes(x));
+    return {cost, words:first.length > 1 ? `${first.slice(0, -1).join(', ')} and ${first[first.length - 1]}` : first[0]};
+  };
   const questGather = (p, prefix) => {
     const trip = [];
     for(const it of (IRON_QUEST_ITEMS[p.entry.id] || [])){
@@ -1274,7 +1327,7 @@ function addAcquires(list, start, o){
       if(/^Raw /.test(it.name)) cookEarly();
       const q = tool ? 1 : it.qty;
       if(!tool && spare(it.name) >= q) continue;   /* stocked by an earlier gather (above what it keeps) */
-      const later = tool ? 0 : laterNeed(it.name, pos + 1);
+      const later = tool ? 0 : laterFor(it);
       /* min sits just above what is banked, so the task fires now and never again: max leaves exactly
          min in the bank once the quests have used theirs */
       const min = tool ? 1 : stock(it.name) + 1, max = tool ? 1 : min + q + later;
@@ -1410,10 +1463,10 @@ function addAcquires(list, start, o){
     if(held > coins) earnCoins(held, `${p.entry.name} (the bot wants ${held.toLocaleString()} coins banked)`);
     if(fights) foodFirst(FOOD_PER_FIGHT);
     if(impFight) impSupplies();
-    /* the coins for a quest's ironman extras (rings of recoil, fight runes) and the quest itself all at once, so no
-       coin task lands between the gathers */
+    /* the coins for a quest's ironman extras (staff of air, fight runes, rings of recoil) and the quest itself all
+       at once, so no coin task lands between the gathers */
     const kit = extraCost(p.entry.id);
-    if(kit && kit + cost > coins) earnCoins(kit + cost, `rings of recoil and runes for ${p.entry.name} (about ${(kit + cost).toLocaleString()} coins with the quest's own cost)`);
+    if(kit.cost && kit.cost + cost > coins) earnCoins(kit.cost + cost, `${kit.words} for ${p.entry.name} (about ${(kit.cost + cost).toLocaleString()} coins${cost ? " with the quest's own cost" : ''})`);
     questGather(p);
     /* a quest that costs nothing never sends the plan off to make money (even if earlier costs left the
        balance below zero) */
@@ -1491,7 +1544,8 @@ function addAcquires(list, start, o){
       if(!S.done.has('QUEST:PANDEMONIUM') || coins >= need) return;
     }
     let L = Math.max(cur, SAIL_GP_FROM) + 1;
-    while(L < SAIL_GP_TO && sailingCoins(S, L) < (need - coins) * 1.1) L++;
+    /* (sailMore: what the pass before ran short by, with gathers that joined an earlier trip) */
+    while(L < SAIL_GP_TO && sailingCoins(S, L) < (need + (o.sailMore || 0) - coins) * 1.1) L++;
     const got = sailingCoins(S, L);
     if(!got) return;
     const raw = `SKILL:SAILING:${L}`;
@@ -1567,7 +1621,7 @@ function addAcquires(list, start, o){
   const placed = (p, mins) => { sinceCoin += mins; };
   /* Does the plan need more coins than the account has and the quests pay? Then stealing valuables
      is unlocked early (Children of the Sun, 50 Thieving), right after the starter / opening route. */
-  const questCost = id => (IRON_QUEST_ITEMS[id] || []).reduce((a, it) => a + (it.name === 'Coins' ? it.qty : (SHOP_PRICE[it.name] || 0) * (TOOL_ITEMS.has(it.name) ? 1 : it.qty)), 0);
+  const questCost = id => (IRON_QUEST_ITEMS[id] || []).reduce((a, it) => a + (it.name === 'Coins' ? it.qty : it.name === STRIKE_STAFF ? 0 : (SHOP_PRICE[it.name] || 0) * (TOOL_ITEMS.has(it.name) ? 1 : it.qty)), 0);
   let income = coins, spend = 0;
   const steelFor = new Set();
   const sim0 = simulate(base, start, o);
@@ -1581,21 +1635,29 @@ function addAcquires(list, start, o){
   });
   steelFor.forEach(sk => spend += TOOL_PRICE[STEEL_TOOL[sk]]);
   if(base.some((t, bi) => wantsWeapon(parseRaw(t.raw), sim0.states[bi]))) spend += SHOP_PRICE[MELEE_WEAPON];
+  /* (the staff of air is bought once, not for every quest that uses it) */
+  if(!stock(STRIKE_STAFF) && base.some(t => { const q = parseRaw(t.raw); return usesStaff(q.entry) && !start.done.has(q.key); })) spend += SHOP_PRICE[STRIKE_STAFF];
+  /* a hardcore ironman's mithril, once the list reaches the levels for it (hcGear) */
+  if(o.mode === 'iron' && o.hardcore && !o.defPure && !((o.lvMax || {}).DEFENCE < HC_DEFENCE) && Object.entries(HC_READY).every(([k, v]) => lvl(sim0.end, k) >= v))
+    HC_ARMOUR.forEach(it => { if(!stock(it)) spend += SHOP_PRICE[it] || 0; });
   /* coin quests not in the list yet can be pulled in before any thieving */
   const inBase = new Set(base.map(t => parseRaw(t.raw).key));
   COIN_QUESTS.forEach(id => { const k = 'QUEST:' + id; if(!start.done.has(k) && !inBase.has(k)) income += COIN_REWARDS[id] - questCost(id); });
   /* and Sailing port tasks up to 34 (about 18,000 coins from 17), before stealing valuables is worth unlocking */
   const sailListed = base.reduce((a, t, bi) => { const q = parseRaw(t.raw); return a + (q.kind === 'SKILL' && q.skill === 'SAILING' && q.level ? sailingCoins(sim0.states[bi], q.level) : 0); }, 0);
   income += Math.max(0, sailingCoins(start, SAIL_GP_TO) - sailListed);
-  const short = spend - income;
-  const needGp = short > GP_UNLOCK_MIN;
+  const short = Math.max(spend - income, o.gpShort || 0);   /* (gpShort: what the pass before ran short by) */
+  /* (a Total Level Goal list keeps its lower limit once it's in the planner: its note has the smaller shortfall) */
+  const lowGp = list.some(t => { const m = (t.why || '').startsWith(GP_WHY) && t.why.match(/the plan needs about ([\d,]+) coins more/); return m && +m[1].replace(/,/g, '') <= GP_UNLOCK_MIN; });
+  const unlockMin = o.gpUnlockMin || (lowGp ? GP_UNLOCK_TOTAL : GP_UNLOCK_MIN);
+  const needGp = short > unlockMin;
   /* the outfit pays when the plan reaches 50 Agility anyway, or when it needs enough coins that the
      faster stealing (about 14% less time) makes up for half the Agility training */
   if(needGp && o.mode === 'iron'){
     /* (by the plan's requirements, not its Agility tasks: those can be dropped once the outfit's own
        Agility chunks cover them) */
     const agiFree = lvl(sim0.end, 'AGILITY') >= 50 || base.some(t => { const q = parseRaw(t.raw); const r = q.entry && mergedReqs(q.entry, o).AGILITY; return r && !r.rec && r.v >= 50; });
-    const stealMins = (spend - income) / (62000 * GP_PER_THIEVING_XP) * 60;
+    const stealMins = short / (62000 * GP_PER_THIEVING_XP) * 60;
     const agiMins = trainMinutes(start, 'AGILITY', 50, o);
     rogueOk = agiFree || (isFinite(agiMins) && stealMins * 0.14 >= agiMins * 0.5);
   }
@@ -1609,7 +1671,7 @@ function addAcquires(list, start, o){
   let unlocked = false;
   const unlockValuables = () => {
     unlocked = true;
-    const why = `unlock stealing valuables early: the plan needs about ${(spend - income).toLocaleString()} coins more than the account has and quests pay`;
+    const why = `unlock stealing valuables early: the plan needs about ${short.toLocaleString()} coins more than the account has and quests pay`;
     if(!S.done.has('QUEST:CHILDREN_OF_THE_SUN')){
       coinKeys.add('QUEST:CHILDREN_OF_THE_SUN');
       doQuest({raw:'QUEST:CHILDREN_OF_THE_SUN', why:`${GP_WHY}Children of the Sun, ${why}`}, parseRaw('QUEST:CHILDREN_OF_THE_SUN'));
@@ -1634,7 +1696,7 @@ function addAcquires(list, start, o){
   /* easy quests that give Thieving XP come before any Thieving training, as soon as the account can
      do them (Plague City only to open Biohazard) */
   const thiefQuests = () => {
-    if(!o.questXp) return;
+    if(!o.questXp || lowGp) return;   /* (a Total Level Goal list has the quests it wants) */
     for(const id of THIEF_QUESTS){
       const k = 'QUEST:' + id, e = DB[k];
       if(!e || S.done.has(k) || busy.has(k) || (o.defPure && pureBlocked(k, S))) continue;
@@ -1704,11 +1766,13 @@ function addAcquires(list, start, o){
      earlier task's minimum stays the only trigger. Training in between uses only what its levels need
      (Smithing to 20 smiths to 20, then stops), so the extra is still in the bank for the later need. A tool
      already gathered is not gathered again. Raw food is the one exception: a bank cook in between would
-     cook all of it, so raw food after a bank cook gets its own gather. */
+     cook all of it, so raw food after a bank cook gets its own gather. Mind runes are the other one: bought a few
+     quests at a time, when there are coins for them (STRIKE_BATCH). */
   const mergeGather = (raw, why) => {
     const m = raw.match(/^ACQUIRE:([^,&]+),(\d+)-(\d+)$/i);
     if(!m) return false;
     const id = m[1].trim().toLowerCase();
+    if(id === STRIKE_RUNE.toLowerCase()) return false;
     const wiki = Object.keys(SHOP_PRICE).find(k => acquireName(k).toLowerCase() === id);
     const tool = [...TOOL_ITEMS].some(k => acquireName(k).toLowerCase() === id);
     const have = +m[2] - 1, add = +m[3] - have;
@@ -1826,6 +1890,10 @@ function addAcquires(list, start, o){
   const neg = unlocked ? -1 : balAt.findIndex(c => c < 0);
   if(neg >= 0){
     const most = -Math.min(...balAt.slice(neg));
+    /* Sailing that stopped short of 34 goes on for the rest: the list is made once more with that much on top */
+    if(o.mode === 'iron' && !o.sailMore && lvl(S, 'SAILING') < SAIL_GP_TO && S.done.has('QUEST:PANDEMONIUM')) return addAcquires(list, start, Object.assign({}, o, {sailMore:most}));
+    /* a Total Level Goal list that runs out after all is made once more, with stealing valuables unlocked */
+    if(unlockMin < GP_UNLOCK_MIN && most > unlockMin && !o.gpShort) return addAcquires(list, start, Object.assign({}, o, {gpShort:most}));
     const t0 = out[neg];
     out[neg] = Object.assign({}, t0, {why:`${(t0.why || '').replace(GP_SHORT_RE, '')} (about ${most.toLocaleString()} coins short by here: too little to unlock stealing valuables for, so the bot needs them from elsewhere)`});
   }
@@ -1854,6 +1922,7 @@ function addAcquires(list, start, o){
         continue;
       }
       const id = m[1].trim().toLowerCase();
+      if(id === STRIKE_RUNE.toLowerCase()) continue;   /* (bought a few quests at a time) */
       const e = first.get(id);
       if(e === undefined || (/^raw /.test(id) && out.slice(e + 1, i).some(x => /^SKILL:COOKING:\d+:BANK/i.test(x.raw)))){ first.set(id, i); continue; }
       const tool = [...TOOL_ITEMS].some(k => acquireName(k).toLowerCase() === id);
@@ -2122,11 +2191,12 @@ function beadsBeforeImpCatcher(list){
    it: Pandemonium) moves up to just before the quest or skill task ahead of it, after that
    task's own gathers. Run at the end of addAcquires, so every rebuild (a new goal, Shuffle, Optimize) comes
    out the same; a move is kept only when it leaves no more tasks unmet and the list about as quick. */
+const BARE_SKILLS = new Set(['AGILITY', 'HUNTER', 'THIEVING', 'FISHING']);
 function bankAfterSailing(list, start, o){
   const S_done = p => start.done.has(p.key);
   const isAcq = t => /^ACQUIRE:/i.test(t.raw.trim());
   const isSail = t => { const p = parseRaw(t.raw); return p.kind === 'SKILL' && p.skill === 'SAILING'; };
-  const lead = t => isAcq(t) || (t.why || '').startsWith(GP_WHY) || (t.why || '').startsWith(FOOD_WHY);   /* (the cakes a Sailing takes to sea) */
+  const lead = t => isAcq(t) || parseRaw(t.raw).key === 'QUEST:PANDEMONIUM' || (t.why || '').startsWith(GP_WHY) || (t.why || '').startsWith(FOOD_WHY);   /* (the cakes a Sailing takes to sea) */
   let cur = list, s0 = null;
   for(let i = 0; i < cur.length - 1; i++){
     if(!isSail(cur[i]) || !isAcq(cur[i + 1])) continue;
@@ -2144,6 +2214,16 @@ function bankAfterSailing(list, start, o){
     for(let k = i + 2; k < Math.min(cur.length, i + 30); k++){
       const t = cur[k], p = parseRaw(t.raw);
       if(isAcq(cur[k - 1]) || p.kind !== 'QUEST' || !p.entry || S_done(p) || (IRON_QUEST_ITEMS[p.entry.id] || []).length || fightsIn(p.entry) || COINS_HELD[p.entry.id]) continue;
+      if(ok(cur.slice(0, i + 1).concat([t], cur.slice(i + 1, k), cur.slice(k + 1)))) break;
+    }
+    if(!isAcq(cur[i + 1])) continue;
+    /* no such quest either (a list that only trains): the next training of a skill that needs nothing gathered */
+    const seen = new Set();
+    for(let k = i + 2; k < Math.min(cur.length, i + 30); k++){
+      const t = cur[k], p = parseRaw(t.raw);
+      if(!p.skill || seen.has(p.skill)) continue;
+      seen.add(p.skill);
+      if(p.kind !== 'SKILL' || !BARE_SKILLS.has(p.skill) || isAcq(cur[k - 1]) || lead(t)) continue;
       if(ok(cur.slice(0, i + 1).concat([t], cur.slice(i + 1, k), cur.slice(k + 1)))) break;
     }
   }
