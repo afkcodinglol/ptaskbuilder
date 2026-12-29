@@ -350,7 +350,10 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
   task doesn't bank first, so it could run out of room (food it just bought) and crash. A quest or
   skill task starts with an inventory clean-up, so one always goes between them: the Sailing, with the coin
   tasks that lead up to it, moves up to just before the quest or skill task ahead of it (kept when the list
-  stays valid and about as quick; never ahead of the Thieving that steals its cakes), on every rebuild, Shuffle and Optimize included.
+  stays valid and about as quick; never ahead of the Thieving that steals its cakes). If nothing ahead of it can
+  go there, a later quest that needs no items, coins or food, or a later Agility, Hunter, Thieving or Fishing task,
+  comes up instead. Checked again after every step that drops or moves tasks: a new plan, Optimize, a new Max Task
+  Time, a Lamp Priority change, Fix here and adding a Total Level Goal list. The Shuffle button never makes a new one.
 - **Never a gather below its level**: joining small log or ore gathers into an earlier one can put their XP ahead of a
   training task that stops at its own level anyway, so a later gather ended up short (Optimize had maple logs at 44
   Woodcutting). The missing Woodcutting or Mining level is now trained right before that gather, with your own task

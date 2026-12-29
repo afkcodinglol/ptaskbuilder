@@ -2258,52 +2258,64 @@ function wydinTrip(list){
    can run out of room (bought food) and crash. A quest or skill task starts with an inventory clean-up, so
    one always goes between Sailing and a gather: the Sailing (with the coin tasks and gathers that lead up to
    it: Pandemonium) moves up to just before the quest or skill task ahead of it, after that
-   task's own gathers. Run at the end of addAcquires, so every rebuild (a new goal, Shuffle, Optimize) comes
-   out the same; a move is kept only when it leaves no more tasks unmet and the list about as quick. */
+   task's own gathers. Run at the end of addAcquires, and again last wherever tasks are dropped or moved after
+   that (the tidy at the end of a plan and of Optimize, breakRuns, a new Max task, Fix here): one of those can
+   take out just the task that was in between. A move is kept only when it leaves no more tasks unmet and the
+   list about as quick. */
 const BARE_SKILLS = new Set(['AGILITY', 'HUNTER', 'THIEVING', 'FISHING']);
 /* how many gathers come straight after a Sailing: what a reorder must not add to */
 const sailThenGather = list => list.reduce((n, t, i) => n + (i && /^ACQUIRE:/i.test(t.raw) && /^SKILL:SAIL/i.test(list[i - 1].raw) ? 1 : 0), 0);
-function bankAfterSailing(list, start, o){
+function bankAfterSailing(list, start, o, second){
   const S_done = p => start.done.has(p.key);
   const isAcq = t => /^ACQUIRE:/i.test(t.raw.trim());
   const isSail = t => { const p = parseRaw(t.raw); return p.kind === 'SKILL' && p.skill === 'SAILING'; };
   const lead = t => isAcq(t) || parseRaw(t.raw).key === 'QUEST:PANDEMONIUM' || (t.why || '').startsWith(GP_WHY) || (t.why || '').startsWith(FOOD_WHY);   /* (the cakes a Sailing takes to sea) */
   let cur = list, s0 = null;
+  if(!sailThenGather(list)) return list;
+  /* (a list that ends on the goal you clicked keeps it last; a Total Level Goal list ends on any task) */
+  const last = list[list.length - 1], endGoal = /^Goal: (?![\d,]+ total level)/.test(last.why || '') ? last : null;
   for(let i = 0; i < cur.length - 1; i++){
     if(!isSail(cur[i]) || !isAcq(cur[i + 1])) continue;
     s0 = s0 || simulate(cur, start, o);
     const ok = cand => { if(sailThenGather(cand) >= sailThenGather(cur)) return false; const s1 = simulate(cand, start, o); if(s1.issues > s0.issues || s1.total > s0.total * 1.01 + 5 || foodLate(s1, o) > foodLate(s0, o)) return false; cur = cand; s0 = s1; return true; };
     /* (Thieving that steals the cakes it takes to sea stays ahead of it as well) */
     const cakes = k => { const p = parseRaw(cur[k].raw); return p.kind === 'SKILL' && p.skill === 'THIEVING' && lvl(s0.states[k], 'THIEVING') < CAKE_TOP && !(cur[k].why || '').startsWith(BANK_WHY); };
-    let moved = false;
-    /* the nearest task ahead of it that can go behind it (a few are tried) */
-    for(let j = i - 1, tries = 0; j >= 0 && tries < 4 && !moved; j--){
+    /* the nearest tasks ahead of it that can go behind it (a few are tried) */
+    const ahead = [], behind = j => cur.slice(0, j).concat(cur.slice(j + 1, i + 1), [cur[j]], cur.slice(i + 1));
+    for(let j = i - 1, tries = 0; j >= 0 && tries < 4; j--){
       /* (nothing goes between Imp Catcher and its beads) */
       if(lead(cur[j]) || cakes(j) || parseRaw(cur[j].raw).key === 'QUEST:IMP_CATCHER') continue;
       const T = cur[j];
       /* never the quest that paid for the coin tasks or the task that opened the bank (X Marks the Spot, Thieving 5) */
       if(parseRaw(T.raw).kind === 'STARTER' || T.hc && tries || isCoinWhy(T.why) || (T.why || '').startsWith(BANK_WHY)) break;
       tries++;
-      if(!isSail(T)) moved = ok(cur.slice(0, j).concat(cur.slice(j + 1, i + 1), [T], cur.slice(i + 1)));
+      if(!isSail(T)) ahead.push(j);
     }
-    if(moved) continue;
+    if(ahead.some(j => ok(behind(j)))) continue;
     /* nothing ahead of it to swap with (the list opens with the coin tasks): a later quest that needs no
-       items, coins or food (the Natural History Quiz) moves in right after the Sailing */
-    for(let k = i + 2; k < Math.min(cur.length, i + 30); k++){
+       items, coins or food (the Natural History Quiz) moves in right after the Sailing: one of the next 30 tasks,
+       or else the first one further down (Romeo & Juliet was 31 tasks away) */
+    for(const reach of [30, cur.length]){
+    for(let k = i + (reach === 30 ? 2 : 30); k < Math.min(cur.length, i + reach); k++){
       const t = cur[k], p = parseRaw(t.raw);
-      if(isAcq(cur[k - 1]) || p.kind !== 'QUEST' || !p.entry || S_done(p) || (IRON_QUEST_ITEMS[p.entry.id] || []).length || fightsIn(p.entry) || COINS_HELD[p.entry.id]) continue;
+      if(t === endGoal || isAcq(cur[k - 1]) || p.kind !== 'QUEST' || !p.entry || S_done(p) || (IRON_QUEST_ITEMS[p.entry.id] || []).length || fightsIn(p.entry) || COINS_HELD[p.entry.id]) continue;
       if(ok(cur.slice(0, i + 1).concat([t], cur.slice(i + 1, k), cur.slice(k + 1)))) break;
     }
-    if(!isAcq(cur[i + 1])) continue;
+    if(!isAcq(cur[i + 1])) break;
     /* no such quest either (a list that only trains): the next training of a skill that needs nothing gathered */
     const seen = new Set();
-    for(let k = i + 2; k < Math.min(cur.length, i + 30); k++){
+    for(let k = i + 2; k < Math.min(cur.length, i + reach); k++){
       const t = cur[k], p = parseRaw(t.raw);
       if(!p.skill || seen.has(p.skill)) continue;
       seen.add(p.skill);
-      if(p.kind !== 'SKILL' || !BARE_SKILLS.has(p.skill) || isAcq(cur[k - 1]) || lead(t)) continue;
+      if(t === endGoal || p.kind !== 'SKILL' || !BARE_SKILLS.has(p.skill) || isAcq(cur[k - 1]) || lead(t)) continue;
       if(ok(cur.slice(0, i + 1).concat([t], cur.slice(i + 1, k), cur.slice(k + 1)))) break;
     }
+    if(!isAcq(cur[i + 1])) break;
+    }
+    /* still stuck: the task ahead of it is what keeps an earlier Sailing off a gather (The Restless Ghost, between
+       coin tasks for a pickaxe and for fish). It goes behind this one when the earlier Sailing finds another */
+    if(!second && isAcq(cur[i + 1])) ahead.some(j => { const c = behind(j); return sailThenGather(c) <= sailThenGather(cur) && ok(bankAfterSailing(c, start, o, true)); });
   }
   return cur;
 }
@@ -2394,5 +2406,6 @@ function finishPlan(list, start, o, acquire){
       list = addAcquires(keep, start, o);
     }
   }
-  return assignOpenLamps(tidyTraining(fixFarmWaits(list, start, o), start, o), start, o);
+  list = tidyTraining(fixFarmWaits(list, start, o), start, o);
+  return assignOpenLamps(acquire ? bankAfterSailing(list, start, o) : list, start, o);
 }

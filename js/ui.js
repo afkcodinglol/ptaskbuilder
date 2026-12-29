@@ -1018,7 +1018,7 @@ function bindLampPrio(){
     const lampsOf = list => list.map(t => parseRaw(t.raw)).filter(p => (p.kind === 'QUEST' || p.kind === 'DIARY') && p.lampSkill).map(p => p.key + ':' + p.lampSkill);
     const beforeLamps = new Set(lampsOf(tasks)), beforeN = tasks.length, beforeT = tasks.length ? sim.total : 0;
     if(tasks.length){
-      const next = relampList(tasks, startState(), opts());
+      const lamped = relampList(tasks, startState(), opts()), next = gathering() ? bankAfterSailing(lamped, startState(), opts()) : lamped;
       if(next !== tasks) tasks = next;
     }
     const changed = lampsOf(tasks).filter(k => !beforeLamps.has(k)).length;
@@ -1708,7 +1708,8 @@ function spread(list, start, recent, over){
   /* no run of one skill (coin Thieving included) past the Max task */
   list = breakRuns(list, start, opts());
   /* training that nothing needs any more (birdhouse Hunter XP, logs chopped with their XP) out */
-  return dropRedundant(list, start, opts());
+  list = dropRedundant(list, start, opts());
+  return gathering() ? bankAfterSailing(list, start, opts()) : list;
 }
 /* Max task changed: the list follows it at once. Training tasks longer than the new Max task are split
    (splitLong), the other skills are woven between the pieces (Alternate training skills on; the opener
@@ -1743,6 +1744,7 @@ function applyCap(){
   }
   /* runs of one skill back to back are broken up too (breakRuns) */
   list = breakRuns(list, start, o);
+  if(gathering()) list = bankAfterSailing(list, start, o);
   if(list.length === tasks.length && list.every((t, i) => t === tasks[i])){ renderAll(); return; }
   pushUndo();
   tasks = list;
@@ -2014,6 +2016,7 @@ function planAndInsertNow({targets = [], skills = [], acts = [], label, at = nul
     const stop = below.size ? tasks.findIndex((t, i) => i > pos && below.has(t)) : -1;
     if(!below.size || stop > 0) tasks = goalToEnd(tasks, p => p.key ? keys.has(p.key) : !!p.skill && lv.get(p.skill) === p.level, pos, stop > 0 ? stop : tasks.length);
   }
+  if(settings.autofill && gathering()) tasks = bankAfterSailing(tasks, startState(), opts());
   highlightIdx = pos;
   renderAll();
   const earlier = settings.autofill ? sim.rows.slice(0, pos).filter(r => r.issues.length).length : 0;
@@ -2397,7 +2400,9 @@ function fixRow(i, L = MAIN_LIST){
     if(!r.redundant) return true;
     return !(r.p.kind === 'QUEST' || r.p.kind === 'DIARY' || r.p.kind === 'MILESTONE' || r.p.kind === 'SKILL');
   });
-  L.tasks = dedupeList(tasks);
+  tasks = dedupeList(tasks);
+  if(gathering() && sailThenGather(tasks) > sailThenGather(L.tasks)) tasks = bankAfterSailing(tasks, L.start(), opts());
+  L.tasks = tasks;
   L.highlight = i;
   L.render();
   const left = L.sim.rows[i + P.out.length - (replace ? 1 : 0)];
@@ -2559,7 +2564,8 @@ function buildOptimized(){
     list = addAcquires(fill(addAcquires(list, start, o)), start, o);
     if(!simulate(list, start, o).rows.some(x => lvlIssues(x).length)) break;
   }
-  return tidyTraining(dedupeList(list), start, o);
+  list = tidyTraining(dedupeList(list), start, o);
+  return iron ? bankAfterSailing(list, start, o) : list;
 }
 /* Turning Autofill on fills in a list built with it off: the skill levels its tasks are missing are planned
    just above them, as Optimize does (the user, 2026-12-10). Undo puts the list back. */
@@ -4065,7 +4071,9 @@ function reorderRandomly(list, {from = 0, to = list.length, frac = 0.1, ms = 250
   /* ...an ironman's melee training stays after the quest that unlocks its adamant scimitar, what eats stays after the
      Thieving that steals its cakes, and training never moves
      ahead of a quest that gives XP in its skill */
-  const measure = l => { const s = simulate(l, start, o); return {issues:s.issues, red:s.rows.filter(r => r.redundant).length, total:s.total, b2b:b2b(s), late:canLate(s) + weaponLate(s, o) + foodLate(s, o) + trainBeforeQuestXp(s)}; };
+  const measure = l => { const s = simulate(l, start, o); return {issues:s.issues, red:s.rows.filter(r => r.redundant).length, total:s.total, b2b:b2b(s), late:canLate(s) + weaponLate(s, o) + foodLate(s, o) + trainBeforeQuestXp(s),
+    /* (the Shuffle button never makes the gathers again: a task between a Sailing and a gather stays there) */
+    wet:fixAcquire ? sailThenGather(l) : 0}; };
   const m0 = measure(list);
   /* blocks: each task with the gather tasks right before it; only the from..to range can move */
   const head = list.slice(0, from), tail = list.slice(to), mid = list.slice(from, to);
@@ -4086,7 +4094,7 @@ function reorderRandomly(list, {from = 0, to = list.length, frac = 0.1, ms = 250
   const want = Math.max(3, Math.round(blocks.length * frac));
   let moved = 0;
   const t0 = performance.now();
-  const better = m => !(m.issues > m0.issues || m.red > m0.red || m.total > m0.total * 1.01 + 5 || (settings.spread && m.b2b > m0.b2b) || m.late > m0.late);
+  const better = m => !(m.issues > m0.issues || m.red > m0.red || m.total > m0.total * 1.01 + 5 || (settings.spread && m.b2b > m0.b2b) || m.late > m0.late || m.wet > m0.wet);
   /* big shop buys first, each moved to a random place 3 to 20 tasks away (either way) that keeps the list
      valid and about as quick, so shuffled copies of one list reach the shop at different times. Random rather
      than the farthest: copies would all pick the same farthest place. */
@@ -4129,7 +4137,7 @@ function reorderRandomly(list, {from = 0, to = list.length, frac = 0.1, ms = 250
   let next = head.concat(order.flat(), tail);
   if(moved && !fixAcquire && gathering()){
     /* the gathers made again for the new order: kept only if that leaves the list as valid and quick */
-    next = dropRedundant(addAcquires(next, start, o), start, o);
+    next = bankAfterSailing(dropRedundant(addAcquires(next, start, o), start, o), start, o);
     const m1 = measure(next);
     if(m1.issues > m0.issues || m1.red > m0.red || m1.total > m0.total * 1.01 + 5) return {list, moved:0, m0, measure, shops:[]};
   }

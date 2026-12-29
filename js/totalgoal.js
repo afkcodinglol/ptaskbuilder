@@ -1057,7 +1057,8 @@ function tlAdd(){
   const follow = moved ? tlIron(acct) : acct === home && acct === 'hcw' && (!at || !settings.hcwAcq), flip = follow && settings.acquire !== acquire;
   if(flip) settings.acquire = acquire;
   if(follow && acct === 'hcw'){ settings.farmRuns = acquire; settings.hcwAcq = true; }
-  tasks = all;
+  /* (your list can end on a Sailing and this one start with a gather) */
+  tasks = gathering() && sailThenGather(all) > sailThenGather(all.slice(0, at)) + sailThenGather(all.slice(at)) ? bankAfterSailing(all, startState(), opts()) : all;
   if(added > 3) pushHistory(tl.tasks.map(t => t.raw));
   highlightIdx = at;
   closeModal('#tlModal');
@@ -1065,7 +1066,9 @@ function tlAdd(){
   /* they are in your list now */
   tlSet({include:[]});
   renderAll();
-  toast(`Total Level Goal: added ${added} task${added === 1 ? '' : 's'}${dup > 0 ? `; ${dup} already in the list` : ''}.${moved ? ` Your planner is now on ${VIEW_NAME[acct]}.` : ''}${flip ? ` Gather Quest Items is now ${acquire ? 'on' : 'off'} there.` : ''} Your list ends at ${tlTotal(sim.end).toLocaleString()} total level. Undo (Ctrl+Z) takes them out.`, 'ok', 5000);
+  /* (nothing in either list could go in between) */
+  const wet = gathering() ? tasks.findIndex((t, i) => i && sailThenGather([tasks[i - 1], t])) : -1;
+  toast(`Total Level Goal: added ${added} task${added === 1 ? '' : 's'}${dup > 0 ? `; ${dup} already in the list` : ''}.${moved ? ` Your planner is now on ${VIEW_NAME[acct]}.` : ''}${flip ? ` Gather Quest Items is now ${acquire ? 'on' : 'off'} there.` : ''} Your list ends at ${tlTotal(sim.end).toLocaleString()} total level.${wet > 0 ? ` Task #${wet + 1} gathers right after Sailing, which can crash the bot: put a quest or skill task in between.` : ''} Undo (Ctrl+Z) takes them out.`, wet > 0 ? 'warn' : 'ok', wet > 0 ? 9000 : 5000);
 }
 function bindTotalGoal(){
   bindBoard(TL_LIST);
