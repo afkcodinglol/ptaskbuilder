@@ -136,6 +136,7 @@ function load(){
       tasks = Array.isArray(d.tasks) ? d.tasks.filter(t => t && t.raw) : [];
       tasks.forEach(t => { const raw = fixAcquireRaw(t.raw); if(raw === FOOD_TASK && raw !== t.raw) t.why = `${FOOD_WHY}the bot steals and banks cakes on the way to Thieving ${CAKE_TOP} (no coins)`; t.raw = raw; });
       if(d.views && Array.isArray(d.views.list)) views = d.views;
+      hcwGathers();
       return;
     }
   }catch(e){}
@@ -253,13 +254,13 @@ function redo(){ stepUndo(redoStack, undoStack, 'Redo'); }
 const VARIETY = 3;
 function opts(extra){
   setSlayerCfg({on:!!settings.slayerCombat, style:settings.slayerStyle || 'MELEE', lim:Object.assign({}, DEFAULTS.slayerLim, settings.slayerLim), defPure:!!settings.defPure});
-  return Object.assign({mode:settings.mode, variety:VARIETY, capMin:settings.capMin, minChunk:12,
+  return Object.assign({mode:planMode(), variety:VARIETY, capMin:settings.capMin, minChunk:12,
     /* one-life accounts (hardcore ironmen, Hardcore Worlds) always train recommended stats (the bot goes
        into fights prepared) and stay out of the deep Wilderness */
     /* Quest past Canifis rooftop is part of Quest XP before training (the user, 2026-12-10) */
     questXp:settings.questXp, skipCanifis:!!settings.questXp, enforceRec:recOn(), partner:settings.partner, defPure:settings.defPure, hardcore:oneLife(),
     questUnlock:true, questFactor:0.3,
-    gatherReqs:settings.mode === 'iron' && settings.acquire, gatherMaxMin:300, combatRoute:!!settings.questXp, farmRoute:!!settings.questXp, farmRuns:!!settings.farmRuns, lampCfg:settings.lampCfg,
+    gatherReqs:gathering(), gatherMaxMin:300, combatRoute:!!settings.questXp, farmRoute:!!settings.questXp, farmRuns:!!settings.farmRuns, lampCfg:settings.lampCfg,
     /* a new account has 25 coins in its bank (the user, 2026-12-09), which the bot sees once a quest has
        opened the bank (coinsBanked: the list opens with one). An account with entered or looked-up stats
        has an unknown bank (the hiscores have levels only), so it starts from 0 coins:
@@ -301,16 +302,18 @@ function ensureUids(list){
 function resetViews(){ views = {list:[]}; }
 const modeName = () => isHardcore() ? 'hcim' : isHcw() ? 'hcw' : settings.mode;
 const viewKey = () => modeName() + (settings.defPure ? '+pure' : '');
-/* The ironman-only settings come on when switching to Ironman or Hardcore and go off when switching to
-   Main or turning Pure on; in between they stay as set in Planner settings */
+/* These come on when switching to Ironman, Hardcore or HC Worlds (which gathers its own items too, unless that's
+   switched off: the user, 2026-12-28) and go off when switching to Main or turning Pure on; in between they stay
+   as set in Planner settings */
 const IRON_SETTINGS = ['farmRuns', 'acquire'];
 function ironDefaults(key){
   if(key === viewKey()) return;
   /* a neon sweep across the settings button: its settings just changed */
   const b = $('#settingsBtn');
   b.classList.remove('shine'); void b.offsetWidth; b.classList.add('shine');
-  const on = !key.endsWith('+pure') && key !== 'main' && key !== 'hcw';
+  const on = !key.endsWith('+pure') && key !== 'main';
   IRON_SETTINGS.forEach(k => settings[k] = on);
+  if(key === 'hcw') settings.hcwAcq = true;
   /* pures keep their own Lamp priority: switching to or from Pure swaps the two */
   const toPure = key.endsWith('+pure');
   if(toPure !== !!settings.defPure){
@@ -336,7 +339,7 @@ function listSig(list){
 }
 /* the current view's own rules, applied to the whole list */
 function normalizeView(){
-  const iron = settings.mode === 'iron', S0 = startState();
+  const iron = planMode() === 'iron', S0 = startState();
   tasks = tasks.flatMap(t => {
     const p = parseRaw(t.raw);
     if(!iron && p.key === 'ACQUIRE') return [];
@@ -349,7 +352,7 @@ function normalizeView(){
     return [t];
   });
   const prev = tasks;
-  tasks = addAcquires(tasks, S0, opts(iron && settings.acquire ? {} : {mode:'main', listMode:settings.mode}));
+  tasks = addAcquires(tasks, S0, opts(iron && settings.acquire ? {} : {mode:'main', listMode:planMode()}));
   /* ACQUIRE tasks are made again each time: one that is the same as before keeps its uid (it is the same task) */
   const kept = new Set(tasks), pool = new Map(), key = t => t.raw + '|' + (t.why || '');
   prev.forEach(t => { if(t.uid && !kept.has(t)){ if(!pool.has(key(t))) pool.set(key(t), []); pool.get(key(t)).push(t.uid); } });
@@ -591,13 +594,13 @@ function reqCard(e, S){
   if(e.any){ const [n, list] = e.any; const have = list.filter(k => S.done.has(k)).length; if(have < n) any = `<div class="rq-row bad"><span class="rq-name">Kudos quests</span><span class="rq-lv"><b>${have}</b> / ${n}</span></div>`; }
   /* ironman-only requirements: their own section led by the ironman helm; on an ironman they count as missing */
   const iron = e.type === 'QUEST' || (e.ireq && Object.keys(e.ireq).length) || (e.ipre || []).length ? ironReqs(e, S) : [];
-  const ironMiss = settings.mode === 'iron' ? iron.filter(x => !x.ok).length : 0;
+  const ironMiss = planMode() === 'iron' ? iron.filter(x => !x.ok).length : 0;
   const nMiss = miss.length + qMiss + (any ? 1 : 0) + ironMiss;
   return `<div class="rq-sum ${nMiss ? 'bad' : 'ok'}">${nMiss ? `${nMiss} missing` : 'Every requirement met'}</div>
     ${miss.length || any ? `<div class="rq-head">Missing levels</div><div class="rq-grid">${miss.map(x => row(x, 'bad')).join('')}${any}</div>` : ''}
     ${rec.length ? `<div class="rq-head">Recommended</div><div class="rq-grid">${rec.map(x => row(x, 'warn')).join('')}</div>` : ''}
     ${quests.length ? `<div class="rq-head">Quests${qMiss ? ` (${qMiss} missing)` : ''}</div><div class="rq-chips">${quests.map(q => `<span class="chip ${q.ok ? 'ok' : 'bad'}">${q.ok ? '&#10003; ' : ''}${esc(DB[q.k] ? DB[q.k].name : q.k)}</span>`).join('')}</div>` : ''}
-    ${iron.length ? `<div class="rq-head rq-iron">${ironHelm()}Ironman${settings.mode === 'iron' ? '' : ' <span>(not this account)</span>'}</div><div class="rq-chips">${iron.map(x => x.html).join('')}</div>` : ''}
+    ${iron.length ? `<div class="rq-head rq-iron">${ironHelm()}Ironman${settings.mode === 'iron' ? '' : ` <span>(${gathering() ? 'this account gathers its items too' : 'not this account'})</span>`}</div><div class="rq-chips">${iron.map(x => x.html).join('')}</div>` : ''}
     ${met.length ? `<div class="rq-head">Met</div><div class="rq-chips">${met.map(x => `<span class="chip ok">${x.icon}${x.v}</span>`).join('')}</div>` : ''}`;
 }
 
@@ -1610,10 +1613,20 @@ function recentSkills(pos, L = MAIN_LIST){
    With the ironman starter in the list (it does these quests) only Hardcore keeps 9 Magic and Witch's
    House in front of it. Opener tasks are flagged (hc) and always stay at the front of the list. */
 const isHardcore = () => settings.mode === 'iron' && !!settings.hardcore;
-/* Hardcore Worlds: a main account with one life (it trades, so it's planned as a Main, with no ironman
-   opener), kept apart from settings.hardcore so a saved Main never turns into one. With Hardcore ironman
+/* Hardcore Worlds: a main account with one life (no ironman opener), kept apart from settings.hardcore so a saved Main never turns into one. With Hardcore ironman
    it gets the one-life rules: recommended levels trained, no deep Wilderness. */
 const isHcw = () => settings.mode === 'main' && !!settings.hcw && !settings.defPure;
+/* The rules a list is planned by. A Hardcore Worlds account that gathers its own items (Gather Quest Items, on by
+   default there: the user, 2026-12-28) is planned as an ironman, coins, food and training supplies included; with it
+   off it buys them, like a Main */
+const planMode = () => isHcw() && settings.acquire ? 'iron' : settings.mode;
+const gathering = () => planMode() === 'iron' && !!settings.acquire;
+/* an HC Worlds planner from before it gathered (hcwAcq not set): on from its first empty list */
+function hcwGathers(){
+  if(!isHcw() || settings.hcwAcq || tasks.length) return;
+  IRON_SETTINGS.forEach(k => settings[k] = true);
+  settings.hcwAcq = true;
+}
 const oneLife = () => isHardcore() || isHcw();
 const openerOn = () => settings.mode === 'iron';
 const hasStarterTask = () => tasks.some(t => parseRaw(t.raw).kind === 'STARTER');
@@ -1706,7 +1719,7 @@ function applyCap(){
   list = list.slice();
   /* finished like a new plan (gathers and coin tasks made again, training made unneeded removed); the
      weave is kept only when it leaves nothing more unmet than the plain split */
-  const fin = l => finishPlan(l, start, o, settings.mode === 'iron' && settings.acquire);
+  const fin = l => finishPlan(l, start, o, gathering());
   const issues = l => simulate(l, start, o).issues;
   if(n){
   const plain = fin(list);
@@ -1734,12 +1747,15 @@ function applyCap(){
   renderAll();
   toast(`Max Task Time ${fmtTime(settings.capMin)}: ${n ? `${n} long training task${n === 1 ? '' : 's'} split, and ` : ''}other tasks woven between runs of one skill. Undo (Ctrl+Z) puts the old list back.`, '', 5000);
 }
-/* Add or remove the ironman ACQUIRE tasks on the current list */
-function refreshAcquires(on){
+/* Add or remove the ironman ACQUIRE tasks on the current list. was: the settings before the switch, for Undo */
+function refreshAcquires(on, was){
   const before = tasks.length;
-  const next = on ? addAcquires(tasks, startState(), opts()) : addAcquires(tasks, startState(), opts({mode:'main', listMode:settings.mode}));
+  const next = on ? addAcquires(tasks, startState(), opts()) : addAcquires(tasks, startState(), opts({mode:'main', listMode:planMode()}));
   if(next.length === before) return 0;
+  const now = Object.fromEntries(IRON_SETTINGS.map(k => [k, settings[k]]));
+  Object.assign(settings, was || {});
   pushUndo();
+  Object.assign(settings, now);
   tasks = next;
   renderAll();
   return next.length - before;
@@ -1947,7 +1963,7 @@ function planAndInsertNow({targets = [], skills = [], acts = [], label, at = nul
      molten glass gather, made at the furnace, took Crafting to The Golem's 20 and its Crafting 20 training was
      dropped as no longer needed; made again, the glass went after The Golem). The missing level is planned
      again just above the task (repairLevels); if that can't be done, the list keeps the gathers it had. */
-  if(settings.autofill && settings.mode === 'iron' && settings.acquire){
+  if(settings.autofill && gathering()){
     const S0 = startState(), o = opts();
     const rebuilt = repairLevels(dropRedundant(addAcquires(tasks, S0, o), S0, o), S0, o, simulate(tasks, S0, o).issues);
     if(rebuilt) tasks = rebuilt;
@@ -2126,7 +2142,7 @@ function rfdSubquests(n){
   pick(0, []);
   const cost = c => { const P = createPlanner(S, opts({rng:() => 0.5})); P.achieve(cook.concat(c).map(k => ({key:k, why:''}))); return P.minutes; };
   const best = combos.map(c => [cost(c), c]).sort((a, b) => a[0] - b[0])[0][1];
-  const mode = settings.mode === 'main' ? 'main' : 'iron';
+  const mode = planMode() === 'main' ? 'main' : 'iron';
   return {keys:cook.concat(best.sort((a, b) => guideIdx(a, mode) - guideIdx(b, mode)))};
 }
 /* ---------------- Master Farmer Thief options ----------------
@@ -2261,7 +2277,7 @@ function onLibClickNow(id, wildOk, mfCfg, planAndInsert){
     /* Autofill off: every quest not already done goes in as single tasks, in the guide's order with each
        quest's prerequisites always ahead of it (requirements are still up to the user) */
     if(!settings.autofill && p.all){
-      const mode = settings.mode === 'main' ? 'main' : 'iron';
+      const mode = planMode() === 'main' ? 'main' : 'iron';
       const todo = targets.filter(t => !sim.end.done.has(t.key))
         .filter(t => !(settings.defPure && pureReason(DB[t.key].raw, sim.end)))
         .sort((x, y) => guideIdx(x.key, mode) - guideIdx(y.key, mode) || DB[x.key].name.localeCompare(DB[y.key].name));
@@ -2492,7 +2508,7 @@ const userTask = t => { const w = (t.why || '').trim(); return !w || w.startsWit
    above it. Nothing is removed or moved; on an ironman with Acquire on, the gathers are made again. */
 function buildOptimized(){
   const start = startState(), o = opts(), pos = [opts({variety:0, questXp:false}), opts({variety:0})];
-  const iron = settings.mode === 'iron' && settings.acquire;
+  const iron = gathering();
   const lvlIssues = r => r.issues.filter(m => m.t === 'skill' || m.t === 'cb' || m.t === 'sum');
   /* a task short of a quest it needs first (Bone Voyage for farm runs put ahead of your Dig Site): training
      whose own tasks are short of a quest is not used */
@@ -2562,7 +2578,7 @@ function trainedLevels(s){
   const out = {};
   s.rows.forEach((r, i) => {
     const p = r.p;
-    if(!levelTask(p) || !p.skill || r.redundant || p.skill === 'HITPOINTS' || p.skill === 'SLAYER' || (p.skill === 'SAILING' && settings.mode === 'iron')) return;
+    if(!levelTask(p) || !p.skill || r.redundant || p.skill === 'HITPOINTS' || p.skill === 'SLAYER' || (p.skill === 'SAILING' && planMode() === 'iron')) return;
     const b = s.states[i + 1] || s.end;
     if(b.xp[p.skill] > s.states[i].xp[p.skill]) out[p.skill] = Math.max(out[p.skill] || 0, lvl(b, p.skill));
   });
@@ -3000,7 +3016,7 @@ function openAcquire(seed){
   o.classList.remove('osw-skw', 'rw-few', 'acq-wide'); o.classList.add('osw-acq');
   $('#rwTitle').textContent = 'Acquire Items';
   $('#rwTicon').src = spriteUrl(TASK_SPRITES.ACQUIRE);
-  $('#rwHint').textContent = 'Mostly for ironmen: the bot gathers an item when you have fewer than Min, until you have Max.';
+  $('#rwHint').textContent = 'Mostly for ironmen and HC Worlds: the bot gathers an item when you have fewer than Min, until you have Max.';
   const names = [...new Set(Object.keys(ACQUIRE_ITEMS).map(acquireName))].sort();
   let qiOpen = null, qiFind = '', untouched = !seed;
   const rows = (seed || 'Oak logs,50-800').split('&').map(part => {
@@ -3660,7 +3676,7 @@ function bind(){
     $('#importAppend').style.display = tasks.length ? '' : 'none';
     openModal('#importModal'); setTimeout(() => $('#importText').focus(), 20); });
   $('#exportBtn').addEventListener('click', openExport);
-  $('#clearBtn').addEventListener('click', () => { if(!tasks.length) return; pushUndo(); tasks = []; resetViews(); renderAll(); toast('List cleared. Undo (Ctrl+Z) brings it back.'); });
+  $('#clearBtn').addEventListener('click', () => { if(!tasks.length) return; pushUndo(); tasks = []; resetViews(); hcwGathers(); renderAll(); toast('List cleared. Undo (Ctrl+Z) brings it back.'); });
   $('#optimizeBtn').addEventListener('click', openOptimize);
   $('#shuffleBtn').addEventListener('click', shuffleList);
   $('#settingsBtn').addEventListener('click', () => {
@@ -3685,9 +3701,13 @@ function bind(){
     settings.slayerLim = Object.assign({}, DEFAULTS.slayerLim, settings.slayerLim, {[i.dataset.skill]:v});
     i.value = v; renderAll(); });
   $('#set_acquire').addEventListener('change', e => {
+    const was = Object.fromEntries(IRON_SETTINGS.map(k => [k, settings[k]]));
     settings.acquire = e.target.checked; save();
-    const d = refreshAcquires(settings.acquire && settings.mode === 'iron');
-    toast(settings.acquire ? (settings.mode === 'iron' ? `Quest item gathering on: ${d > 0 ? 'added ' + d + ' ACQUIRE tasks' : 'no gatherable items in this list'}` : 'Quest item gathering on (applies to ironman lists)')
+    /* HC Worlds: the farm runs its herbs come from go with it, and the account is planned as a Main again without it */
+    if(isHcw()){ settings.hcwAcq = true; settings.farmRuns = $('#set_farmRuns').checked = settings.acquire; }
+    const d = refreshAcquires(gathering(), was);
+    if(isHcw() && !d) renderAll();
+    toast(settings.acquire ? (gathering() ? `Quest item gathering on: ${d > 0 ? 'added ' + d + ' ACQUIRE tasks' : 'no gatherable items in this list'}` : 'Quest item gathering on (applies to ironman and HC Worlds lists)')
       : `Quest item gathering off${d < 0 ? ': removed ' + (-d) + ' ACQUIRE tasks' : ''}`); });
   /* Pure: an account type like Main (a main account with no Defence), picked like the others, not toggled */
   $('#pureBtn').addEventListener('click', () => {
@@ -3847,7 +3867,7 @@ function buildShoppingList(){
     const r = sim.rows[i], p = r.p;
     if(r.redundant) return;
     if(p.kind === 'QUEST' && p.entry){
-      const items = (settings.mode === 'iron' ? IRON_QUEST_ITEMS : QUEST_ITEMS)[p.entry.id] || [];
+      const items = (planMode() === 'iron' ? IRON_QUEST_ITEMS : QUEST_ITEMS)[p.entry.id] || [];
       questRows.push({name:p.entry.name, items, gear:QUEST_GEAR[p.entry.id] || ''});
       items.forEach(it => {
         const tool = TOOL_ITEMS.has(it.name);
@@ -3884,7 +3904,7 @@ function buildShoppingList(){
     const rr = reach[s];
     if(!rr) return;
     /* ironmen stop at steel (bought with ACQUIRE); better tools are not worth the coins */
-    const list = settings.mode === 'iron' ? full.filter(([lv]) => lv <= 6) : full;
+    const list = planMode() === 'iron' ? full.filter(([lv]) => lv <= 6) : full;
     let current = null;
     list.forEach(([lv, n]) => { if(lv <= rr.from) current = [lv, n]; else if(lv <= rr.to) upgrades.push({name:n, lvl:lv, skill:s}); });
     if(current) upgrades.unshift({name:current[1], lvl:current[0], skill:s, now:true});
@@ -4099,7 +4119,7 @@ function reorderRandomly(list, {from = 0, to = list.length, frac = 0.1, ms = 250
     moved++;
   }
   let next = head.concat(order.flat(), tail);
-  if(moved && !fixAcquire && settings.acquire && settings.mode === 'iron'){
+  if(moved && !fixAcquire && gathering()){
     /* the gathers made again for the new order: kept only if that leaves the list as valid and quick */
     next = dropRedundant(addAcquires(next, start, o), start, o);
     const m1 = measure(next);

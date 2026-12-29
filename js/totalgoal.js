@@ -703,8 +703,8 @@ const tl = {tasks:[], sim:null, undo:[], sig:'', info:{}, goal:0, goals:{}, made
 const TL_ASIDE = ['mode', 'hardcore', 'hcw', 'defPure', 'acquire', 'farmRuns', 'lampCfg', 'lampCfgOther'];
 const tlHome = () => settingsAside ? tl.home : viewKey();
 const tlAcct = () => { const a = tlCfg().acct; return a && a.at === tlHome() && VIEW_NAME[a.is] ? a.is : tlHome(); };
-const tlIron = k => k === 'iron' || k === 'hcim';
-const tlAcquires = () => { const c = tlCfg(); return c.acquire !== undefined ? !!c.acquire : tlIron(tlHome()) ? !!(settingsAside || settings).acquire : true; };
+const tlIron = k => k === 'iron' || k === 'hcim' || k === 'hcw';   /* the types that gather their items */
+const tlAcquires = () => { const c = tlCfg(); return c.acquire !== undefined ? !!c.acquire : tlIron(tlHome()) ? !!(settingsAside || settings).acquire || tlHome() === 'hcw' && !settings.hcwAcq : true; };
 function tlLend(){
   tlGiveBack();
   const key = tlAcct(), home = viewKey(), iron = tlIron(key), acquire = iron ? tlAcquires() : settings.acquire;
@@ -722,6 +722,7 @@ function tlLend(){
     setView(key);
   }
   settings.acquire = acquire;
+  if(key === 'hcw') settings.farmRuns = acquire;   /* (without gathers it's planned as a Main) */
   sim = simulate(tasks, startState(), opts());
 }
 function tlGiveBack(){
@@ -730,7 +731,7 @@ function tlGiveBack(){
   settingsAside = null;
   sim = simulate(tasks, startState(), opts());
 }
-/* the tiles as they are set; only ironmen gather their items */
+/* the tiles as they are set; only ironmen and HC Worlds gather their items */
 function tlAcctRender(){
   const key = tlAcct(), iron = tlIron(key), box = $('#tlAcquire'), tile = box.closest('.set-tile');
   $$('#tlAcct input').forEach(r => { r.checked = r.value === key; });
@@ -738,7 +739,7 @@ function tlAcctRender(){
   box.checked = iron && tlAcquires();
   tile.classList.toggle('tl-off', !iron);
   tile.title = iron ? "Gathers quest and training items before they're needed (ACQUIRE tasks), with the coins and food for them. For this window only"
-    : 'Only ironmen gather their items: other accounts buy them';
+    : 'Only ironmen and HC Worlds gather their items: this account buys them';
 }
 /* one of the two changed: the limits and notes follow, and a list that is there is made again */
 function tlAcctChange(x){
@@ -1039,10 +1040,15 @@ function tlAdd(){
   if(added <= 0){ toast('Those tasks are already in your list'); return; }
   /* the Planner's own settings from here on. A list made for another account type, put in an empty planner, takes
      the planner to that type (it would be planned as the wrong account from then on); Undo goes back */
-  const acct = tlAcct(), moved = !at && acct !== tlHome();
+  const acct = tlAcct(), home = tlHome(), acquire = tlAcquires(), moved = !at && acct !== home;
   tlGiveBack();
   pushUndo();
   if(moved){ ironDefaults(acct); setView(acct); resetViews(); }
+  /* so does Acquire Items: with that type, and on HC Worlds, where it decides the rules the list is planned by
+     (an empty planner, or one that never chose) */
+  const follow = moved ? tlIron(acct) : acct === home && acct === 'hcw' && (!at || !settings.hcwAcq), flip = follow && settings.acquire !== acquire;
+  if(flip) settings.acquire = acquire;
+  if(follow && acct === 'hcw'){ settings.farmRuns = acquire; settings.hcwAcq = true; }
   tasks = all;
   if(added > 3) pushHistory(tl.tasks.map(t => t.raw));
   highlightIdx = at;
@@ -1051,7 +1057,7 @@ function tlAdd(){
   /* they are in your list now */
   tlSet({include:[]});
   renderAll();
-  toast(`Total Level Goal: added ${added} task${added === 1 ? '' : 's'}${dup > 0 ? `; ${dup} already in the list` : ''}.${moved ? ` Your planner is now on ${VIEW_NAME[acct]}.` : ''} Your list ends at ${tlTotal(sim.end).toLocaleString()} total level. Undo (Ctrl+Z) takes them out.`, 'ok', 5000);
+  toast(`Total Level Goal: added ${added} task${added === 1 ? '' : 's'}${dup > 0 ? `; ${dup} already in the list` : ''}.${moved ? ` Your planner is now on ${VIEW_NAME[acct]}.` : ''}${flip ? ` Gather Quest Items is now ${acquire ? 'on' : 'off'} there.` : ''} Your list ends at ${tlTotal(sim.end).toLocaleString()} total level. Undo (Ctrl+Z) takes them out.`, 'ok', 5000);
 }
 function bindTotalGoal(){
   bindBoard(TL_LIST);

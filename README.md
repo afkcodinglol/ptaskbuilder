@@ -48,11 +48,12 @@ Use it online at **https://afkcodinglol.github.io/ptaskbuilder/**, or run it off
    **Total Level Goal**, under those, opens a window that makes a random list for a total level you type.
    Randomize makes another one, and the list, its end stats and its time are shown before anything is added.
    Copy List and Export List take the list as text without adding it to yours.
-   Account Type (Ironman, Hardcore, Main, HC Worlds, Pure) and Acquire Items (an ironman's ACQUIRE tasks, with
+   Account Type (Ironman, Hardcore, Main, HC Worlds, Pure) and Acquire Items (the ACQUIRE tasks of ironmen and HC Worlds, with
    the coins and food for them) start on what your planner is set to; changing them there plans that list only
    and leaves the planner's own settings alone. A picked type holds until you change the planner's. Adding a list made for another type
    to an empty planner switches the planner to that type (Undo goes back); with tasks in it, the planner stays
-   as it is and the window says so. Acquire Items is off for accounts that aren't ironmen.
+   as it is and the window says so. Main and Pure buy their items, so Acquire Items is
+   off for them. A list for HC Worlds added to an empty planner also sets its Gather Quest Items to match.
    Under it, Quest Points and each combat stat (Attack, Strength, Defence, Ranged, Magic, Prayer) are optional
    goals. Quests are picked until the quest points are reached, and never go more than 5 past them unless your
    included tasks need more (with Questing off they are only a limit). Each stat with a goal is trained to it,
@@ -312,7 +313,7 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
 - **Song of the Elves**: the Fragment of Seren setup is required: Magic 80, Prayer 43, Defence 60 and Desert
   Treasure I for Ancient Magicks (with the 60 Ranged from Mourning's End Part I). The wiki's combat 95 is left out:
   no melee stats are needed.
-- **Ironman settings follow the account**: switching to Ironman or Hardcore turns the ironman settings on
+- **Ironman settings follow the account**: switching to Ironman, Hardcore or HC Worlds turns the ironman settings on
   (combat quest route, farming quest route, farm runs, gather quest items); switching
   to Main or turning Pure on turns them off. In between, each can be turned off in Planner settings. A neon
   green light sweeps across the Settings button whenever the account type changes.
@@ -426,8 +427,12 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
 - **Hardcore ironman and Hardcore Worlds**: deep Wilderness quests (Mage Arena I and II, level 53-56
   Wilderness with player-killers) are never planned on their own. Adding one yourself (from the library, a goal
   preset or Insert) shows a warning card first: Add task plans it anyway (Mage Arena II brings Mage Arena I
-  with it), Nevermind adds nothing. HC Worlds is a main account with one life: planned like
-  Main (it trades, so no ironman opener or item gathering) with the hardcore rules here.
+  with it), Nevermind adds nothing. HC Worlds is a main account with one life, planned
+  with the hardcore rules here and no ironman opener.
+- **HC Worlds gathers its items**: Gather Quest Items is on by default there, and the account is then planned like a
+  hardcore ironman: ACQUIRE tasks, cakes, the coins for them (Pandemonium, then Sailing), the staff of air and mind
+  runes, and ironman training methods. With it off, the account buys its items and is planned like Main. An HC Worlds
+  list saved before this stays as it was until you turn the setting on, clear the list, or add a Total Level Goal list.
 - **Hardcore ironman armour**: once the early quests reach 40 Attack and 30 Strength, a hardcore ironman
   trains Defence to 20 and gathers a mithril full helm, platebody and platelegs (about 9,200 coins: Barbarian
   Village Helmet Shop 1,430, Horvik 5,200, Louie 2,600; coins first, so the Defence task sits between any Sailing

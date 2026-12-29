@@ -1736,7 +1736,7 @@ function addAcquires(list, start, o){
     const price = TOOL_PRICE[tool];
     if(coins < price) earnCoins(price, tool.toLowerCase());
     if(coins < price) return;   /* no way to pay yet: the bot keeps its current tool */
-    out.push({raw:`ACQUIRE:${acquireName(tool)},1-1`, why:`${ACQUIRE_WHY}${SKILL_LABEL(skill)}: ${tool.toLowerCase()} (${price} coins, best value tool on an ironman)`});
+    out.push({raw:`ACQUIRE:${acquireName(tool)},1-1`, why:`${ACQUIRE_WHY}${SKILL_LABEL(skill)}: ${tool.toLowerCase()} (${price} coins, the best value tool)`});
     coins -= price;
   };
   /* Mining or Woodcutting work coming up (training, Motherlode Mine, or gathering ores and logs) */

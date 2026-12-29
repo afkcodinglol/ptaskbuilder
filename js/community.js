@@ -87,9 +87,10 @@ async function commFetch(path, o){
 /* The account a list ends with, from a fresh account of its type: levels, combat, total, quest points,
    diaries, and the list's time. Cached by type and text. */
 const commCache = new Map();
-function commOpts(mode){
+function commOpts(mode, gathers){
   const base = mode.split('+')[0], oneLife = base === 'hcim' || base === 'hcw';
-  return opts({mode:base === 'hcim' ? 'iron' : base === 'hcw' ? 'main' : base, defPure:mode.endsWith('+pure'),
+  /* (a Hardcore Worlds list with gathers is planned like an ironman's) */
+  return opts({mode:base === 'hcim' || base === 'hcw' && gathers ? 'iron' : base === 'hcw' ? 'main' : base, defPure:mode.endsWith('+pure'),
     hardcore:oneLife, enforceRec:oneLife, gatherReqs:false, startCoins:25, coinsBanked:true});
 }
 function commSummary(mode, text){
@@ -98,7 +99,7 @@ function commSummary(mode, text){
   const list = parseLines(text || '').map(raw => ({raw, why:''}));
   let out = {ok:false, tasks:list.length};
   try{
-    const r = simulate(list, newState(), commOpts(mode)), S = r.end;
+    const r = simulate(list, newState(), commOpts(mode, list.some(t => /^ACQUIRE:/i.test(t.raw)))), S = r.end;
     const lv = {};
     SKILLS.forEach(s => lv[s] = lvl(S, s));
     /* diaries: the highest tier done in each area */
