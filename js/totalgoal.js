@@ -404,7 +404,7 @@ function tlLess(list, s, i, goal){
   return out;
 }
 /* the tasks addAcquires makes from the rest of the list: gathers, coin tasks, cakes, the fish Cooking cooks */
-const tlMade = t => t.own === undefined && [ACQUIRE_WHY, GP_WHY, UNSTRUNG_WHY, HC_WHY, FOOD_WHY].some(w => (t.why || '').startsWith(w)) || !!t.glass && /^ACQUIRE:/i.test(t.raw);
+const tlMade = t => t.own === undefined && [ACQUIRE_WHY, GP_WHY, UNSTRUNG_WHY, HC_WHY, FOOD_WHY, LEVEL_WHY].some(w => (t.why || '').startsWith(w)) || !!t.glass && /^ACQUIRE:/i.test(t.raw);
 /* The same for an ironman: the list without its gathers, coin tasks and cakes is trimmed and they are made again
    (make), so none stays behind for a task that went. They give levels too, so it takes a few tries, then
    one task at a time. Returns the lists to pick from: the trimmed one, and the closest one that ends short (training

@@ -351,6 +351,10 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
   skill task starts with an inventory clean-up, so one always goes between them: the Sailing, with the coin
   tasks that lead up to it, moves up to just before the quest or skill task ahead of it (kept when the list
   stays valid and about as quick; never ahead of the Thieving that steals its cakes), on every rebuild, Shuffle and Optimize included.
+- **Never a gather below its level**: joining small log or ore gathers into an earlier one can put their XP ahead of a
+  training task that stops at its own level anyway, so a later gather ended up short (Optimize had maple logs at 44
+  Woodcutting). The missing Woodcutting or Mining level is now trained right before that gather, with your own task
+  for that level if the list has one later (it moves up, never a second one).
 - **Ironman coins**: a new account (no Stats entered) has 25 coins in its bank; one with entered or
   looked-up Stats starts from 0 coins (the hiscores have levels, not the bank: those used to count as a
   million coins, so the first swordfish were bought with coins the account didn't have). The bot only knows

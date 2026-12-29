@@ -1207,8 +1207,8 @@ function addAcquires(list, start, o){
   let birdSeeds = false;
   /* ironman glassblowing tasks go back to the Crafting task they were made from, and are made again */
   const seenGlass = new Set();
-  /* rows this pass makes itself (coins, hardcore safety, food): dropped here and made again */
-  const remade = w => [GP_WHY, UNSTRUNG_WHY, HC_WHY, FOOD_WHY].some(x => (w || '').startsWith(x));
+  /* rows this pass makes itself (coins, hardcore safety, food, a gather's level): dropped here and made again */
+  const remade = w => [GP_WHY, UNSTRUNG_WHY, HC_WHY, FOOD_WHY, LEVEL_WHY].some(x => (w || '').startsWith(x));
   list = list.flatMap(t => {
     /* a quest of the list's own that was pulled forward for one of those stays in the list */
     if(t.own !== undefined){ const {own, ...rest} = t; return [remade(t.why) ? Object.assign(rest, {why:own}) : rest]; }
@@ -1929,7 +1929,7 @@ function addAcquires(list, start, o){
   /* a list that eats more cakes than Thieving steals, on the food task's note */
   if(foodTask && ranOut) foodTask.why += `. The list eats about ${ate.toLocaleString()} food in all: these run out around ${ranOut}, so have other food banked by then`;
   /* logs for Vale Totems chopped where their Woodcutting XP counts */
-  return bankAfterSailing(wydinTrip(beadsBeforeImpCatcher(logsAsWoodcutting(out, start, o))), start, o);
+  return bankAfterSailing(wydinTrip(beadsBeforeImpCatcher(gatherLevels(logsAsWoodcutting(out, start, o), start, o))), start, o);
 
   /* Last pass, whatever added the tasks: no quest, diary or milestone twice (the earliest stays), and one
      single-item ACQUIRE per item (later ones added to the earliest's amount; a repeated tool dropped; raw
@@ -2317,6 +2317,46 @@ function logsAsWoodcutting(list, start, o){
       }
     }
     if(!moved) break;
+  }
+  return out;
+}
+/* Joining gathers can put log chopping (or mining) ahead of a training task that stops at its own level either way:
+   that XP is then lost, and a later gather ends up a little short of the level it was planned at (Optimize had
+   maple logs gathered at 44 Woodcutting, 2026-12-29). The training it's short of goes right before the gather: the
+   list's own task for that level when it comes later, or else a new one. Woodcutting and Mining only: they train
+   with nothing to gather first. Run at the end of addAcquires, so every rebuild comes out the same; kept only when it leaves
+   fewer tasks unmet. */
+const LEVEL_WHY = 'Gather level first: ';
+const LEVEL_SKILLS = ['WOODCUTTING', 'MINING'];
+function gatherLevels(list, start, o){
+  let out = list, s = simulate(out, start, o);
+  const auto = t => /^ACQUIRE:/i.test(t.raw) && (t.why || '').startsWith(ACQUIRE_WHY);
+  for(let i = 0; i < out.length; i++){
+    if(!auto(out[i]) || !s.rows[i].issues.length) continue;
+    const S = cloneState(s.states[i]), add = [], from = new Set();
+    for(const part of out[i].raw.slice(8).split('&')){
+      const id = part.replace(/,.*$/, '').trim().toLowerCase();
+      const key = Object.keys(ACQUIRE_ITEMS).find(k => acquireName(k).toLowerCase() === id);
+      for(const sk of key ? LEVEL_SKILLS : []){
+        const need = ACQUIRE_ITEMS[key].req[sk] || 0;
+        if(lvl(S, sk) >= need) continue;
+        const why = `${LEVEL_WHY}${SKILL_LABEL(sk)} ${need} for the ${id}`;
+        const own = out.find((t, k) => k > i && !t.hc && !from.has(t) && t.raw.trim().toUpperCase() === `SKILL:${sk}:${need}`);
+        if(own) from.add(own);
+        while(lvl(S, sk) < need){
+          let b = lvl(S, sk) + 1;
+          while(b < need && trainMinutes(S, sk, b + 1, o) <= (o.capMin || 120)) b++;
+          const raw = `SKILL:${sk}:${b}`;
+          add.push(own && b === need ? Object.assign({}, own, {why, own:own.own !== undefined ? own.own : own.why || ''}) : {raw, why});
+          applyTask(S, parseRaw(raw));
+          if(lvl(S, sk) < b) break;   /* (can't be trained: left as it was) */
+        }
+      }
+    }
+    if(!add.length) continue;
+    const next = out.slice(0, i).concat(add, out.slice(i).filter(t => !from.has(t))), s2 = simulate(next, start, o);
+    if(s2.issues >= s.issues) continue;
+    out = next; s = s2; i += add.length;
   }
   return out;
 }
