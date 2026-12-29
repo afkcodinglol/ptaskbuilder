@@ -634,6 +634,29 @@ const NOT_BUYABLE = {
   'arrow shaft':"an ACQUIRE for arrow shafts doesn't work: SKILL:FLETCHING makes its own from banked logs on the way to 10",
   'cake':`the bot steals its cakes while it trains Thieving from ${CAKE_FROM} to ${CAKE_TOP} (${FOOD_TASK})`
 };
+/* Quest items an account already has from a quest it did first, or gets during the quest itself (OSRS Wiki item pages):
+   they need no gather, so they aren't shown as missing one (noAcquire) */
+const FROM_QUEST = {'Ghostspeak amulet':'THE_RESTLESS_GHOST', 'Dramen staff':'LOST_CITY', 'Excalibur':'MERLINS_CRYSTAL', 'Gas mask':'PLAGUE_CITY',
+  'Facemask or Gas mask':'PLAGUE_CITY', 'Ring of charos':'CREATURE_OF_FENKENSTRAIN', 'Catspeak amulet':'ICTHLARINS_LITTLE_HELPER', 'Commorb':'WANTED',
+  'Seal of passage':'LUNAR_DIPLOMACY', 'Mourner gear':'MOURNINGS_END_PART_I', "M'speak amulet":'MONKEY_MADNESS_I', 'Druid pouch':'NATURE_SPIRIT',
+  'Translation book':'THE_GRAND_TREE', "Captain's log":'PANDEMONIUM', 'Silly jester costume':'THE_FREMENNIK_ISLES', 'Dead sea slug':'THE_SLUG_MENACE'};
+/* A quest's items the planner has no way to get for an ironman, shown in red on the quest so the user can keep track
+   of what works (the user, 2026-12-29): not one ACQUIRE gathers, not coins or cakes (Thieving steals those), and not
+   from a quest that has to be done first. A gather that only waits for a level or a quest isn't one of them. */
+const noAcquireCache = new Map();
+function noAcquire(e){
+  if(!e || e.type !== 'QUEST') return [];
+  if(noAcquireCache.has(e.key)) return noAcquireCache.get(e.key);
+  const done = new Set(), walk = k => { if(done.has(k)) return; done.add(k); ((DB[k] || {}).pre || []).forEach(walk); };
+  walk(e.key);
+  const out = (IRON_QUEST_ITEMS[e.id] || []).filter(it => {
+    const id = acquireName(it.name).toLowerCase();
+    if(it.name === 'Coins' || id === 'cake' || done.has('QUEST:' + FROM_QUEST[it.name])) return false;
+    return !ACQUIRE_ITEMS[it.name] || !!NOT_BUYABLE[id];
+  }).map(it => ({name:it.name, qty:it.qty, why:NOT_BUYABLE[acquireName(it.name).toLowerCase()] || ''}));
+  noAcquireCache.set(e.key, out);
+  return out;
+}
 /* The quest item lists use the wiki's wording; the backend needs the exact in-game item name.
    Generic tools become the bronze tool (skipped when a steel one is already owned), and potions
    become the 3-dose potion that Herblore makes. Checked against the full OSRS item list. */

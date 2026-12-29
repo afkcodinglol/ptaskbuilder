@@ -454,6 +454,11 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
   giant rat (`ACQUIRE:Raw bear meat,1-2`, then `ACQUIRE:Raw rat meat,1-2`, one after the other), and buys
   the beef and the chicken from Wydin's Food Store in Port Sarim in one task that nothing can split
   (`ACQUIRE:Raw beef,1-2&Raw chicken,1-2`, with the chickens later quests need).
+- **No acquire method, in red**: on Ironman and Hardcore, a quest's task card and its hover card in the library list
+  in red the items the quest needs that the bot has no way to acquire (Getting Ahead's bear fur, Priest in Peril's 50
+  rune essence), in the Total Level Goal window too when its account type is one of those. Left out: coins, cakes
+  (Thieving steals them), items from a quest that has to be done first (the ghostspeak amulet, the dramen staff) and
+  gathers that only wait for a level or a quest.
 - **Quest fights on ironmen**: the bot fights about nine quests in ten with Magic, so with Gather Quest Items on, an
   ironman gets a staff of air (once, 1,500 coins, Zaff's in Varrock) before its first quest fight and mind runes
   (3 coins each) for Wind Strike before each batch of fights, with the coins made first (Pandemonium, then Sailing).

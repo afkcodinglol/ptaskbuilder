@@ -601,6 +601,7 @@ function reqCard(e, S){
     ${rec.length ? `<div class="rq-head">Recommended</div><div class="rq-grid">${rec.map(x => row(x, 'warn')).join('')}</div>` : ''}
     ${quests.length ? `<div class="rq-head">Quests${qMiss ? ` (${qMiss} missing)` : ''}</div><div class="rq-chips">${quests.map(q => `<span class="chip ${q.ok ? 'ok' : 'bad'}">${q.ok ? '&#10003; ' : ''}${esc(DB[q.k] ? DB[q.k].name : q.k)}</span>`).join('')}</div>` : ''}
     ${iron.length ? `<div class="rq-head rq-iron">${ironHelm()}Ironman${settings.mode === 'iron' ? '' : ` <span>(${gathering() ? 'this account gathers its items too' : 'not this account'})</span>`}</div><div class="rq-chips">${iron.map(x => x.html).join('')}</div>` : ''}
+    ${settings.mode === 'iron' && noAcquire(e).length ? `<div class="rq-head">No Acquire Method</div><div class="no-acq">${noAcqText(e)}</div>` : ''}
     ${met.length ? `<div class="rq-head">Met</div><div class="rq-chips">${met.map(x => `<span class="chip ok">${x.icon}${x.v}</span>`).join('')}</div>` : ''}`;
 }
 
@@ -678,6 +679,8 @@ function taskCard(L, t, i, q){
   const issues = row.issues.length && !manual ? `<div class="issue-line">${ICON.warn}<span>Missing at this position:</span>${row.issues.map(m => `<span class="miss">${missHtml(m, i, L)}</span>`).join('')}${fixable ? `<button class="fix-btn" title="Plan the missing quests and training directly above this task">Fix here</button>` : ''}</div>` : '';
   const warns = row.warns.length && !manual ? `<div class="warn-line">${ICON.warn}<span>Recommended:</span>${row.warns.map(m => `<span class="miss">${missHtml(m, i, L)}</span>`).join('')}${!row.issues.length && fixable && recOn() ? `<button class="fix-btn warn" title="Plan the recommended stats directly above this task">Fix here</button>` : ''}</div>` : '';
   const ban = p.entry && p.entry.ban && !row.redundant ? `<div class="ban-line">${ICON.warn}<span><b>High ban risk:</b> ${esc(p.entry.ban)}</span></div>` : '';
+  const noAcq = p.kind === 'QUEST' && !row.redundant && settings.mode === 'iron' && noAcquire(p.entry).length
+    ? `<div class="no-acq" title="Items this quest needs that the bot has no way to acquire on an ironman">No acquire method: ${noAcqText(p.entry)}</div>` : '';
   const red = row.redundant ? `<div class="muted-line">${esc(row.redundant)}</div>` : '';
   const slay = L.main && p.kind === 'SKILL' && p.skill === 'SLAYER' && !row.redundant ? slayReminder() : '';
   const note = p.entry && p.entry.note && !row.redundant && p.kind !== 'ACTIVITY' && p.kind !== 'STARTER' ? `<span class="note">${esc(p.entry.note)}</span>` : '';
@@ -695,7 +698,7 @@ function taskCard(L, t, i, q){
         ${why.length ? `<div class="why-line">${ICON.target}<span>${esc(why[0])}</span>${why[1] ? `<span class="method">${esc(why[1])}</span>` : ''}</div>` : ''}
         ${xpl}
         ${chips || note ? `<div class="card-meta">${chips}${note}</div>` : ''}
-        ${ban}${issues}${warns}${red}${slay}
+        ${noAcq}${ban}${issues}${warns}${red}${slay}
       </div>
     </div>
     <div class="card-right">
@@ -3235,6 +3238,9 @@ function ironReqs(e, S){
     if(!(e.ireq || {})[g.skill]) out.push(chip(false, `${skillImg(g.skill)}${g.need}`, `To gather ${g.gather}`));
   return out;
 }
+/* The quest's items the bot has no way to acquire, in red: on Ironman and Hardcore (the Total Level Goal window lends
+   the settings of its own account type, so its list goes by that) */
+const noAcqText = e => noAcquire(e).map(x => `<span${x.why ? ` title="${esc(x.why)}"` : ''}>${esc(x.name)}${x.qty > 1 ? ` &times;${x.qty}` : ''}</span>`).join(', ');
 const ironHelm = () => `<img class="req-helm" src="${spriteUrl('Ironman_helm')}" alt="Ironman" onerror="this.style.visibility='hidden'">`;
 function openEdit(i, L = MAIN_LIST){
   onList = L;

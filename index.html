@@ -293,6 +293,8 @@ section.panel{position:relative}
 .fix-btn.warn:hover{background:rgba(240,180,60,.24)}
 .toast.warn{border-left-color:var(--warn)}
 .muted-line{font-size:.72rem;color:var(--muted)}
+/* quest items the bot has no way to acquire (ironmen) */
+.no-acq{font-size:.75rem;font-weight:700;color:#ff5a45;overflow-wrap:anywhere}
 .slay-line{display:flex;align-items:center;gap:6px;width:fit-content;max-width:100%;margin-top:4px;padding:4px 8px;font:inherit;font-size:.71rem;color:#bcd3f5;text-align:left;
   background:rgba(91,156,246,.08);border:1px solid rgba(91,156,246,.3);border-radius:6px;cursor:pointer}
 .slay-line:hover{background:rgba(91,156,246,.16);border-color:rgba(91,156,246,.6)}
@@ -1597,7 +1599,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-29 06:16">v1.260</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-29 06:19">v1.261</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -6152,6 +6154,29 @@ const NOT_BUYABLE = {
   'arrow shaft':"an ACQUIRE for arrow shafts doesn't work: SKILL:FLETCHING makes its own from banked logs on the way to 10",
   'cake':`the bot steals its cakes while it trains Thieving from ${CAKE_FROM} to ${CAKE_TOP} (${FOOD_TASK})`
 };
+/* Quest items an account already has from a quest it did first, or gets during the quest itself (OSRS Wiki item pages):
+   they need no gather, so they aren't shown as missing one (noAcquire) */
+const FROM_QUEST = {'Ghostspeak amulet':'THE_RESTLESS_GHOST', 'Dramen staff':'LOST_CITY', 'Excalibur':'MERLINS_CRYSTAL', 'Gas mask':'PLAGUE_CITY',
+  'Facemask or Gas mask':'PLAGUE_CITY', 'Ring of charos':'CREATURE_OF_FENKENSTRAIN', 'Catspeak amulet':'ICTHLARINS_LITTLE_HELPER', 'Commorb':'WANTED',
+  'Seal of passage':'LUNAR_DIPLOMACY', 'Mourner gear':'MOURNINGS_END_PART_I', "M'speak amulet":'MONKEY_MADNESS_I', 'Druid pouch':'NATURE_SPIRIT',
+  'Translation book':'THE_GRAND_TREE', "Captain's log":'PANDEMONIUM', 'Silly jester costume':'THE_FREMENNIK_ISLES', 'Dead sea slug':'THE_SLUG_MENACE'};
+/* A quest's items the planner has no way to get for an ironman, shown in red on the quest so the user can keep track
+   of what works (the user, 2026-12-29): not one ACQUIRE gathers, not coins or cakes (Thieving steals those), and not
+   from a quest that has to be done first. A gather that only waits for a level or a quest isn't one of them. */
+const noAcquireCache = new Map();
+function noAcquire(e){
+  if(!e || e.type !== 'QUEST') return [];
+  if(noAcquireCache.has(e.key)) return noAcquireCache.get(e.key);
+  const done = new Set(), walk = k => { if(done.has(k)) return; done.add(k); ((DB[k] || {}).pre || []).forEach(walk); };
+  walk(e.key);
+  const out = (IRON_QUEST_ITEMS[e.id] || []).filter(it => {
+    const id = acquireName(it.name).toLowerCase();
+    if(it.name === 'Coins' || id === 'cake' || done.has('QUEST:' + FROM_QUEST[it.name])) return false;
+    return !ACQUIRE_ITEMS[it.name] || !!NOT_BUYABLE[id];
+  }).map(it => ({name:it.name, qty:it.qty, why:NOT_BUYABLE[acquireName(it.name).toLowerCase()] || ''}));
+  noAcquireCache.set(e.key, out);
+  return out;
+}
 /* The quest item lists use the wiki's wording; the backend needs the exact in-game item name.
    Generic tools become the bronze tool (skipped when a steel one is already owned), and potions
    become the 3-dose potion that Herblore makes. Checked against the full OSRS item list. */
@@ -8628,6 +8653,7 @@ function reqCard(e, S){
     ${rec.length ? `<div class="rq-head">Recommended</div><div class="rq-grid">${rec.map(x => row(x, 'warn')).join('')}</div>` : ''}
     ${quests.length ? `<div class="rq-head">Quests${qMiss ? ` (${qMiss} missing)` : ''}</div><div class="rq-chips">${quests.map(q => `<span class="chip ${q.ok ? 'ok' : 'bad'}">${q.ok ? '&#10003; ' : ''}${esc(DB[q.k] ? DB[q.k].name : q.k)}</span>`).join('')}</div>` : ''}
     ${iron.length ? `<div class="rq-head rq-iron">${ironHelm()}Ironman${settings.mode === 'iron' ? '' : ` <span>(${gathering() ? 'this account gathers its items too' : 'not this account'})</span>`}</div><div class="rq-chips">${iron.map(x => x.html).join('')}</div>` : ''}
+    ${settings.mode === 'iron' && noAcquire(e).length ? `<div class="rq-head">No Acquire Method</div><div class="no-acq">${noAcqText(e)}</div>` : ''}
     ${met.length ? `<div class="rq-head">Met</div><div class="rq-chips">${met.map(x => `<span class="chip ok">${x.icon}${x.v}</span>`).join('')}</div>` : ''}`;
 }
 
@@ -8705,6 +8731,8 @@ function taskCard(L, t, i, q){
   const issues = row.issues.length && !manual ? `<div class="issue-line">${ICON.warn}<span>Missing at this position:</span>${row.issues.map(m => `<span class="miss">${missHtml(m, i, L)}</span>`).join('')}${fixable ? `<button class="fix-btn" title="Plan the missing quests and training directly above this task">Fix here</button>` : ''}</div>` : '';
   const warns = row.warns.length && !manual ? `<div class="warn-line">${ICON.warn}<span>Recommended:</span>${row.warns.map(m => `<span class="miss">${missHtml(m, i, L)}</span>`).join('')}${!row.issues.length && fixable && recOn() ? `<button class="fix-btn warn" title="Plan the recommended stats directly above this task">Fix here</button>` : ''}</div>` : '';
   const ban = p.entry && p.entry.ban && !row.redundant ? `<div class="ban-line">${ICON.warn}<span><b>High ban risk:</b> ${esc(p.entry.ban)}</span></div>` : '';
+  const noAcq = p.kind === 'QUEST' && !row.redundant && settings.mode === 'iron' && noAcquire(p.entry).length
+    ? `<div class="no-acq" title="Items this quest needs that the bot has no way to acquire on an ironman">No acquire method: ${noAcqText(p.entry)}</div>` : '';
   const red = row.redundant ? `<div class="muted-line">${esc(row.redundant)}</div>` : '';
   const slay = L.main && p.kind === 'SKILL' && p.skill === 'SLAYER' && !row.redundant ? slayReminder() : '';
   const note = p.entry && p.entry.note && !row.redundant && p.kind !== 'ACTIVITY' && p.kind !== 'STARTER' ? `<span class="note">${esc(p.entry.note)}</span>` : '';
@@ -8722,7 +8750,7 @@ function taskCard(L, t, i, q){
         ${why.length ? `<div class="why-line">${ICON.target}<span>${esc(why[0])}</span>${why[1] ? `<span class="method">${esc(why[1])}</span>` : ''}</div>` : ''}
         ${xpl}
         ${chips || note ? `<div class="card-meta">${chips}${note}</div>` : ''}
-        ${ban}${issues}${warns}${red}${slay}
+        ${noAcq}${ban}${issues}${warns}${red}${slay}
       </div>
     </div>
     <div class="card-right">
@@ -11262,6 +11290,9 @@ function ironReqs(e, S){
     if(!(e.ireq || {})[g.skill]) out.push(chip(false, `${skillImg(g.skill)}${g.need}`, `To gather ${g.gather}`));
   return out;
 }
+/* The quest's items the bot has no way to acquire, in red: on Ironman and Hardcore (the Total Level Goal window lends
+   the settings of its own account type, so its list goes by that) */
+const noAcqText = e => noAcquire(e).map(x => `<span${x.why ? ` title="${esc(x.why)}"` : ''}>${esc(x.name)}${x.qty > 1 ? ` &times;${x.qty}` : ''}</span>`).join(', ');
 const ironHelm = () => `<img class="req-helm" src="${spriteUrl('Ironman_helm')}" alt="Ironman" onerror="this.style.visibility='hidden'">`;
 function openEdit(i, L = MAIN_LIST){
   onList = L;
