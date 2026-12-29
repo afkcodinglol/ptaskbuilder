@@ -383,12 +383,14 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
   about 31,000 from Thieving 50 to 53); sea charting
   and Barracuda Trials pay none. Coin quests go first, then Sailing cargo tasks for the shortfall while stealing
   valuables isn't unlocked yet (Pandemonium first if Sailing isn't unlocked; below 17 the task charts the sea up to
-  17 first, about 11 minutes), just enough before each quest that needs the coins; if the plan still needs a lot
-  more (over 50,000 coins), money comes before anything else: stealing valuables in Varlamore is unlocked right after the starter
+  17 first, about 11 minutes), just enough before each quest that needs the coins. **Port tasks go on past 34**: a
+  plain Sailing task switches to Barracuda Trials there, so coin tasks past it are `SKILL:SAILING:<level>:CARGO` (the
+  same pay per XP is assumed, an estimate). That is quicker than training Thieving to 50 before the first coin, so
+  Thieving is trained for coins only when the plan needs so many that it saves at least an hour, training included
+  (about 145,000 coins past Sailing 34; Base 50s and up). Then money comes before anything else: stealing valuables in Varlamore is unlocked right after the starter
   (Children of the Sun, 50 Thieving in short chunks), then one batch of it covers the coins for
-  the quests ahead. A smaller shortfall doesn't unlock it (hours of Thieving for a few thousand coins): the task
-  where the coins run out gets a note with how many coins are short. A Total Level Goal list unlocks it from
-  2,000 coins short, because there the Thieving levels count toward the goal. When the plan needs a lot of coins (or reaches 50 Agility anyway), Agility goes to 50
+  the quests ahead. Where a gather that also covers later tasks would cost more than the account has, the coins are
+  made before it; if they still run out somewhere, that task gets a note with how many coins are short. When the plan needs a lot of coins (or reaches 50 Agility anyway), Agility goes to 50
   in short chunks right after the unlock and the rogue outfit comes next: its double house keys make
   stealing valuables about 15% faster, so the coin chunks wait for it (coins needed right away first).
   With Quest XP before training on (it covers Canifis rooftop), those chunks stop at 40 and the outfit waits for quests to reach 50. Stealing valuables also drops blessed bone statuettes (12/6,250 per valuable, 125
@@ -477,7 +479,7 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
   every raw fish is cooked. Each fish is sized for its
   level band with a cautious burn rate plus 10% spare (and 25 more mackerel: a bank cook once stopped short of 18). The coin budget counts the burnt fish and the shop's 1% price rise per
   fish below its stock (cod has 100 a world, so 470 cod cost about 15 each), and 1.35x that estimate (about 12,100)
-  is banked before the buy, coin tasks first if short (stealing valuables, or Sailing below 34). Charter ship
+  is banked before the buy, coin tasks first if short (Sailing port tasks, or stealing valuables once unlocked). Charter ship
   fares (about 2,400 a trip) aren't counted: the bot doesn't charter; from 35 Cooking is the Mess hall. Cooking the bank cooks every raw food in it, so 1-35 comes
   before the first raw food bought for a quest (raw chicken, sardine, cod), and raw quest food is never
   moved into the gather-everything-first block.

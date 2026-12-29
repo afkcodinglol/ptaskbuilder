@@ -2346,6 +2346,7 @@ function breakRuns(list, start, o){
   let out = list.slice(), s = simulate(out, start, o);
   const t0 = s.total, red = r => r.rows.filter(x => x.redundant).length;
   const hungry = r => typeof foodLate === 'function' ? foodLate(r, o) : 0;   /* an ironman's cakes stay ahead of what eats them */
+  const wet = l => typeof sailThenGather === 'function' ? sailThenGather(l) : 0;   /* no gather straight after a Sailing */
   const stuck = new Set(), started = Date.now();
   let from = 0;
   for(let guard = 0; guard < 600 && Date.now() - started < 6000; guard++){
@@ -2382,6 +2383,7 @@ function breakRuns(list, start, o){
     for(const c of cands.slice(0, 4)){
       const unit = out.slice(c.q0, c.q + 1);
       const next = out.slice(0, ins).concat(unit, out.slice(ins, c.q0), out.slice(c.q + 1));
+      if(wet(next) > wet(out)) continue;
       const s2 = simulate(next, start, o);
       if(s2.issues <= s.issues && red(s2) <= red(s) && hungry(s2) <= hungry(s) && s2.total <= t0 * 1.02 + 5){
         out = next; s = s2; from = ins; done = true; break;

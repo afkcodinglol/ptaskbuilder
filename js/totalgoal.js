@@ -536,7 +536,7 @@ function tlBuild({start, goal, goals = {}, quests, skills, style, include = [], 
   /* an ironman whose Planner settings leave Farming to the quests and farm runs gets no bagged plants here
      either (the main list would mark them as having no method) */
   const now = opts(), farm = now.mode === 'iron' && !!now.farmRoute && !!now.farmRuns;
-  const over = {rng, questXp:false, skipCanifis:false, combatRoute:false, farmRoute:farm, farmRuns:farm, noQuests:!quests};
+  const over = {rng, questXp:false, skipCanifis:false, combatRoute:false, farmRoute:farm, farmRuns:farm, noQuests:!quests, ownQuests:true};
   if(goals.qp){ over.qpMax = goals.qp + TL_QP_OVER; if(now.mode === 'iron' && settings.acquire) over.qpKeep = TL_QP_KEEP; }
   /* the combat stats with a goal; lamps stop at it (a quest whose lamp is set to that stat follows the lamp order) */
   const lv = Object.fromEntries(Object.entries(goals.lv || {}).filter(([s, l]) => l && !(s === 'DEFENCE' && now.defPure)));
@@ -546,7 +546,6 @@ function tlBuild({start, goal, goals = {}, quests, skills, style, include = [], 
     for(const id of Object.keys(c.quests)) if(lv[c.quests[id]] && !(now.mode === 'iron' && id === 'CLIENT_OF_KOUREND')) delete c.quests[id];
     Object.assign(over, {lvMax:lv, lampCfg:c});
   }
-  if(now.mode === 'iron' && settings.acquire) over.gpUnlockMin = GP_UNLOCK_TOTAL;
   const o = opts(over), iron = o.mode === 'iron' && settings.acquire;
   /* an ironman's gathers, coin tasks and cakes, made again for the tasks a list has now */
   const make = iron ? l => dropRedundant(breakRuns(addAcquires(l, start, o), start, o), start, o) : null;
@@ -657,6 +656,15 @@ function tlBuild({start, goal, goals = {}, quests, skills, style, include = [], 
   /* nothing that is already done */
   const live = list.filter((x, i) => !s.rows[i].redundant);
   if(live.length < list.length){ const n = simulate(live, start, o); if(n.issues <= s.issues && missing(n.end, live) <= missing(s.end, list) && tlTotal(n.end) >= Math.min(goal, tlTotal(s.end))){ list = live; s = n; } }
+  /* what was trimmed or broken up can leave a gather straight after a Sailing, or a task short of coins: made again,
+     kept when it ends on the same total with nothing more unmet */
+  if(iron){
+    const poor = l => sailThenGather(l) + l.filter(t => GP_SHORT_RE.test(t.why || '')).length;
+    for(const fix of [l => bankAfterSailing(l, start, o), make, l => repairLevels(make(l), start, o, s.issues) || l]) if(poor(list)){
+      const l = fix(list), n = simulate(l, start, o);
+      if(poor(l) < poor(list) && n.issues <= s.issues && foodLate(n, o) <= foodLate(s, o) && tlTotal(n.end) === tlTotal(s.end) && missing(n.end, l) <= missing(s.end, list)){ list = l; s = n; }
+    }
+  }
   list = tlNotes(list, goal, s);
   /* slow training still there for a quest that was cut again */
   const left = list.filter((t, i) => /^Goal: /.test(t.why || '') && levelTask(s.rows[i].p) && st.slow.has(s.rows[i].p.skill) && !info.needed.has(s.rows[i].p.skill)).length;

@@ -1597,7 +1597,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-28 20:53">v1.257</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-28 21:20">v1.258</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -5170,6 +5170,7 @@ function breakRuns(list, start, o){
   let out = list.slice(), s = simulate(out, start, o);
   const t0 = s.total, red = r => r.rows.filter(x => x.redundant).length;
   const hungry = r => typeof foodLate === 'function' ? foodLate(r, o) : 0;   /* an ironman's cakes stay ahead of what eats them */
+  const wet = l => typeof sailThenGather === 'function' ? sailThenGather(l) : 0;   /* no gather straight after a Sailing */
   const stuck = new Set(), started = Date.now();
   let from = 0;
   for(let guard = 0; guard < 600 && Date.now() - started < 6000; guard++){
@@ -5206,6 +5207,7 @@ function breakRuns(list, start, o){
     for(const c of cands.slice(0, 4)){
       const unit = out.slice(c.q0, c.q + 1);
       const next = out.slice(0, ins).concat(unit, out.slice(ins, c.q0), out.slice(c.q + 1));
+      if(wet(next) > wet(out)) continue;
       const s2 = simulate(next, start, o);
       if(s2.issues <= s.issues && red(s2) <= red(s) && hungry(s2) <= hungry(s) && s2.total <= t0 * 1.02 + 5){
         out = next; s = s2; from = ins; done = true; break;
@@ -5762,7 +5764,7 @@ const SHOP_PRICE = {'Air rune':5, 'Water rune':5, 'Earth rune':5, 'Fire rune':5,
    method: 45 Thieving XP and 55 coins per valuable (OSRS Wiki), about 1.2 coins per XP on paper, but a bot
    account's Thieving 50 to 53 (about 35,000 XP) made about 31,000 coins (the user, 2026-12-09), so 0.85
    is used. The backend uses it for plain SKILL:THIEVING tasks on ironmen from 50. */
-const GP_PER_THIEVING_XP = 0.85;
+const GP_PER_THIEVING_XP = 0.85, STEAL_XP_HOUR = 62000;
 /* the ironman list's first coins: Pandemonium costs 30, X Marks the Spot pays 200 with no levels or food, and
    Thieving to 5 (pickpocketing men: no items, coins or food) opens the bank before the first purchase */
 const BANK_WHY = 'Bank first:';
@@ -5773,10 +5775,11 @@ const PANDEMONIUM_COINS = 30, OPENER_COIN_QUEST = 'QUEST:X_MARKS_THE_SPOT',
    wiki's bag sizes come to about 1.6 coins per Sailing XP; a bot account's Sailing 1 to 34 (paid from 17,
    about 17,800 XP) makes 15,000 to 20,000 coins (the user, 2026-12-09), so 1 is used (an earlier 4, from one
    Ardougne Easy list's leftover coins, planned 98,000 coins where the account had 11,000). Sea charting and
-   Barracuda Trials pay none. */
-const GP_PER_SAILING_XP = 1, SAIL_GP_FROM = 17, SAIL_GP_TO = 34;
-function sailingCoins(S, L){
-  const from = Math.max(S.xp.SAILING, xpFor(SAIL_GP_FROM)), to = Math.min(xpFor(L), xpFor(SAIL_GP_TO));
+   Barracuda Trials pay none, and a plain Sailing task goes on to the trials at 34: past it only the :CARGO
+   subtask (SKILL:SAILING:43:CARGO) keeps the bot on port tasks. The same rate is used there (an estimate). */
+const GP_PER_SAILING_XP = 1, SAIL_GP_FROM = 17, SAIL_GP_TO = 34, SAIL_CARGO_TO = 70, SAIL_CARGO_ID = 'SUB_SAILING_CARGO';
+function sailingCoins(S, L, mod){
+  const from = Math.max(S.xp.SAILING, xpFor(SAIL_GP_FROM)), to = mod === 'CARGO' ? xpFor(L) : Math.min(xpFor(L), xpFor(SAIL_GP_TO));
   return to > from ? Math.round((to - from) * GP_PER_SAILING_XP) : 0;
 }
 /* Stealing valuables also drops blessed bone statuettes: 12/6,250 from the wardrobe, chest and jewellery
@@ -5872,11 +5875,10 @@ function foodLate(s, o){
 }
 const GP_WHY = 'Coins: ';
 const UNLOCK_CHUNK_MIN = 30;
-/* Stealing valuables (Children of the Sun, Thieving 1 to 50: hours of work) is unlocked only when the
-   plan needs a lot of coins: a small shortfall (a few hundred or thousand coins) is not worth it, so the
-   task where the coins run out gets a note instead. A Total Level Goal list unlocks it from a few thousand
-   (o.gpUnlockMin): there the 25 Thieving levels count toward the goal */
-const GP_UNLOCK_MIN = 50000, GP_UNLOCK_TOTAL = 2000;
+/* Sailing port tasks make the coins (the user, 2026-12-28: quicker than training Thieving to 50 before the first
+   coin). Stealing valuables (Children of the Sun, Thieving 1 to 50: hours of work) is unlocked only for a plan
+   that needs so many coins that it's quicker even with that training (thiefQuicker), and never under this many */
+const GP_UNLOCK_MIN = 50000, OWN_QUESTS = " with the list's own quests";
 const GP_SHORT_RE = / \(about [\d,]+ coins short by here[^)]*\)$/;
 /* Coins from stealing valuables come in chunks of 30 to 60 minutes spread through the list (at most
    one per 90 minutes of other tasks) while the tasks coming up soon cost more than the bank holds, so the money is there before each purchase without one long Thieving block. A purchase that
@@ -6922,6 +6924,7 @@ function addAcquires(list, start, o){
     pushGather(`ACQUIRE:${acquireName(MELEE_WEAPON)},1-1`, `${ACQUIRE_WHY}combat training: adamant scimitar (${price.toLocaleString()} coins, Fortis Blacksmith in Varlamore), the bot's weapon from here on`, {name:MELEE_WEAPON, tool:true});
     coins -= price;
   };
+  const HC_KEY = 'mithril';
   const hcGear = () => {
     if(hcDone || hcBusy || o.mode !== 'iron' || !o.hardcore || o.defPure) return;
     if((o.lvMax || {}).DEFENCE && o.lvMax.DEFENCE < HC_DEFENCE) return;   /* a Defence goal under what the armour needs */
@@ -6931,7 +6934,10 @@ function addAcquires(list, start, o){
       /* the coins for every piece first, so the Defence task sits between any Sailing and the gathers */
       const need = HC_ARMOUR.filter(it => !gotTool.has(it) && !(stock(it) > 0) && canAcquire(it, S));
       const cost = need.reduce((a, it) => a + (SHOP_PRICE[it] || 0), 0);
-      if(cost > coins) earnCoins(cost, `mithril armour for hardcore safety (${cost.toLocaleString()} coins)`);
+      /* (and for the scimitar that Defence is trained with) */
+      const sword = wantsWeapon(parseRaw(`SKILL:DEFENCE:${HC_DEFENCE}`), S) ? SHOP_PRICE[MELEE_WEAPON] : 0;
+      const more = (o.earnAt || {})[HC_KEY] || 0;   /* (what the pass before ran short by here: earnShort) */
+      if(cost + sword > coins || more) earnCoins((more ? Math.max(coins, cost + sword) : cost + sword) + more, `mithril armour for hardcore safety (${cost.toLocaleString()} coins${sword ? `, and ${sword.toLocaleString()} for an adamant scimitar` : ''})`);
       if(lvl(S, 'DEFENCE') < HC_DEFENCE){
         const raw = `SKILL:DEFENCE:${HC_DEFENCE}`, pd = parseRaw(raw), m = taskMinutes(S, pd, o);
         /* the scimitar's shop takes a quest: done first, wherever the list has it */
@@ -6953,6 +6959,13 @@ function addAcquires(list, start, o){
       }
     } finally { hcBusy = false; }
   };
+  /* o.earnAt: what the pass before ran short by, and at which task (later needs that joined one of its gathers cost
+     more than the task itself): those coins are made right before it */
+  const shortKey = p => p.kind === 'QUEST' ? p.key : p.skill && p.level ? `${p.skill}:${p.level}` : p.key || p.raw;
+  const earnShort = (p, cost, name) => {
+    const more = (o.earnAt || {})[shortKey(p)];
+    if(more) earnCoins(Math.max(coins, cost) + more, `${name}, with what its gathers get for later tasks`);
+  };
   const doQuest = (t, p) => {
     if(busy.has(p.key) || S.done.has(p.key)) return;
     if(remade(t.why)){ const mine = base.find(x => parseRaw(x.raw).key === p.key); if(mine) t = Object.assign({}, t, {own:mine.why || ''}); }
@@ -6963,6 +6976,7 @@ function addAcquires(list, start, o){
     const cost = (IRON_QUEST_ITEMS[p.entry.id] || []).filter(it => it.name === 'Coins').reduce((a, it) => a + it.qty, 0)
       + (IRON_QUEST_ITEMS[p.entry.id] || []).filter(it => SHOP_PRICE[it.name] && !canAcquire(it.name, S)).reduce((a, it) => a + SHOP_PRICE[it.name] * it.qty, 0);
     const held = COINS_HELD[p.entry.id] || 0;
+    earnShort(p, extraCost(p.entry.id).cost + cost, p.entry.name);
     if(held > coins) earnCoins(held, `${p.entry.name} (the bot wants ${held.toLocaleString()} coins banked)`);
     if(fights) foodFirst(FOOD_PER_FIGHT);
     /* the coins for a quest's ironman extras (staff of air, fight runes, rings of recoil) and the quest itself all
@@ -7034,28 +7048,35 @@ function addAcquires(list, start, o){
     while(L < 99 && mins(L + 1) <= COIN_CHUNK_MAX && (mins(L) < COIN_CHUNK_MIN || gpAt(L) < want * 1.1)) L++;
     return L;
   };
-  /* Sailing port (cargo) tasks for coins: just enough Sailing XP for the shortfall (+10%), up to 34. Below 17
-     the same task charts the sea first (17 Sailing is about 11 minutes); Pandemonium unlocks Sailing */
+  /* Sailing port (cargo) tasks for coins: just enough Sailing XP for the shortfall (+10%). Below 17 the same
+     task charts the sea first (17 Sailing is about 11 minutes) and stops at 34; past 34 it's a :CARGO task,
+     stretched to a normal chunk while the tasks ahead cost more. Pandemonium unlocks Sailing */
+  let sailTop = SAIL_GP_TO;   /* (past 34 once the plan is known not to steal valuables, below) */
   const sailCoinTask = (need, reason) => {
     const cur = lvl(S, 'SAILING');
-    if(cur >= SAIL_GP_TO || o.defPure && pureBlocked('QUEST:PANDEMONIUM', S)) return;
+    if(cur >= sailTop || o.defPure && pureBlocked('QUEST:PANDEMONIUM', S)) return;
     if(!S.done.has('QUEST:PANDEMONIUM')){
       if(busy.has('QUEST:PANDEMONIUM') || !DB['QUEST:PANDEMONIUM']) return;
       coinKeys.add('QUEST:PANDEMONIUM');
       doQuest({raw:'QUEST:PANDEMONIUM', why:`${GP_WHY}Pandemonium unlocks Sailing, whose port tasks pay coins for ${reason}`}, parseRaw('QUEST:PANDEMONIUM'));
       if(!S.done.has('QUEST:PANDEMONIUM') || coins >= need) return;
     }
+    const top = cur < SAIL_GP_FROM ? SAIL_GP_TO : sailTop, pays = l => sailingCoins(S, l, 'CARGO');
     let L = Math.max(cur, SAIL_GP_FROM) + 1;
-    /* (sailMore: what the pass before ran short by, with gathers that joined an earlier trip) */
-    while(L < SAIL_GP_TO && sailingCoins(S, L) < (need + (o.sailMore || 0) - coins) * 1.1) L++;
-    const got = sailingCoins(S, L);
+    while(L < top && pays(L) < (need - coins) * 1.1) L++;
+    if(L > SAIL_GP_TO){
+      const want = coinsAhead(pos) - coins, mins = l => trainMinutes(S, 'SAILING', l, o, SAIL_CARGO_ID);
+      while(L < top && pays(L) < want * 1.1 && mins(L + 1) <= COIN_CHUNK_MAX) L++;
+    }
+    const got = pays(L);
     if(!got) return;
-    const raw = `SKILL:SAILING:${L}`;
+    const raw = `SKILL:SAILING:${L}${L > SAIL_GP_TO ? ':CARGO' : ''}`;
     foodFirst(foodFor(parseRaw(raw), S));
     out.push({raw, why:`${GP_WHY}Sailing cargo tasks for ${reason} (port coin bags, about ${got.toLocaleString()} coins)`});
     applyTask(S, parseRaw(raw));
     coins += got;
     sinceCoin = 0;
+    if(coins < need && L > cur && L < sailTop) sailCoinTask(need, reason);
   };
   let sinceCoin = 0;   /* minutes of other tasks since the last coin chunk */
   const coinTask = (L, reason) => {
@@ -7131,7 +7152,7 @@ function addAcquires(list, start, o){
     const p = parseRaw(t.raw);
     if(p.kind === 'SKILL' && p.skill && p.level) spend += supplyCoins(sim0.states[bi], p);
     if(p.kind === 'STARTER' && !start.done.has('IRON_STARTER_PART1')) income += 50000;
-    if(p.kind === 'SKILL' && p.skill === 'SAILING' && p.level) income += sailingCoins(sim0.states[bi], p.level);
+    if(p.kind === 'SKILL' && p.skill === 'SAILING' && p.level) income += sailingCoins(sim0.states[bi], p.level, p.mod);
     if(p.kind === 'QUEST' && p.entry && !start.done.has(p.key)){ income += COIN_REWARDS[p.entry.id] || 0; spend += questCost(p.entry.id); }
     if(p.skill && STEEL_TOOL[p.skill] && (p.kind === 'SKILL' || p.kind === 'ACTIVITY')) steelFor.add(p.skill);
   });
@@ -7146,20 +7167,30 @@ function addAcquires(list, start, o){
   const inBase = new Set(base.map(t => parseRaw(t.raw).key));
   COIN_QUESTS.forEach(id => { const k = 'QUEST:' + id; if(!start.done.has(k) && !inBase.has(k)) income += COIN_REWARDS[id] - questCost(id); });
   /* and Sailing port tasks up to 34 (about 18,000 coins from 17), before stealing valuables is worth unlocking */
-  const sailListed = base.reduce((a, t, bi) => { const q = parseRaw(t.raw); return a + (q.kind === 'SKILL' && q.skill === 'SAILING' && q.level ? sailingCoins(sim0.states[bi], q.level) : 0); }, 0);
+  const sailListed = base.reduce((a, t, bi) => { const q = parseRaw(t.raw); return a + (q.kind === 'SKILL' && q.skill === 'SAILING' && q.level ? sailingCoins(sim0.states[bi], q.level, q.mod) : 0); }, 0);
   income += Math.max(0, sailingCoins(start, SAIL_GP_TO) - sailListed);
-  const short = Math.max(spend - income, o.gpShort || 0);   /* (gpShort: what the pass before ran short by) */
-  /* (a Total Level Goal list keeps its lower limit once it's in the planner: its note has the smaller shortfall) */
-  const lowGp = list.some(t => { const m = (t.why || '').startsWith(GP_WHY) && t.why.match(/the plan needs about ([\d,]+) coins more/); return m && +m[1].replace(/,/g, '') <= GP_UNLOCK_MIN; });
-  const unlockMin = o.gpUnlockMin || (lowGp ? GP_UNLOCK_TOTAL : GP_UNLOCK_MIN);
-  const needGp = short > unlockMin;
+  const short = spend - income;
+  /* the coins still short after Sailing 34: port tasks on from there (:CARGO), unless the Thieving from the cakes' 25
+     to 50 (when the plan doesn't get there anyway), its unlock quests and then stealing valuables save an hour or
+     more (from about 145,000 coins) */
+  const thiefQuicker = () => {
+    if(o.defPure && pureBlocked('QUEST:PANDEMONIUM', start)) return true;
+    const T = cloneState(start), quests = ['CHILDREN_OF_THE_SUN', 'X_MARKS_THE_SPOT', 'CLIENT_OF_KOUREND'].map(id => 'QUEST:' + id);
+    T.xp.THIEVING = Math.max(T.xp.THIEVING, xpFor(CAKE_TOP), lvl(sim0.end, 'THIEVING') >= 50 ? xpFor(50) : 0);
+    let mins = quests.filter(k => !sim0.end.done.has(k)).reduce((n, k) => n + entryMinutes(DB[k], o), 0);
+    quests.forEach(k => T.done.add(k));
+    mins += trainMinutes(T, 'THIEVING', 50, o) + short / GP_PER_THIEVING_XP / STEAL_XP_HOUR * 60;
+    return mins + 60 < short / GP_PER_SAILING_XP / methRate(METHOD_BY_ID[SAIL_CARGO_ID], o) * 60;
+  };
+  const needGp = short > GP_UNLOCK_MIN && thiefQuicker();
+  if(!needGp) sailTop = SAIL_CARGO_TO;
   /* the outfit pays when the plan reaches 50 Agility anyway, or when it needs enough coins that the
      faster stealing (about 14% less time) makes up for half the Agility training */
   if(needGp && o.mode === 'iron'){
     /* (by the plan's requirements, not its Agility tasks: those can be dropped once the outfit's own
        Agility chunks cover them) */
     const agiFree = lvl(sim0.end, 'AGILITY') >= 50 || base.some(t => { const q = parseRaw(t.raw); const r = q.entry && mergedReqs(q.entry, o).AGILITY; return r && !r.rec && r.v >= 50; });
-    const stealMins = short / (62000 * GP_PER_THIEVING_XP) * 60;
+    const stealMins = short / (STEAL_XP_HOUR * GP_PER_THIEVING_XP) * 60;
     const agiMins = trainMinutes(start, 'AGILITY', 50, o);
     rogueOk = agiFree || (isFinite(agiMins) && stealMins * 0.14 >= agiMins * 0.5);
   }
@@ -7173,7 +7204,7 @@ function addAcquires(list, start, o){
   let unlocked = false;
   const unlockValuables = () => {
     unlocked = true;
-    const why = `unlock stealing valuables early: the plan needs about ${short.toLocaleString()} coins more than the account has and quests pay`;
+    const why = `unlock stealing valuables early${o.ownQuests || ownQuests ? OWN_QUESTS : ''}: the plan needs about ${short.toLocaleString()} coins more than the account has and quests pay`;
     if(!S.done.has('QUEST:CHILDREN_OF_THE_SUN')){
       coinKeys.add('QUEST:CHILDREN_OF_THE_SUN');
       doQuest({raw:'QUEST:CHILDREN_OF_THE_SUN', why:`${GP_WHY}Children of the Sun, ${why}`}, parseRaw('QUEST:CHILDREN_OF_THE_SUN'));
@@ -7197,8 +7228,10 @@ function addAcquires(list, start, o){
   let unlockWhy = '';
   /* easy quests that give Thieving XP come before any Thieving training, as soon as the account can
      do them (Plague City only to open Biohazard) */
+  /* (a Total Level Goal list has the quests it wants: its note says so, for when the planner makes the coins again) */
+  const ownQuests = list.some(t => (t.why || '').startsWith(GP_WHY) && t.why.includes(OWN_QUESTS));
   const thiefQuests = () => {
-    if(!o.questXp || lowGp) return;   /* (a Total Level Goal list has the quests it wants) */
+    if(!o.questXp || ownQuests) return;
     for(const id of THIEF_QUESTS){
       const k = 'QUEST:' + id, e = DB[k];
       if(!e || S.done.has(k) || busy.has(k) || (o.defPure && pureBlocked(k, S))) continue;
@@ -7346,9 +7379,10 @@ function addAcquires(list, start, o){
     /* a coin quest pulled earlier: skip its later copy */
     if((p.kind === 'QUEST' || p.kind === 'MILESTONE') && coinKeys.has(p.key) && S.done.has(p.key)) continue;
     if(p.kind === 'STARTER' && !S.done.has('IRON_STARTER_PART1')) coins += 50000;
-    if(p.kind === 'SKILL' && p.skill === 'SAILING' && p.level) coins += sailingCoins(S, p.level);
+    if(p.kind === 'SKILL' && p.skill === 'SAILING' && p.level) coins += sailingCoins(S, p.level, p.mod);
     if(p.kind === 'SKILL' && p.skill === 'THIEVING' && p.level && valuablesOn() && lvl(S, 'THIEVING') < p.level)
       coins += Math.round((xpFor(p.level) - Math.max(S.xp.THIEVING, XP[50])) * GP_PER_THIEVING_XP);
+    if(p.skill && p.level) earnShort(p, supplyCoins(S, p), `${SKILL_LABEL(p.skill)} ${p.level} supplies`);
     if(p.skill && p.level && STEEL_TOOL[p.skill] && (p.kind === 'SKILL' || p.kind === 'ACTIVITY') && lvl(S, p.skill) < p.level) ensureSteel(p.skill);
     if(p.methodId === 'WT' && lvl(S, 'WOODCUTTING') >= 50 && lvl(S, 'FIREMAKING') < (p.level || 0)) wtWithWc = true;
     if(p.kind === 'QUEST' && p.entry && !S.done.has(p.key)){ const m = taskMinutes(S, p, o); doQuest(t, p); placed(p, m); if(!unlockChunk()) coinChunk(); continue; }
@@ -7387,17 +7421,24 @@ function addAcquires(list, start, o){
   }
   finishUnlock();
   oneOfEach();
-  /* short, but not by enough to unlock stealing valuables: note it on the task where the coins run out */
+  /* still short of coins: note it on the task where they run out */
   out.forEach((t, i) => { if(GP_SHORT_RE.test(t.why || '')) out[i] = Object.assign({}, t, {why:t.why.replace(GP_SHORT_RE, '')}); });
   const neg = unlocked ? -1 : balAt.findIndex(c => c < 0);
   if(neg >= 0){
     const most = -Math.min(...balAt.slice(neg));
-    /* Sailing that stopped short of 34 goes on for the rest: the list is made once more with that much on top */
-    if(o.mode === 'iron' && !o.sailMore && lvl(S, 'SAILING') < SAIL_GP_TO && S.done.has('QUEST:PANDEMONIUM')) return addAcquires(list, start, Object.assign({}, o, {sailMore:most}));
-    /* a Total Level Goal list that runs out after all is made once more, with stealing valuables unlocked */
-    if(unlockMin < GP_UNLOCK_MIN && most > unlockMin && !o.gpShort) return addAcquires(list, start, Object.assign({}, o, {gpShort:most}));
+    /* the list is made again (six times at most: each one can move the gathers) with those coins made before the task they run out at */
+    /* (at a gather: the task it's for; otherwise the task ahead, whose own cost it was. The other of the two when
+       the pass before made them there and it didn't help) */
+    /* (1,000 more at least: about what a Sailing level pays) */
+    const keyFrom = i => { const l = out.slice(Math.max(0, i)), at = l.find(t => !/^ACQUIRE:/i.test(t.raw) && !remade(t.why)); if(/hardcore safety/i.test((l[0] || {}).why || '')) return HC_KEY; return at ? shortKey(parseRaw(at.glass ? at.glass.raw : at.raw)) : ''; };
+    const [i0, i1] = /^ACQUIRE:/i.test(out[neg].raw) ? [neg, neg - 1] : [neg - 1, neg], last = o.earnLast || {}, pass = o.earnPass || 0;
+    const k = last.k === keyFrom(i0) && most >= last.most ? keyFrom(i1) : keyFrom(i0);
+    if(o.mode === 'iron' && k && pass < 6 && lvl(S, 'SAILING') < sailTop){
+      const was = o.earnAt || {};
+      return addAcquires(list, start, Object.assign({}, o, {earnAt:Object.assign({}, was, {[k]:(was[k] || 0) + Math.max(most, 1000)}), earnPass:pass + 1, earnLast:{k, most}}));
+    }
     const t0 = out[neg];
-    out[neg] = Object.assign({}, t0, {why:`${(t0.why || '').replace(GP_SHORT_RE, '')} (about ${most.toLocaleString()} coins short by here: too little to unlock stealing valuables for, so the bot needs them from elsewhere)`});
+    out[neg] = Object.assign({}, t0, {why:`${(t0.why || '').replace(GP_SHORT_RE, '')} (about ${most.toLocaleString()} coins short by here, so the bot needs them from elsewhere)`});
   }
   /* a list that eats more cakes than Thieving steals, on the food task's note */
   if(foodTask && ranOut) foodTask.why += `. The list eats about ${ate.toLocaleString()} food in all: these run out around ${ranOut}, so have other food banked by then`;
@@ -7694,6 +7735,8 @@ function beadsBeforeImpCatcher(list){
    task's own gathers. Run at the end of addAcquires, so every rebuild (a new goal, Shuffle, Optimize) comes
    out the same; a move is kept only when it leaves no more tasks unmet and the list about as quick. */
 const BARE_SKILLS = new Set(['AGILITY', 'HUNTER', 'THIEVING', 'FISHING']);
+/* how many gathers come straight after a Sailing: what a reorder must not add to */
+const sailThenGather = list => list.reduce((n, t, i) => n + (i && /^ACQUIRE:/i.test(t.raw) && /^SKILL:SAIL/i.test(list[i - 1].raw) ? 1 : 0), 0);
 function bankAfterSailing(list, start, o){
   const S_done = p => start.done.has(p.key);
   const isAcq = t => /^ACQUIRE:/i.test(t.raw.trim());
@@ -7703,15 +7746,21 @@ function bankAfterSailing(list, start, o){
   for(let i = 0; i < cur.length - 1; i++){
     if(!isSail(cur[i]) || !isAcq(cur[i + 1])) continue;
     s0 = s0 || simulate(cur, start, o);
-    const ok = cand => { const s1 = simulate(cand, start, o); if(s1.issues > s0.issues || s1.total > s0.total * 1.01 + 5 || foodLate(s1, o) > foodLate(s0, o)) return false; cur = cand; s0 = s1; return true; };
+    const ok = cand => { if(sailThenGather(cand) >= sailThenGather(cur)) return false; const s1 = simulate(cand, start, o); if(s1.issues > s0.issues || s1.total > s0.total * 1.01 + 5 || foodLate(s1, o) > foodLate(s0, o)) return false; cur = cand; s0 = s1; return true; };
     /* (Thieving that steals the cakes it takes to sea stays ahead of it as well) */
     const cakes = k => { const p = parseRaw(cur[k].raw); return p.kind === 'SKILL' && p.skill === 'THIEVING' && lvl(s0.states[k], 'THIEVING') < CAKE_TOP && !(cur[k].why || '').startsWith(BANK_WHY); };
-    let j = i - 1;
-    /* (nothing goes between Imp Catcher and its beads) */
-    while(j >= 0 && (lead(cur[j]) || cakes(j) || parseRaw(cur[j].raw).key === 'QUEST:IMP_CATCHER')) j--;
-    const T = j >= 0 ? cur[j] : null, pt = T && parseRaw(T.raw);
-    /* never the quest that paid for the coin tasks or the task that opened the bank (X Marks the Spot, Thieving 5) */
-    if(T && pt.kind !== 'STARTER' && !isSail(T) && !isCoinWhy(T.why) && !(T.why || '').startsWith(BANK_WHY) && ok(cur.slice(0, j).concat(cur.slice(j + 1, i + 1), [T], cur.slice(i + 1)))) continue;
+    let moved = false;
+    /* the nearest task ahead of it that can go behind it (a few are tried) */
+    for(let j = i - 1, tries = 0; j >= 0 && tries < 4 && !moved; j--){
+      /* (nothing goes between Imp Catcher and its beads) */
+      if(lead(cur[j]) || cakes(j) || parseRaw(cur[j].raw).key === 'QUEST:IMP_CATCHER') continue;
+      const T = cur[j];
+      /* never the quest that paid for the coin tasks or the task that opened the bank (X Marks the Spot, Thieving 5) */
+      if(parseRaw(T.raw).kind === 'STARTER' || T.hc && tries || isCoinWhy(T.why) || (T.why || '').startsWith(BANK_WHY)) break;
+      tries++;
+      if(!isSail(T)) moved = ok(cur.slice(0, j).concat(cur.slice(j + 1, i + 1), [T], cur.slice(i + 1)));
+    }
+    if(moved) continue;
     /* nothing ahead of it to swap with (the list opens with the coin tasks): a later quest that needs no
        items, coins or food (the Natural History Quiz) moves in right after the Sailing */
     for(let k = i + 2; k < Math.min(cur.length, i + 30); k++){
@@ -12615,7 +12664,7 @@ function tlBuild({start, goal, goals = {}, quests, skills, style, include = [], 
   /* an ironman whose Planner settings leave Farming to the quests and farm runs gets no bagged plants here
      either (the main list would mark them as having no method) */
   const now = opts(), farm = now.mode === 'iron' && !!now.farmRoute && !!now.farmRuns;
-  const over = {rng, questXp:false, skipCanifis:false, combatRoute:false, farmRoute:farm, farmRuns:farm, noQuests:!quests};
+  const over = {rng, questXp:false, skipCanifis:false, combatRoute:false, farmRoute:farm, farmRuns:farm, noQuests:!quests, ownQuests:true};
   if(goals.qp){ over.qpMax = goals.qp + TL_QP_OVER; if(now.mode === 'iron' && settings.acquire) over.qpKeep = TL_QP_KEEP; }
   /* the combat stats with a goal; lamps stop at it (a quest whose lamp is set to that stat follows the lamp order) */
   const lv = Object.fromEntries(Object.entries(goals.lv || {}).filter(([s, l]) => l && !(s === 'DEFENCE' && now.defPure)));
@@ -12625,7 +12674,6 @@ function tlBuild({start, goal, goals = {}, quests, skills, style, include = [], 
     for(const id of Object.keys(c.quests)) if(lv[c.quests[id]] && !(now.mode === 'iron' && id === 'CLIENT_OF_KOUREND')) delete c.quests[id];
     Object.assign(over, {lvMax:lv, lampCfg:c});
   }
-  if(now.mode === 'iron' && settings.acquire) over.gpUnlockMin = GP_UNLOCK_TOTAL;
   const o = opts(over), iron = o.mode === 'iron' && settings.acquire;
   /* an ironman's gathers, coin tasks and cakes, made again for the tasks a list has now */
   const make = iron ? l => dropRedundant(breakRuns(addAcquires(l, start, o), start, o), start, o) : null;
@@ -12736,6 +12784,15 @@ function tlBuild({start, goal, goals = {}, quests, skills, style, include = [], 
   /* nothing that is already done */
   const live = list.filter((x, i) => !s.rows[i].redundant);
   if(live.length < list.length){ const n = simulate(live, start, o); if(n.issues <= s.issues && missing(n.end, live) <= missing(s.end, list) && tlTotal(n.end) >= Math.min(goal, tlTotal(s.end))){ list = live; s = n; } }
+  /* what was trimmed or broken up can leave a gather straight after a Sailing, or a task short of coins: made again,
+     kept when it ends on the same total with nothing more unmet */
+  if(iron){
+    const poor = l => sailThenGather(l) + l.filter(t => GP_SHORT_RE.test(t.why || '')).length;
+    for(const fix of [l => bankAfterSailing(l, start, o), make, l => repairLevels(make(l), start, o, s.issues) || l]) if(poor(list)){
+      const l = fix(list), n = simulate(l, start, o);
+      if(poor(l) < poor(list) && n.issues <= s.issues && foodLate(n, o) <= foodLate(s, o) && tlTotal(n.end) === tlTotal(s.end) && missing(n.end, l) <= missing(s.end, list)){ list = l; s = n; }
+    }
+  }
   list = tlNotes(list, goal, s);
   /* slow training still there for a quest that was cut again */
   const left = list.filter((t, i) => /^Goal: /.test(t.why || '') && levelTask(s.rows[i].p) && st.slow.has(s.rows[i].p.skill) && !info.needed.has(s.rows[i].p.skill)).length;
