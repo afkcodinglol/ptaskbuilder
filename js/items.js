@@ -233,7 +233,7 @@ const SHOP_PRICE = {'Air rune':5, 'Water rune':5, 'Earth rune':5, 'Fire rune':5,
   /* molten glass: a bucket of sand and soda ash, 5 coins each at the charter ships; planks: the
      sawmill fee (OSRS Wiki), logs gathered */
   'Molten glass':10, 'Swamp paste':42, 'Plank':100, 'Raw shrimps':5, 'Raw herring':10,
-  'Bread':12, 'Pot of flour':10, 'Cabbage':1, 'Onion':3, 'Lemon':2, 'Raw chicken':1, 'Stew':20, 'Papyrus':10,
+  'Bread':12, 'Pot of flour':10, 'Cabbage':1, 'Onion':3, 'Lemon':2, 'Raw chicken':1, 'Raw beef':1, 'Stew':20, 'Papyrus':10,
   'Bag of salt':10, 'Empty sack':1, 'Seaweed':5, 'Soda ash':5, 'Compost':20, 'Raw cod':10, 'Raw sardine':10, 'Raw mackerel':15, 'Raw tuna':40,
   'Raw shark':170, 'Pink skirt':2, 'Fake beard':1, 'Kharidian headpiece':1, 'Bolt of cloth':650, 'Bronze axe':16, 'Steel longsword':500,
   'Steel mace':225, 'Steel warhammer':640, 'Steel dagger':125, 'Black dagger':240, 'Mithril 2h sword':2600, 'Black full helm':1372,
@@ -545,6 +545,10 @@ const ACQUIRE_ITEMS = (() => {
   /* soda ash: the bot cooks banked giant seaweed into it first, then buys the rest (the user, 2026-12-21) */
   add('Soda ash');
   add('Bread|Pot of flour|Cabbage|Onion|Lemon|Raw chicken|Stew|Papyrus|Bag of salt|Empty sack|Seaweed|Compost');
+  /* Druidic Ritual's other meats (the user, 2026-12-29): beef from Wydin with the chicken (wydinTrip), rat and bear
+     meat from a giant rat and a bear the backend kills (no coins, nothing to unlock). Where it kills them stays out of
+     the task and item notes */
+  add('Raw beef|Raw rat meat|Raw bear meat');
   add('Raw cod|Raw sardine|Raw mackerel|Raw tuna|Raw shark');   /* Frankie's Fishing Emporium */
   add('Pink skirt|Fake beard|Kharidian headpiece|Bolt of cloth');
   add('Bronze axe|Steel longsword|Steel mace|Steel warhammer|Steel dagger|Black dagger|Mithril 2h sword');
@@ -1925,7 +1929,7 @@ function addAcquires(list, start, o){
   /* a list that eats more cakes than Thieving steals, on the food task's note */
   if(foodTask && ranOut) foodTask.why += `. The list eats about ${ate.toLocaleString()} food in all: these run out around ${ranOut}, so have other food banked by then`;
   /* logs for Vale Totems chopped where their Woodcutting XP counts */
-  return bankAfterSailing(beadsBeforeImpCatcher(logsAsWoodcutting(out, start, o)), start, o);
+  return bankAfterSailing(wydinTrip(beadsBeforeImpCatcher(logsAsWoodcutting(out, start, o))), start, o);
 
   /* Last pass, whatever added the tasks: no quest, diary or milestone twice (the earliest stays), and one
      single-item ACQUIRE per item (later ones added to the earliest's amount; a repeated tool dropped; raw
@@ -2209,6 +2213,23 @@ function beadsBeforeImpCatcher(list){
   const one = {raw:'ACQUIRE:' + beads.map(t => t.raw.trim().slice(8)).join('&'), why:`${ACQUIRE_WHY}Imp Catcher: the four beads in one trip, handed in straight after`};
   const rest = list.filter(t => !beads.includes(t)), at = rest.findIndex(t => parseRaw(t.raw).key === 'QUEST:IMP_CATCHER');
   return rest.slice(0, at).concat([one], rest.slice(at));
+}
+/* Raw beef and raw chicken both come from Wydin's Food Store in Port Sarim: one gather for the two, so nothing
+   can come between them (the user, 2026-12-29). It goes where the first of them was, unless a bank cook in
+   between would cook what it bought. Your own gathers stay as they are. */
+function wydinTrip(list){
+  const at = item => list.findIndex(t => new RegExp(`^ACQUIRE:Raw ${item},\\d+-\\d+$`, 'i').test(t.raw.trim()) && (t.why || '').startsWith(ACQUIRE_WHY));
+  const b = at('beef'), c = at('chicken'), i = Math.min(b, c), j = Math.max(b, c);
+  if(i < 0 || list.slice(i + 1, j).some(t => /^SKILL:COOKING:\d+:BANK/i.test(t.raw))) return list;
+  const what = k => list[k].why.slice(ACQUIRE_WHY.length).replace(/, \d+ kept so it does not trigger again/, '');
+  /* (what each is for only when that differs: "1 needed" for the same quest says nothing new) */
+  const quest = k => what(k).replace(/: \d+ needed.*$/, ''), more = quest(b) !== quest(c) || [b, c].some(k => !/: 1 needed$/.test(what(k)));
+  const one = {raw:`ACQUIRE:${[b, c].map(k => list[k].raw.trim().slice(8)).join('&')}`,
+    why:`${ACQUIRE_WHY}${quest(i)}: raw beef and raw chicken in one trip to Wydin's Food Store (Port Sarim)${more ? `. Beef for ${what(b)}; chicken for ${what(c)}` : ''}`};
+  const out = list.slice();
+  out.splice(j, 1);
+  out[i] = one;
+  return out;
 }
 /* The bot ends a Sailing task with a full inventory, and an ACQUIRE task right after doesn't bank first: it
    can run out of room (bought food) and crash. A quest or skill task starts with an inventory clean-up, so

@@ -446,6 +446,10 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
   gathers need it (dyes, and Varlamore shop items: spice, cup of tea, iron spear, mithril axe), so the gathers
   are made; a list without it isn't flagged, as the quest task makes its own dyes at Aggie's. An ACQUIRE for a
   dye before Children of the Sun is flagged. Purple dye (Song of the Elves) is bought in Ardougne, with no unlock.
+- **Druidic Ritual's meats on ironmen**: all four are gathered right before the quest. The bot kills a bear and a
+  giant rat (`ACQUIRE:Raw bear meat,1-2`, then `ACQUIRE:Raw rat meat,1-2`, one after the other), and buys
+  the beef and the chicken from Wydin's Food Store in Port Sarim in one task that nothing can split
+  (`ACQUIRE:Raw beef,1-2&Raw chicken,1-2`, with the chickens later quests need).
 - **Quest fights on ironmen**: the bot fights about nine quests in ten with Magic, so with Gather Quest Items on, an
   ironman gets a staff of air (once, 1,500 coins, Zaff's in Varrock) before its first quest fight and mind runes
   (3 coins each) for Wind Strike before each batch of fights, with the coins made first (Pandemonium, then Sailing).
