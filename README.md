@@ -294,7 +294,13 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
   compost runs) whatever level it runs to. Skill training is a duplicate only at the same level (Firemaking 27
   then 30 is two tasks). Importing a list removes duplicates and keeps the earliest copy of each (appending
   leaves out tasks the list already has), and so do Optimize and turning Autofill on. ACQUIRE tasks are exempt:
-  the same gather can come before several quests. Optimize and Autofill never fill in the training they add
+  the same gather can come before several quests. Import's Append joins them instead (`joinGathers` in js/items.js):
+  a pasted gather of an item you already gather goes into the first one, sized for what the tasks after it use, so
+  the quests don't come up short and nothing is gathered for a quest that was left out. If the bigger first gather
+  would cost an ironman coins it doesn't have yet, a Sailing port task comes in ahead of it; when Sailing can't be
+  done by then, that item keeps its second gather. Mind runes and raw food a bank cook would use up keep theirs too.
+  The rest of what you paste stays as it is, except a level the doubled gathers' XP gave, which is trained again, and
+  a gather that would come right after a Sailing. Replace List loads the text exactly as pasted. Optimize and Autofill never fill in the training they add
   themselves, and keep training only when the task it was for ends up short of fewer levels and none of its
   own tasks is short of a quest. On ironmen the gathers can move tasks (a quest goes after the Giants' Foundry
   that would melt its gear, taking the quests that need it along: Bone Voyage goes with its Dig Site), so the

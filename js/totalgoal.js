@@ -1048,7 +1048,7 @@ function tlFoot(){
    are made again over the whole list, as when anything else is added (planAndInsertNow): more rope is more of your
    first rope gather, never a second one. If that doesn't hold what the window showed (nothing more unmet or short of
    coins, every quest, the total level and its other goals), and in a planner that doesn't gather, the tasks stay as
-   they are and only the doubled gathers are joined (tlFold). The doubled gathers' own XP goes with them: the levels
+   they are and only the doubled gathers are joined (joinGathers). The doubled gathers' own XP goes with them: the levels
    that leaves short are trained at the end. */
 function tlJoin(all, at, {goal:asked, goals}){
   const S0 = startState(), o = opts(), was = simulate(all, S0, o), goal = tlTotal(was.end), G = goals || {};
@@ -1059,13 +1059,9 @@ function tlJoin(all, at, {goal:asked, goals}){
       && stats.every(s => lvl(n.end, s) === lvl(was.end, s)) && (!G.qp || n.end.qp <= Math.max(was.end.qp, G.qp + TL_QP_OVER)); };
   const again = l => {
     l = repairLevels(dropRedundant(addAcquires(l, S0, o), S0, o), S0, o, was.issues);
-    return l && checkGathers(tlFold(dropRedundant(questLevels(l, S0, o), S0, o), S0, o), S0, o);
+    return l && checkGathers(joinGathers(dropRedundant(questLevels(l, S0, o), S0, o), S0, o).list, S0, o);
   };
-  const joined = l => {
-    l = tlFold(l, S0, o, at);
-    l = repairLevels(l, S0, o, was.issues, x => x) || l;
-    return gathering() ? checkGathers(l, S0, o) : l;
-  };
+  const joined = l => { l = joinGathers(l, S0, o, {at}).list; return gathering() ? checkGathers(l, S0, o) : l; };
   for(const make of gathering() ? [again, joined] : [joined]){
     let l = make(all);
     for(let g = 0; l && g < 4; g++){
@@ -1081,26 +1077,9 @@ function tlJoin(all, at, {goal:asked, goals}){
   }
   return gathering() && sailThenGather(all) > sailThenGather(all.slice(0, at)) + sailThenGather(all.slice(at)) ? bankAfterSailing(all, S0, o) : all;
 }
-/* One gather per item: each single-item gather the planner made (and any from `at` on) goes into the first one of that
-   item above it, by what it would add to the bank where it stands. Tools are gathered once; mind runes, and raw food a
-   bank cook in between would use up, keep their own (addAcquires) */
-function tlFold(all, S0, o, at = Infinity){
-  const list = all.slice(), one = t => { const p = acqParts(t.raw); return p.length === 1 ? p[0] : {}; }, tools = new Set([...TOOL_ITEMS].map(k => acquireName(k).toLowerCase()));
-  for(let i = 1; i < list.length; i++){
-    const x = one(list[i]), made = (list[i].why || '').startsWith(ACQUIRE_WHY);
-    if(!x.id || !made && i < at || x.id === STRIKE_RUNE.toLowerCase()) continue;
-    const j = list.findIndex((t, k) => k < i && one(t).id === x.id);
-    if(j < 0 || /^raw /.test(x.id) && list.slice(j, i).some(t => /^SKILL:COOKING:\d+:BANK/i.test(t.raw))) continue;
-    const have = (simulate(list.slice(0, i), S0, o).end.items || {})[x.id] || 0;
-    if(!(tools.has(x.id) && x.max <= 1) && have < x.min) list[j] = acqMore(list[j], x.id, x.max - have, made ? list[i].why.slice(ACQUIRE_WHY.length).split(':')[0] : 'a later task');
-    list.splice(i--, 1);
-    if(i + 1 < at) at--;
-  }
-  return list;
-}
 function tlAdd(){
   if(!tl.tasks.length || tl.busy) return;
-  const at = tasks.length, all = dedupeList(tasks.concat(tl.tasks)), added = all.length - at, dup = tl.tasks.length - added;
+  const all = dedupeList(tasks.concat(tl.tasks)), own = new Set(tasks), at = all.filter(t => own.has(t)).length, added = all.length - at, dup = tl.tasks.length - added;
   if(added <= 0){ toast('Those tasks are already in your list'); return; }
   /* the Planner's own settings from here on. A list made for another account type, put in an empty planner, takes
      the planner to that type (it would be planned as the wrong account from then on); Undo goes back */

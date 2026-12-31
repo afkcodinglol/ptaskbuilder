@@ -2490,8 +2490,7 @@ function acqMore(t, id, n, what, from){
    book: the coins as each task starts (addAcquires); without it only what costs next to nothing is added. */
 function keepStocked(out, start, o, book){
   const auto = t => (t.why || '').startsWith(ACQUIRE_WHY), tools = new Set([...TOOL_ITEMS].map(k => acquireName(k).toLowerCase()));
-  const priceOf = id => { const k = Object.keys(SHOP_PRICE).find(n => acquireName(n).toLowerCase() === id); return k ? SHOP_PRICE[k] : 0; };
-  const cheap = (id, n) => book || priceOf(id) * n <= 60;
+  const cheap = (id, n) => book || shopPrice(id) * n <= 60;
   const trains = id => / bar$|^(molten glass|dragon bones)$/.test(id) || [...LOG_NAMES].some(n => n.toLowerCase() === id);
   const tried = new Set();
   let changed = false;
@@ -2546,7 +2545,7 @@ function keepStocked(out, start, o, book){
     }
     if(!hit) break;
     changed = true;
-    const price = priceOf(hit.id);
+    const price = shopPrice(hit.id);
     if(hit.L){
       out[hit.L.i] = acqMore(out[hit.L.i], hit.id, hit.n, hit.what);
       if(book) book.pay(hit.L.i, price * hit.n);
@@ -2711,6 +2710,106 @@ function questShort(list, start, o){
     applyTask(S, p);
   }
   return n;
+}
+/* The coins left in the bank after what each task of a list costs, your own gathers too (addAcquires only pays for the
+   ones it makes itself): to see that joining gathers doesn't ask for coins the account doesn't have yet */
+function coinsAlong(list, start, o){
+  const S = cloneState(start), out = [];
+  if(!S.items) S.items = {};
+  let coins = o.startCoins === undefined ? 25 : o.startCoins;
+  for(const t of list){
+    const p = parseRaw(t.raw), quest = p.kind === 'QUEST' && p.entry && !S.done.has(p.key);
+    let got = p.kind === 'STARTER' ? 50000 : quest ? COIN_REWARDS[p.entry.id] || 0 : 0;
+    if(p.kind === 'SKILL' && p.level && lvl(S, p.skill) < p.level){
+      if(p.skill === 'SAILING') got += sailingCoins(S, p.level, p.mod);
+      else if(p.skill === 'THIEVING' && lvl(S, 'THIEVING') >= 50 && S.done.has('QUEST:CHILDREN_OF_THE_SUN')) got += Math.round((xpFor(p.level) - S.xp.THIEVING) * GP_PER_THIEVING_XP);
+      if(p.skill !== 'COOKING') coins -= trainingSupplies(S, p, o, false, true).reduce((a, it) => a + (SHOP_PRICE[it.name] || 0) * it.qty, 0);
+    }
+    for(const x of acqParts(t.raw)) if((S.items[x.id] || 0) < x.min) coins -= shopPrice(x.id) * (x.max - (S.items[x.id] || 0));
+    if(quest) coins -= (IRON_QUEST_ITEMS[p.entry.id] || []).reduce((a, it) => a + (it.name === 'Coins' ? it.qty : 0), 0);
+    out.push(coins);
+    coins += got;
+    applyTask(S, p);
+  }
+  return out;
+}
+const shopPrice = id => { const k = Object.keys(SHOP_PRICE).find(n => acquireName(n).toLowerCase() === id); return k ? SHOP_PRICE[k] : 0; };
+/* One list put after another as it is, with one gather per item over both (the user, 2026-12-30): each gather from `at`
+   on, and any the planner made, goes into the item's gather above it (the newest one when that gets several items, as
+   addAcquires does), by what it would add to the bank where it stands. A second tool just goes. Mind runes, raw food a
+   bank cook in between would use up and gathers of several items stay their own task, starting just above the bank.
+   - one the bot would skip, its minimum still banked from the list above, was made without knowing that list: it
+     counts for what the tasks after it use;
+   - left: the quests of the second list that the first one has already; what they needed isn't gathered twice;
+   - an ironman's coins: a bigger first gather costs them earlier, so Sailing port tasks come forward to pay for it. If
+     they can't, that item keeps its second gather;
+   - a level that came from a doubled gather's XP is trained above the first task that needs it;
+   - no new gather right after a Sailing (wet: how many the two lists had).
+   Returns {list, joined}, the number of gathers that went into another. */
+function joinGathers(all, start, o, {at = Infinity, left = [], wet = sailThenGather(all.slice(0, at)) + sailThenGather(all.slice(at)), keep = new Set()} = {}){
+  const list = all.slice(), from = all.map((t, i) => i), iron = o.mode === 'iron', acq = t => /^ACQUIRE:/i.test(t.raw);
+  const tools = new Set([...TOOL_ITEMS].map(k => acquireName(k).toLowerCase())), spare = {}, cost = {};
+  for(const t of left){ const p = parseRaw(t.raw); if(p.kind === 'QUEST' && p.entry) for(const it of IRON_QUEST_ITEMS[p.entry.id] || []){ const id = acquireName(it.name).toLowerCase(); spare[id] = (spare[id] || 0) + it.qty; } }
+  let joined = 0, end = at;
+  for(let i = 1; i < list.length; i++){
+    const t = list[i], parts = acqParts(t.raw), made = (t.why || '').startsWith(ACQUIRE_WHY);
+    if(!parts.length || !made && i < end) continue;
+    const S = simulate(list.slice(0, i), start, o).end, bank = id => (S.items || {})[id] || 0;
+    /* what the tasks from here on use of it */
+    const uses = id => { const T = cloneState(S), lots = 1e6; if(!T.items) T.items = {}; T.items[id] = bank(id) + lots; list.slice(i + 1).forEach(x => applyTask(T, parseRaw(x.raw))); return Math.ceil(bank(id) + lots - T.items[id]); };
+    const idle = id => spare[id] > 0 && uses(id) <= bank(id);   /* only a quest left out needed it */
+    const has = id => k => k < i && acqParts(list[k].raw).some(x => x.id === id), above = id => list.map((x, k) => k).filter(has(id));
+    const x = parts[0], ups = parts.length > 1 ? [] : above(x.id), last = ups[ups.length - 1];
+    const j = !ups.length ? -1 : acqParts(list[last].raw).length > 1 && list[last].raw !== BIRDHOUSE_SEEDS ? last : ups.find(k => acqParts(list[k].raw).length === 1);
+    const own = parts.length > 1 || x.id === STRIKE_RUNE.toLowerCase() || keep.has(x.id) || j === undefined || j < 0
+      || /^raw /.test(x.id) && list.slice(j, i).some(l => /^SKILL:COOKING:\d+:BANK/i.test(l.raw));
+    if(own){
+      if(i < end) continue;
+      const need = parts.map(y => bank(y.id) < y.min ? idle(y.id) ? 0 : null : uses(y.id) - bank(y.id));
+      /* everything in it is banked, for all there is left to do */
+      if(need.every((n, k) => n !== null && n <= 0 && above(parts[k].id).length)){ list.splice(i, 1); from.splice(i--, 1); joined++; continue; }
+      parts.forEach((y, k) => { if(need[k] > 0 && y.max > y.min) list[i] = acqMore(list[i], y.id, Math.min(0, need[k] - (y.max - y.min)), '', bank(y.id) + 1); });
+      continue;
+    }
+    const min = acqParts(list[j].raw).find(y => y.id === x.id).min, extra = Math.min(spare[x.id] || 0, x.max - x.min);
+    const add = tools.has(x.id) && x.max <= 1 || bank(x.id) < x.min && idle(x.id) ? 0 : bank(x.id) < x.min ? x.max - bank(x.id) - extra : Math.min(x.max - x.min, uses(x.id) + min - bank(x.id));
+    if(extra) spare[x.id] -= extra;
+    if(add > 0){ list[j] = acqMore(list[j], x.id, add, made ? t.why.slice(ACQUIRE_WHY.length).split(':')[0] : 'later tasks'); cost[x.id] = {j, coins:((cost[x.id] || {}).coins || 0) + shopPrice(x.id) * add}; }
+    list.splice(i, 1); from.splice(i--, 1);
+    if(i + 1 < end) end--;
+    joined++;
+  }
+  if(joined && iron){
+    const was = coinsAlong(all, start, o);
+    for(let g = 0; g < 6; g++){
+      const now = coinsAlong(list, start, o), floor = k => Math.min(0, from[k] === undefined ? 0 : was[from[k]]), i = now.findIndex((c, k) => c < floor(k) - 1);
+      if(i < 0) break;
+      let need = 0;
+      for(let k = i; k < now.length && now[k] < floor(k); k++) need = Math.max(need, floor(k) - now[k]);
+      /* ahead of the quest or skill task before the gathers (never right before a gather) */
+      let k = i;
+      while(k > 0 && acq(list[k]) && acq(list[k - 1])) k--;
+      if(acq(list[k]) && k > 0) k--;
+      const S = simulate(list.slice(0, k), start, o).end, cur = lvl(S, 'SAILING');
+      let L = Math.max(cur, SAIL_GP_FROM) + 1;
+      while(L < SAIL_CARGO_TO && sailingCoins(S, L, 'CARGO') < need * 1.1) L++;
+      const t = {raw:`SKILL:SAILING:${L}${L > SAIL_GP_TO ? ':CARGO' : ''}`, why:`${GP_WHY}Sailing cargo tasks for what is gathered next (port coin bags, about ${sailingCoins(S, L, 'CARGO').toLocaleString()} coins)`};
+      /* (the coin tasks below that stop at those levels have nothing left to do) */
+      const next = list.slice(0, k).concat([t], list.slice(k)), gone = new Set(list.slice(k).filter(x => { const p = parseRaw(x.raw); return p.kind === 'SKILL' && p.skill === 'SAILING' && p.level <= L; }));
+      if(S.done.has('QUEST:PANDEMONIUM') && L > cur && sailingCoins(S, L, 'CARGO') >= need && foodLate(simulate(next, start, o), o) <= foodLate(simulate(list, start, o), o)){
+        from.splice(k, 0, undefined);
+        for(let q = next.length - 1; q >= 0; q--) if(gone.has(next[q])){ next.splice(q, 1); from.splice(q, 1); }
+        list.splice(0, list.length, ...next);
+        continue;
+      }
+      const dear = Object.keys(cost).filter(id => cost[id].j <= i && cost[id].coins > 0).sort((a, b) => cost[b].coins - cost[a].coins)[0];
+      if(!dear) break;
+      return joinGathers(all, start, o, {at, left, wet, keep:new Set([...keep, dear])});
+    }
+  }
+  let l = joined && repairLevels(list, start, o, simulate(all, start, o).issues, x => x) || list;
+  if(iron && sailThenGather(l) > wet) l = bankAfterSailing(l, start, o);
+  return {list:l, joined};
 }
 function stockedList(list, start, o){
   const next = list.slice();

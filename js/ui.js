@@ -3330,12 +3330,18 @@ function doImport(mode){
   }
   /* duplicates are removed, the earliest copy kept (appended tasks already in the list are left out) */
   const all = mode === 'replace' ? list : tasks.concat(list), deduped = dedupeList(all), dups = all.length - deduped.length;
-  const loaded = list.filter(t => deduped.includes(t)).length;
-  tasks = deduped;
+  let loaded = list.filter(t => deduped.includes(t)).length;
+  /* appended: one gather per item over both lists (joinGathers) */
+  let joined = 0;
+  if(mode !== 'replace' && tasks.length){
+    const own = new Set(tasks), kept = new Set(deduped);
+    const r = joinGathers(deduped, startState(), opts(), {at:deduped.filter(t => own.has(t)).length, left:list.filter(t => !kept.has(t)), wet:sailThenGather(tasks) + sailThenGather(list)});
+    tasks = r.list; joined = r.joined; loaded = Math.max(0, loaded - joined);
+  } else tasks = deduped;
   if(mode === 'replace') resetViews();
   closeModal('#importModal');
   renderAll();
-  toast(`Loaded ${loaded} task${loaded === 1 ? '' : 's'}${dups ? `; ${dups} duplicate${dups === 1 ? '' : 's'} removed (the earliest copy kept)` : ''}${left ? `; ${left} left out (they give or need Defence XP, and Pure is on)` : ''}`, left ? 'warn' : '');
+  toast(`Loaded ${loaded} task${loaded === 1 ? '' : 's'}${dups ? `; ${dups} duplicate${dups === 1 ? '' : 's'} removed (the earliest copy kept)` : ''}${joined ? `; ${joined} repeat gather${joined === 1 ? '' : 's'} joined into the first one of ${joined === 1 ? 'its' : 'their'} item` : ''}${left ? `; ${left} left out (they give or need Defence XP, and Pure is on)` : ''}`, left ? 'warn' : '');
 }
 /* a list's tasks as text (the main list's, or the one given) */
 function openExport(list){
