@@ -5,6 +5,7 @@ but aren't on this list haven't been tested yet.
 
 | Item | What happens instead | Reported |
 | --- | --- | --- |
+| Holy symbol | No gather: Animal Magnetism shows it in red | 2026-12-31 |
 | Law rune | No gather: quests that need it show it in red | 2026-12-30 |
 | Unfinished potions, all of them: `Guam potion (unf)`, `Marrentill potion (unf)`, `Tarromin potion (unf)`, `Harralander potion (unf)`, `Ranarr potion (unf)` | No gather: quests that need one show it in red | 2026-12-30 |
 | Bear fur (no fur method) | No gather: Getting Ahead shows it in red | 2026-12-29 |

@@ -346,7 +346,7 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
   list's gathers and coin tasks made again, so it never brings its own second copies.
   Ironman Crafting is a molten glass gather followed by `SKILL:CRAFTING`, which blows the banked glass (the
   backend crafts from what an ironman owns): the best glass item for each level, beer glass to light orb. Items the bot's ACQUIRE can't get (cooked trout and salmon, whose raw fish isn't in its fish
-  shop; leather, which it doesn't tan; bow strings, as it picks flax but can't spin it; cakes, which it steals while training Thieving; law runes and unfinished potions) get no gather (the quest gets them itself), and an ACQUIRE for one is flagged.
+  shop; leather, which it doesn't tan; bow strings, as it picks flax but can't spin it; cakes, which it steals while training Thieving; law runes, holy symbols and unfinished potions) get no gather (the quest gets them itself), and an ACQUIRE for one is flagged.
 - **Quests never come up short**: once a list is made, what's banked is counted again from the first task to the
   last (`keepStocked` in js/items.js), as training and later needs change what each gather was sized for. A quest that
   would run short gets more from the last gather of that item above it, never a second gather. A need that comes after a

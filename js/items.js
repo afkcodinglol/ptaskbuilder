@@ -563,7 +563,7 @@ const ACQUIRE_ITEMS = (() => {
   add('Red dye|Yellow dye|Blue dye|Orange dye', '', 'CHILDREN_OF_THE_SUN');
   add('Purple dye');   /* the backend's ACQUIRE buys it in Ardougne (the user, 2026-12-12) */
   /* rings of recoil (Dragon Slayer I): moulds from crafting shops, cut sapphires from gem shops (Al Kharid, Falador; OSRS Wiki) */
-  /* and the moulds those same shops sell for a holy symbol and an amulet (Dommik's, Rommik's) */
+  /* and the moulds those same shops sell for an amulet and a holy symbol (Dommik's, Rommik's) */
   add('Ring mould|Holy mould|Amulet mould|Sapphire');
   add('Staff of air');   /* Zaff's Superior Staffs (Varrock): quest fights (STRIKE_HP) and the imps for those beads */
   add('Staff of fire');   /* Zaff's too */
@@ -597,7 +597,7 @@ const ACQUIRE_ITEMS = (() => {
   add('Molten glass');
   /* leather: not sold, and the backend crafts leather items but doesn't tan hides (NOT_BUYABLE) */
   add('Gold ring', 'CRA:5,SMI:40,MIN:40');
-  add('Holy symbol', 'CRA:16,SMI:20,MIN:20');
+  /* (no holy symbols: the bot has no way to get one, NOT_BUYABLE) */
   add('Sapphire amulet', 'CRA:24,SMI:40,MIN:40');
   /* bow strings: the bot picks flax but can't spin it (NOT_BUYABLE) */
   /* Herblore (cleaning herbs and mixing) */
@@ -640,6 +640,7 @@ const NOT_BUYABLE = {
   'cake':`the bot steals its cakes while it trains Thieving from ${CAKE_FROM} to ${CAKE_TOP} (${FOOD_TASK})`,
   /* (the user, 2026-12-30) */
   'law rune':'the bot has no way to get law runes',
+  'holy symbol':'the bot has no way to get a holy symbol',   /* (the user, 2026-12-31) */
   ...Object.fromEntries(['guam', 'marrentill', 'tarromin', 'harralander', 'ranarr'].map(h => [`${h} potion (unf)`, 'the bot has no way to make unfinished potions']))
 };
 /* Quest items an account already has from a quest it did first, or gets during the quest itself (OSRS Wiki item pages):
@@ -766,12 +767,12 @@ const GATHER_XP = {
 /* What the bot makes an item from. It stops on an ACQUIRE for one whose materials aren't banked (a silver bar with no
    silver ore: the user, 2026-12-30), so each material gets its own gather first (materialsFirst): [material, how many
    each, 'half' (half of it is lost: iron smelts without a ring of forging, burnt fish) or 'tool' (kept, one does)].
-   Only what the bot can gather is listed: a holy symbol and an amulet also take a ball of wool, and the potions a
-   second ingredient. Molten glass isn't here: the bot buys its sand and soda ash as part of making it. */
+   Only what the bot can gather is listed: an amulet also takes a ball of wool, and the potions a second
+   ingredient. Molten glass isn't here: the bot buys its sand and soda ash as part of making it. */
 const MADE_FROM = {
   'Bronze bar':[['Copper ore', 1], ['Tin ore', 1]], 'Iron bar':[['Iron ore', 2, 'half']], 'Silver bar':[['Silver ore', 1]],
   'Steel bar':[['Iron ore', 1], ['Coal', 2]], 'Gold bar':[['Gold ore', 1]], 'Mithril bar':[['Mithril ore', 1], ['Coal', 4]],
-  'Gold ring':[['Ring mould', 1, 'tool'], ['Gold bar', 1]], 'Holy symbol':[['Holy mould', 1, 'tool'], ['Silver bar', 1]],
+  'Gold ring':[['Ring mould', 1, 'tool'], ['Gold bar', 1]],
   'Sapphire amulet':[['Amulet mould', 1, 'tool'], ['Sapphire', 1], ['Gold bar', 1]],
   'Attack potion':[['Vial of water', 1], ['Guam leaf', 1], ['Eye of newt', 1]], 'Antipoison':[['Vial of water', 1], ['Marrentill', 1]],
   'Restore potion':[['Vial of water', 1], ['Harralander', 1]], 'Defence potion':[['Vial of water', 1]], 'Agility potion(4)':[['Vial of water', 1]],
