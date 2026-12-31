@@ -1599,7 +1599,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-30 21:12">v1.264</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-30 21:55">v1.265</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -10785,9 +10785,9 @@ function onLibClickNow(id, wildOk, mfCfg, planAndInsert){
 }
 
 /* A list with more unmet tasks than `base` (gathers made again): each task short only on skill levels gets
-   them planned just above it (as Fix here does), its gathers then made again. Returns the list once it is back
+   them planned just above it (as Fix here does), its gathers then made again (make). Returns the list once it is back
    to `base` or fewer unmet tasks, or null. */
-function repairLevels(list, S0, o, base){
+function repairLevels(list, S0, o, base, make = l => addAcquires(l, S0, o)){
   for(let g = 0; g < 6; g++){
     const s = simulate(list, S0, o);
     if(s.issues <= base) return list;
@@ -10797,7 +10797,7 @@ function repairLevels(list, S0, o, base){
     const P = createPlanner(s.states[i], opts({variety:0}));
     r.issues.forEach(m => P.addSkill(m.skill, m.need, `${name} needs ${m.need} ${SKILL_LABEL(m.skill)}`));
     if(!P.out.length) return null;
-    list = addAcquires(list.slice(0, i).concat(P.out, list.slice(i)), S0, o);
+    list = make(list.slice(0, i).concat(P.out, list.slice(i)));
   }
   return simulate(list, S0, o).issues <= base ? list : null;
 }
@@ -13662,6 +13662,60 @@ function tlFoot(){
     ? `Made for ${VIEW_NAME[acct]}. ${k ? `Your planner is on ${VIEW_NAME[home] || home} and stays there: these go ${after}.` : `Adding it switches your planner from ${VIEW_NAME[home] || home} to ${VIEW_NAME[acct]}.`}`
     : k ? `Goes ${after}.` : 'Your list is empty: these become its first tasks.';
 }
+/* The goal list goes on the end of your list with one gather per item over both. An ironman's gathers and coin tasks
+   are made again over the whole list, as when anything else is added (planAndInsertNow): more rope is more of your
+   first rope gather, never a second one. If that doesn't hold what the window showed (nothing more unmet or short of
+   coins, every quest, the total level and its other goals), and in a planner that doesn't gather, the tasks stay as
+   they are and only the doubled gathers are joined (tlFold). The doubled gathers' own XP goes with them: the levels
+   that leaves short are trained at the end. */
+function tlJoin(all, at, {goal:asked, goals}){
+  const S0 = startState(), o = opts(), was = simulate(all, S0, o), goal = tlTotal(was.end), G = goals || {};
+  const poor = l => l.filter(t => GP_SHORT_RE.test(t.why || '')).length, stats = TL_STATS.filter(s => (G.lv || {})[s]);
+  const holds = l => { const n = simulate(l, S0, o);
+    return n.issues <= was.issues && tlTotal(n.end) >= goal && poor(l) <= poor(all) && [...was.end.done].every(k => n.end.done.has(k))
+      && (!gathering() || questShort(l, S0, o) <= questShort(all, S0, o))
+      && stats.every(s => lvl(n.end, s) === lvl(was.end, s)) && (!G.qp || n.end.qp <= Math.max(was.end.qp, G.qp + TL_QP_OVER)); };
+  const again = l => {
+    l = repairLevels(dropRedundant(addAcquires(l, S0, o), S0, o), S0, o, was.issues);
+    return l && checkGathers(tlFold(dropRedundant(questLevels(l, S0, o), S0, o), S0, o), S0, o);
+  };
+  const joined = l => {
+    l = tlFold(l, S0, o, at);
+    l = repairLevels(l, S0, o, was.issues, x => x) || l;
+    return gathering() ? checkGathers(l, S0, o) : l;
+  };
+  for(const make of gathering() ? [again, joined] : [joined]){
+    let l = make(all);
+    for(let g = 0; l && g < 4; g++){
+      const end = simulate(l, S0, o).end, miss = goal - tlTotal(end), mins = s => reqTrainMinutes(end, s, lvl(was.end, s), o);
+      if(miss <= 0) break;
+      let n = 0;
+      const add = SKILLS.filter(s => s !== 'HITPOINTS' && lvl(end, s) < lvl(was.end, s)).sort((a, b) => mins(a) - mins(b)).filter(s => n < miss && (n += lvl(was.end, s) - lvl(end, s)))
+        .map(s => ({raw:`SKILL:${s}:${lvl(was.end, s)}${s === 'SAILING' && lvl(was.end, s) > SAIL_GP_TO ? ':CARGO' : ''}`, why:tlWhy(asked || goal)}));
+      if(!add.length) break;
+      l = make(l.concat(add));
+    }
+    if(l && holds(l)) return l;
+  }
+  return gathering() && sailThenGather(all) > sailThenGather(all.slice(0, at)) + sailThenGather(all.slice(at)) ? bankAfterSailing(all, S0, o) : all;
+}
+/* One gather per item: each single-item gather the planner made (and any from `at` on) goes into the first one of that
+   item above it, by what it would add to the bank where it stands. Tools are gathered once; mind runes, and raw food a
+   bank cook in between would use up, keep their own (addAcquires) */
+function tlFold(all, S0, o, at = Infinity){
+  const list = all.slice(), one = t => { const p = acqParts(t.raw); return p.length === 1 ? p[0] : {}; }, tools = new Set([...TOOL_ITEMS].map(k => acquireName(k).toLowerCase()));
+  for(let i = 1; i < list.length; i++){
+    const x = one(list[i]), made = (list[i].why || '').startsWith(ACQUIRE_WHY);
+    if(!x.id || !made && i < at || x.id === STRIKE_RUNE.toLowerCase()) continue;
+    const j = list.findIndex((t, k) => k < i && one(t).id === x.id);
+    if(j < 0 || /^raw /.test(x.id) && list.slice(j, i).some(t => /^SKILL:COOKING:\d+:BANK/i.test(t.raw))) continue;
+    const have = (simulate(list.slice(0, i), S0, o).end.items || {})[x.id] || 0;
+    if(!(tools.has(x.id) && x.max <= 1) && have < x.min) list[j] = acqMore(list[j], x.id, x.max - have, made ? list[i].why.slice(ACQUIRE_WHY.length).split(':')[0] : 'a later task');
+    list.splice(i--, 1);
+    if(i + 1 < at) at--;
+  }
+  return list;
+}
 function tlAdd(){
   if(!tl.tasks.length || tl.busy) return;
   const at = tasks.length, all = dedupeList(tasks.concat(tl.tasks)), added = all.length - at, dup = tl.tasks.length - added;
@@ -13677,18 +13731,22 @@ function tlAdd(){
   const follow = moved ? tlIron(acct) : acct === home && acct === 'hcw' && (!at || !settings.hcwAcq), flip = follow && settings.acquire !== acquire;
   if(flip) settings.acquire = acquire;
   if(follow && acct === 'hcw'){ settings.farmRuns = acquire; settings.hcwAcq = true; }
-  /* (your list can end on a Sailing and this one start with a gather) */
-  tasks = gathering() && sailThenGather(all) > sailThenGather(all.slice(0, at)) + sailThenGather(all.slice(at)) ? bankAfterSailing(all, startState(), opts()) : all;
-  if(added > 3) pushHistory(tl.tasks.map(t => t.raw));
-  highlightIdx = at;
+  const mine = new Set(tl.tasks), raws = tl.tasks.map(t => t.raw), wants = {goal:tl.goal, goals:tl.goals};
   closeModal('#tlModal');
   Object.assign(tl, {tasks:[], undo:[], made:false, sig:''});
   /* they are in your list now */
   tlSet({include:[]});
-  renderAll();
-  /* (nothing in either list could go in between) */
-  const wet = gathering() ? tasks.findIndex((t, i) => i && sailThenGather([tasks[i - 1], t])) : -1;
-  toast(`Total Level Goal: added ${added} task${added === 1 ? '' : 's'}${dup > 0 ? `; ${dup} already in the list` : ''}.${moved ? ` Your planner is now on ${VIEW_NAME[acct]}.` : ''}${flip ? ` Gather Quest Items is now ${acquire ? 'on' : 'off'} there.` : ''} Your list ends at ${tlTotal(sim.end).toLocaleString()} total level.${wet > 0 ? ` Task #${wet + 1} gathers right after Sailing, which can crash the bot: put a quest or skill task in between.` : ''} Undo (Ctrl+Z) takes them out.`, wet > 0 ? 'warn' : 'ok', wet > 0 ? 9000 : 5000);
+  const put = () => {
+    tasks = at ? tlJoin(all, at, wants) : all;
+    if(added > 3) pushHistory(raws);
+    highlightIdx = Math.max(0, tasks.findIndex(t => mine.has(t)));
+    renderAll();
+    /* (nothing in either list could go in between) */
+    const wet = gathering() ? tasks.findIndex((t, i) => i && sailThenGather([tasks[i - 1], t])) : -1;
+    toast(`Total Level Goal: added ${added} task${added === 1 ? '' : 's'}${dup > 0 ? `; ${dup} already in the list` : ''}.${moved ? ` Your planner is now on ${VIEW_NAME[acct]}.` : ''}${flip ? ` Gather Quest Items is now ${acquire ? 'on' : 'off'} there.` : ''} Your list ends at ${tlTotal(sim.end).toLocaleString()} total level.${wet > 0 ? ` Task #${wet + 1} gathers right after Sailing, which can crash the bot: put a quest or skill task in between.` : ''} Undo (Ctrl+Z) takes them out.`, wet > 0 ? 'warn' : 'ok', wet > 0 ? 9000 : 5000);
+  };
+  /* making the gathers again takes a second or two on a long list */
+  if(at && gathering()) withPlanning('Adding your goal list', put); else put();
 }
 function bindTotalGoal(){
   bindBoard(TL_LIST);

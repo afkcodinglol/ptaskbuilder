@@ -48,6 +48,9 @@ Use it online at **https://afkcodinglol.github.io/ptaskbuilder/**, or run it off
    **Total Level Goal**, under those, opens a window that makes a random list for a total level you type.
    Randomize makes another one, and the list, its end stats and its time are shown before anything is added.
    Copy List and Export List take the list as text without adding it to yours.
+   Added to a list that already has tasks, the two keep one gather per item between them: an ironman's gathers and coin
+   tasks are made again over the whole list (`tlJoin`), so more rope is more of your first rope gather. The levels the
+   doubled gathers' XP gave are trained at the end instead, so your list still ends on the total the window showed.
    Account Type (Ironman, Hardcore, Main, HC Worlds, Pure) and Acquire Items (the ACQUIRE tasks of ironmen and HC Worlds, with
    the coins and food for them) start on what your planner is set to; changing them there plans that list only
    and leaves the planner's own settings alone. A picked type holds until you change the planner's. Adding a list made for another type

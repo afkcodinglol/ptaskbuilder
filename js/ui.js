@@ -2356,9 +2356,9 @@ function onLibClickNow(id, wildOk, mfCfg, planAndInsert){
 }
 
 /* A list with more unmet tasks than `base` (gathers made again): each task short only on skill levels gets
-   them planned just above it (as Fix here does), its gathers then made again. Returns the list once it is back
+   them planned just above it (as Fix here does), its gathers then made again (make). Returns the list once it is back
    to `base` or fewer unmet tasks, or null. */
-function repairLevels(list, S0, o, base){
+function repairLevels(list, S0, o, base, make = l => addAcquires(l, S0, o)){
   for(let g = 0; g < 6; g++){
     const s = simulate(list, S0, o);
     if(s.issues <= base) return list;
@@ -2368,7 +2368,7 @@ function repairLevels(list, S0, o, base){
     const P = createPlanner(s.states[i], opts({variety:0}));
     r.issues.forEach(m => P.addSkill(m.skill, m.need, `${name} needs ${m.need} ${SKILL_LABEL(m.skill)}`));
     if(!P.out.length) return null;
-    list = addAcquires(list.slice(0, i).concat(P.out, list.slice(i)), S0, o);
+    list = make(list.slice(0, i).concat(P.out, list.slice(i)));
   }
   return simulate(list, S0, o).issues <= base ? list : null;
 }
