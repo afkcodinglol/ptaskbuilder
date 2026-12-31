@@ -659,6 +659,8 @@ function tlBuild({start, goal, goals = {}, quests, skills, style, include = [], 
   /* what was trimmed or broken up can leave a gather straight after a Sailing, or a task short of coins: made again,
      kept when it ends on the same total with nothing more unmet */
   if(iron){
+    const full = materialsFirst(list, start, o);
+    if(full !== list){ const n = simulate(full, start, o); if(n.issues <= s.issues){ list = full; s = n; } }
     const poor = l => sailThenGather(l) + l.filter(t => GP_SHORT_RE.test(t.why || '')).length;
     for(const fix of [l => bankAfterSailing(l, start, o), make, l => repairLevels(make(l), start, o, s.issues) || l]) if(poor(list)){
       const l = fix(list), n = simulate(l, start, o);

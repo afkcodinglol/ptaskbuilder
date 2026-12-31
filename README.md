@@ -337,7 +337,16 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
   list's gathers and coin tasks made again, so it never brings its own second copies.
   Ironman Crafting is a molten glass gather followed by `SKILL:CRAFTING`, which blows the banked glass (the
   backend crafts from what an ironman owns): the best glass item for each level, beer glass to light orb. Items the bot's ACQUIRE can't get (cooked trout and salmon, whose raw fish isn't in its fish
-  shop; leather, which it doesn't tan; bow strings, as it picks flax but can't spin it; cakes, which it steals while training Thieving) get no gather (the quest gets them itself), and an ACQUIRE for one is flagged.
+  shop; leather, which it doesn't tan; bow strings, as it picks flax but can't spin it; cakes, which it steals while training Thieving; law runes and unfinished potions) get no gather (the quest gets them itself), and an ACQUIRE for one is flagged.
+- **Materials before what they're made into**: the bot stops on `ACQUIRE:Silver bar` with no silver ore banked, so on
+  ironmen everything the bot makes comes after a gather of what it's made from (`MADE_FROM` in js/items.js): ores
+  before bars, a mould, sapphire and gold bar before a sapphire amulet, vials, herbs and eyes of newt before potions, raw fish
+  before cooked, logs before unstrung bows. `ACQUIRE:Silver ore,1-3`, then `ACQUIRE:Silver bar,1-2`. It is still
+  one gather per item: ore for several bars is one trip, before the first of them. About half the iron smelts
+  fail and some fish burn, so those get about twice as many and a few spare. Motherlode Mine's coal, gold and
+  mithril ore counts, but only with half as much again banked, as what it gives is random. The shopping list
+  has the materials too, ahead of what they make. This is checked again after everything that moves tasks
+  (`materialsFirst`), and so is the Mining or Woodcutting level each quest's own items need (`questLevels`).
 - **Quest past Canifis rooftop** (part of Quest XP before training in Planner settings, on by default): Canifis rooftop (40 to 50 Agility) is a
   closely watched course and the plugin's Agility task picks the course itself, so 40 to 50 comes from
   quests instead: before any training there, every quest that gives Agility XP (or The Tourist Trap's lamp
@@ -503,15 +512,15 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
   (12 coins), which lets in 32 Cooking with a chef's hat worn. So the quest waits for 32 Cooking (Cooking to
   35 on bought fish), and the chef's hat (2 coins: Fancy Clothes Store in Varrock, Shayzien Styles) is
   gathered once, right before the pie.
-- **Ironman Smithing bars**: the bot mines the ores and smelts the bars an `ACQUIRE` asks for, so a bar gather
-  counts the ores' Mining XP (bronze: a tin and a copper ore, 35 XP a bar; iron about 2 ores a bar, as half the
-  smelts fail; steel an iron ore and 2 coal) and the smelting XP (6.2 a bronze bar), with its mining and smelting
-  time. Smithing training needs fewer bars for that: Smithing 1 to 15 takes about 130 bronze bars (smelting alone
+- **Ironman Smithing bars**: the ores are gathered first, then an `ACQUIRE` smelts the bars, so the ore gathers count
+  the Mining XP (bronze: a tin and a copper ore, 35 XP a bar; iron about 2 ores a bar, as half the
+  smelts fail; steel an iron ore and 2 coal) and the bar gather the smelting XP (6.2 a bronze bar), with the mining
+  and smelting time. Smithing training needs fewer bars for that: Smithing 1 to 15 takes about 130 bronze bars (smelting alone
   reaches about 8 Smithing and 20 Mining). Ironman anvil Smithing is one task per bar tier (bronze to 15, then
   the next tier), never merged across one, so each gather smelts the bar its level allows; from 15 the planner
   usually picks Giant's Foundry. Smithing uses each bar in its level band, so the bars are counted as used up.
 - **Ironman Giants' Foundry bars**: each `MINIGAME:GF` task gets its bars gathered right before it, in one
-  ACQUIRE the bot mines and smelts (`ACQUIRE:Iron bar,19-173&Steel bar,1-155`), at most steel: iron and steel from
+  ACQUIRE the bot smelts from the ore gathered first (`ACQUIRE:Iron bar,19-173&Steel bar,1-155`), at most steel: iron and steel from
   30 Smithing and 30 Mining, else bronze and iron (a task that starts below 30 uses bronze and iron throughout,
   since a bar only goes in at the level that smelts it). The task names that alloy, `MINIGAME:GF:50:IRON_STEEL` or
   `MINIGAME:GF:40:BRONZE_IRON` (the backend forces an alloy named in the task; without one an ironman's task

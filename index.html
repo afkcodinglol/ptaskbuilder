@@ -1599,7 +1599,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <body>
 <div id="bgLayer" aria-hidden="true"><div class="bg-img"></div></div>
 <header class="topbar">
-  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-29 06:33">v1.262</span></h1></div></div>
+  <div class="brand"><span id="logo"></span><div><h1><span class="wm-p">p</span>TaskBuilder <span class="ver" title="Version (goes up by one with every update). Built 2026-12-30 20:54">v1.263</span></h1></div></div>
 </header>
 
 <div class="toolbar">
@@ -5719,7 +5719,7 @@ const QUEST_GEAR = {
 const TOOL_ITEMS = new Set(["Chef's hat",'Hammer','Pickaxe','Spade','Chisel','Knife','Tinderbox','Saw','Needle','Pestle and mortar','Axe','Rake',
   'Seed dibber','Secateurs','Watering can','Gardening trowel','Shears','Ghostspeak amulet','Dramen staff','Climbing boots','Gas mask',
   'Ice gloves','Lobster pot','Small fishing net','Fishing rod','Fly fishing rod','Barbarian rod',"M'speak amulet",'Catspeak amulet',
-  'Bullseye lantern','Ring mould','Necklace mould','Cake tin','Iron spit','Glassblowing pipe','Bird snare','Butterfly net','Silver sickle',
+  'Bullseye lantern','Ring mould','Holy mould','Amulet mould','Necklace mould','Cake tin','Iron spit','Glassblowing pipe','Bird snare','Butterfly net','Silver sickle',
   'Smiths gloves (i)','Mourner gear','Excalibur','Lyre','Candle lantern or torch','Sapphire lantern','Desert shirt','Desert robe','Desert boots',
   'Gloves','Leather gloves','Ring of charos','Lockpick','Fishbowl','Steel pickaxe','Steel axe','Staff of fire','Staff of air']);
 /* Ironman tool upgrade bought before the first Mining / Woodcutting work */
@@ -5742,7 +5742,7 @@ const COINS_HELD = {SHEEP_HERDER:1250};
 /* Approximate shop prices for what an ironman buys (ACQUIRE from NPC shops); items not listed are
    counted as free */
 const SHOP_PRICE = {'Air rune':5, 'Water rune':5, 'Earth rune':5, 'Fire rune':5, 'Mind rune':3, 'Chaos rune':90, 'Death rune':180,
-  'Law rune':240, 'Nature rune':180, 'Cosmic rune':100, 'Blood rune':400, 'Feather':3, 'Rope':18, 'Silk':30, 'Shantay pass':5,
+  'Nature rune':180, 'Cosmic rune':100, 'Blood rune':400, 'Feather':3, 'Rope':18, 'Silk':30, 'Shantay pass':5,
   'Desert shirt':40, 'Desert robe':40, 'Desert boots':20, 'Bronze med helm':24, 'Iron chainbody':210, 'Karamjan rum':30,
   /* general store tools (a 0-coin account buys these first): about their value */
   /* Cooks' Guild Pie Shop (12) and the chef's hat that gets in (Fancy Clothes Store, Varrock; Shayzien Styles: 2) */
@@ -5761,7 +5761,7 @@ const SHOP_PRICE = {'Air rune':5, 'Water rune':5, 'Earth rune':5, 'Fire rune':5,
   'Spice':230, 'Iron spear':91, 'Mithril axe':520, 'Steel full helm':715,
   /* hardcore armour (OSRS Wiki: Barbarian Village Helmet Shop, Horvik and Fortis Blacksmith, Louie) */
   'Mithril full helm':1430, 'Mithril platebody':5200, 'Mithril platelegs':2600, 'Adamant scimitar':2560, 'Staff of fire':1500, 'Staff of air':1500, 'Oak plank':250, 'Teak plank':500, 'Mahogany plank':1500,
-  'Oak longbow':160, 'Willow longbow':320, 'Ring mould':5, 'Sapphire':250};
+  'Oak longbow':160, 'Willow longbow':320, 'Ring mould':5, 'Holy mould':5, 'Amulet mould':5, 'Sapphire':250, 'Raw bass':40};
 /* Stealing valuables (Civitas illa Fortis, 50 Thieving, Children of the Sun) is the ironman coin
    method: 45 Thieving XP and 55 coins per valuable (OSRS Wiki), about 1.2 coins per XP on paper, but a bot
    account's Thieving 50 to 53 (about 35,000 XP) made about 31,000 coins (the user, 2026-12-09), so 0.85
@@ -6048,7 +6048,8 @@ const ACQUIRE_ITEMS = (() => {
   /* the backend's steel axe gather only works once Ardougne Easy is done (the user, 2026-12-09) */
   add('Steel axe', '', 'DIARY:ARDOUGNE_EASY');
   add('Bucket|Pot|Bowl|Vial|Vial of water|Bucket of water|Jug of water|Rope|Feather|Fishing bait|Eye of newt|Cheese|Silk|Unlit candle|Plant cure');
-  add('Air rune|Water rune|Earth rune|Fire rune|Mind rune|Chaos rune|Death rune|Law rune|Nature rune|Cosmic rune|Blood rune');
+  /* not law runes: the bot has no way to get them (NOT_BUYABLE) */
+  add('Air rune|Water rune|Earth rune|Fire rune|Mind rune|Chaos rune|Death rune|Nature rune|Cosmic rune|Blood rune');
   /* Greenman's ale is left out: the backend's ACQUIRE can't buy it (RFD: Another Cook's Quest needs one,
      it stays on the shopping list) */
   add("Beer|Asgarnian ale|Wizard's mind bomb|Vodka|Karamjan rum");
@@ -6082,7 +6083,8 @@ const ACQUIRE_ITEMS = (() => {
   add('Red dye|Yellow dye|Blue dye|Orange dye', '', 'CHILDREN_OF_THE_SUN');
   add('Purple dye');   /* the backend's ACQUIRE buys it in Ardougne (the user, 2026-12-12) */
   /* rings of recoil (Dragon Slayer I): moulds from crafting shops, cut sapphires from gem shops (Al Kharid, Falador; OSRS Wiki) */
-  add('Ring mould|Sapphire');
+  /* and the moulds those same shops sell for a holy symbol and an amulet (Dommik's, Rommik's) */
+  add('Ring mould|Holy mould|Amulet mould|Sapphire');
   add('Staff of air');   /* Zaff's Superior Staffs (Varrock): quest fights (STRIKE_HP) and the imps for those beads */
   add('Staff of fire');   /* Zaff's too */
   add('Cooked meat', '', 'PLAGUE_CITY');   /* West Ardougne general store */
@@ -6091,13 +6093,15 @@ const ACQUIRE_ITEMS = (() => {
   /* Mining */
   add('Clay|Copper ore|Tin ore', 'MIN:1');
   add('Iron ore', 'MIN:15');
+  add('Silver ore', 'MIN:20');
   add('Coal', 'MIN:30');
   add('Gold ore', 'MIN:40');
+  add('Mithril ore', 'MIN:55');
   add('Granite', 'MIN:45');
   add('Uncut opal', 'MIN:40', 'SHILO_VILLAGE');
   /* Smelting and anvil smithing */
-  /* the backend mines the ores and smelts the bars itself (bronze: a tin and a copper ore a bar);
-     Smithing 1 to 15 at the anvil runs on bronze bars */
+  /* the ores are gathered first (MADE_FROM): the bot stops on a bar without them. Smithing 1 to 15 at the anvil
+     runs on bronze bars */
   add('Bronze bar', 'MIN:1');
   add('Iron bar', 'SMI:15,MIN:15');
   add('Silver bar', 'SMI:20,MIN:20');
@@ -6117,11 +6121,12 @@ const ACQUIRE_ITEMS = (() => {
   add('Sapphire amulet', 'CRA:24,SMI:40,MIN:40');
   /* bow strings: the bot picks flax but can't spin it (NOT_BUYABLE) */
   /* Herblore (cleaning herbs and mixing) */
-  add('Guam leaf|Guam potion (unf)|Attack potion', 'HER:3', 'DRUIDIC_RITUAL');
-  add('Marrentill|Marrentill potion (unf)|Antipoison', 'HER:5', 'DRUIDIC_RITUAL');
-  add('Harralander|Harralander potion (unf)', 'HER:21', 'DRUIDIC_RITUAL');
+  /* (no unfinished potions: the bot has no way to make them, NOT_BUYABLE) */
+  add('Guam leaf|Attack potion', 'HER:3', 'DRUIDIC_RITUAL');
+  add('Marrentill|Antipoison', 'HER:5', 'DRUIDIC_RITUAL');
+  add('Harralander', 'HER:21', 'DRUIDIC_RITUAL');
   add('Restore potion', 'HER:22', 'DRUIDIC_RITUAL');
-  add('Ranarr potion (unf)|Defence potion', 'HER:30', 'DRUIDIC_RITUAL');
+  add('Defence potion', 'HER:30', 'DRUIDIC_RITUAL');
   add('Agility potion(4)', 'HER:34', 'DRUIDIC_RITUAL');
   /* Fletching */
   /* fletched from logs the backend chops (ironman Fletching below 20 Vale Totems). Not arrow shafts:
@@ -6133,7 +6138,7 @@ const ACQUIRE_ITEMS = (() => {
   add('Shrimps', 'COO:1'); add('Tuna', 'COO:30'); add('Bass', 'COO:43');
   /* swordfish and lobsters: bought cooked at the Shrimp and Parrot in Brimhaven, any Cooking level */
   add('Swordfish|Lobster');
-  add('Raw shrimps|Raw herring');   /* Frankie's Fishing Emporium (raw cod, sardine and others are listed with the shop items) */
+  add('Raw shrimps|Raw herring|Raw bass');   /* Frankie's Fishing Emporium (raw cod, sardine and others are listed with the shop items) */
   /* redberry pie (The Knight's Sword, Prying Times): the bot buys it at the Pie Shop in the Cooks' Guild,
      which lets in 32 Cooking with a chef's hat worn (the user, 2026-12-09), so the hat is gathered first
      (with: items gathered once before this one) */
@@ -6152,7 +6157,10 @@ const NOT_BUYABLE = {
   'hard leather':"no shop sells it and the bot doesn't tan hides",
   'bow string':"the bot can pick flax but can't spin it, and no shop it can reach sells bow strings",
   'arrow shaft':"an ACQUIRE for arrow shafts doesn't work: SKILL:FLETCHING makes its own from banked logs on the way to 10",
-  'cake':`the bot steals its cakes while it trains Thieving from ${CAKE_FROM} to ${CAKE_TOP} (${FOOD_TASK})`
+  'cake':`the bot steals its cakes while it trains Thieving from ${CAKE_FROM} to ${CAKE_TOP} (${FOOD_TASK})`,
+  /* (the user, 2026-12-30) */
+  'law rune':'the bot has no way to get law runes',
+  ...Object.fromEntries(['guam', 'marrentill', 'tarromin', 'harralander', 'ranarr'].map(h => [`${h} potion (unf)`, 'the bot has no way to make unfinished potions']))
 };
 /* Quest items an account already has from a quest it did first, or gets during the quest itself (OSRS Wiki item pages):
    they need no gather, so they aren't shown as missing one (noAcquire) */
@@ -6261,7 +6269,7 @@ const GATHER_XP = {
   'Logs':['WOODCUTTING',25], 'Oak logs':['WOODCUTTING',37.5], 'Willow logs':['WOODCUTTING',67.5], 'Maple logs':['WOODCUTTING',100],
   'Yew logs':['WOODCUTTING',175], 'Magic logs':['WOODCUTTING',250], 'Redwood logs':['WOODCUTTING',380],
   'Clay':['MINING',5], 'Copper ore':['MINING',17.5], 'Tin ore':['MINING',17.5], 'Iron ore':['MINING',35], 'Coal':['MINING',50],
-  'Gold ore':['MINING',65], 'Granite':['MINING',50],
+  'Gold ore':['MINING',65], 'Granite':['MINING',50], 'Silver ore':['MINING',40], 'Mithril ore':['MINING',80],
   'Bronze bar':['SMITHING',6.2], 'Iron bar':['SMITHING',12.5], 'Silver bar':['SMITHING',13.7], 'Steel bar':['SMITHING',17.5],
   'Gold bar':['SMITHING',22.5], 'Mithril bar':['SMITHING',30],
   /* the backend makes molten glass from sand and soda ash at a furnace (it is sold in no shop), and
@@ -6275,12 +6283,31 @@ const GATHER_XP = {
   'Shrimps':['COOKING',30], 'Sardine':['COOKING',40], 'Herring':['COOKING',50], 'Mackerel':['COOKING',60], 'Cod':['COOKING',75],
   'Tuna':['COOKING',100], 'Bass':['COOKING',130]
 };
-/* Bars the backend smelts from ores it mines itself: Mining XP per bar (on top of the smelting XP in
-   GATHER_XP) and minutes per bar (mining, smelting, banking). Bronze: a tin and a copper ore (17.5 each);
-   iron: about 2 iron ores a bar (half the smelts fail without a ring of forging); steel: an iron ore and
-   2 coal; mithril: a mithril ore and 4 coal. */
-const BAR_ORES = {'Bronze bar':[35, 0.2], 'Iron bar':[70, 0.25], 'Silver bar':[40, 0.2], 'Steel bar':[135, 0.4],
-  'Gold bar':[65, 0.2], 'Mithril bar':[280, 1]};
+/* What the bot makes an item from. It stops on an ACQUIRE for one whose materials aren't banked (a silver bar with no
+   silver ore: the user, 2026-12-30), so each material gets its own gather first (materialsFirst): [material, how many
+   each, 'half' (half of it is lost: iron smelts without a ring of forging, burnt fish) or 'tool' (kept, one does)].
+   Only what the bot can gather is listed: a holy symbol and an amulet also take a ball of wool, and the potions a
+   second ingredient. Molten glass isn't here: the bot buys its sand and soda ash as part of making it. */
+const MADE_FROM = {
+  'Bronze bar':[['Copper ore', 1], ['Tin ore', 1]], 'Iron bar':[['Iron ore', 2, 'half']], 'Silver bar':[['Silver ore', 1]],
+  'Steel bar':[['Iron ore', 1], ['Coal', 2]], 'Gold bar':[['Gold ore', 1]], 'Mithril bar':[['Mithril ore', 1], ['Coal', 4]],
+  'Gold ring':[['Ring mould', 1, 'tool'], ['Gold bar', 1]], 'Holy symbol':[['Holy mould', 1, 'tool'], ['Silver bar', 1]],
+  'Sapphire amulet':[['Amulet mould', 1, 'tool'], ['Sapphire', 1], ['Gold bar', 1]],
+  'Attack potion':[['Vial of water', 1], ['Guam leaf', 1], ['Eye of newt', 1]], 'Antipoison':[['Vial of water', 1], ['Marrentill', 1]],
+  'Restore potion':[['Vial of water', 1], ['Harralander', 1]], 'Defence potion':[['Vial of water', 1]], 'Agility potion(4)':[['Vial of water', 1]],
+  'Shrimps':[['Raw shrimps', 2, 'half']], 'Tuna':[['Raw tuna', 2, 'half']], 'Bass':[['Raw bass', 2, 'half']],
+  ...Object.fromEntries(FLETCH_BOWS.map(([n]) => { const w = n.match(/^(Oak|Willow|Maple|Yew|Magic) /); return [n, [[w ? w[1] + ' logs' : 'Logs', 1]]]; }))
+};
+const MADE_BY_ID = Object.fromEntries(Object.entries(MADE_FROM).map(([n, m]) => [acquireName(n).toLowerCase(), {name:n, from:m}]));
+/* the materials for n of an item (by its backend name): use, what it takes on average, and get, what is gathered (a
+   few spare where half is lost, so one unlucky run doesn't stop the bot) */
+function materialsFor(id, n){
+  return ((MADE_BY_ID[id] || {}).from || []).map(([name, per, kind]) => ({name, id:acquireName(name).toLowerCase(), tool:kind === 'tool', half:kind === 'half',
+    use:per * n, get:kind === 'tool' ? 1 : kind === 'half' ? per * n + Math.ceil(2 * Math.sqrt(per * n)) : per * n}));
+}
+/* minutes to mine an ore, and to smelt a bar (banking included) */
+const ORE_MIN = {'copper ore':0.075, 'tin ore':0.075, 'iron ore':0.1, 'silver ore':0.15, 'gold ore':0.15, 'coal':0.125, 'mithril ore':0.45};
+const SMELT_MIN = 0.05;
 /* Giants' Foundry on an ironman: the crucible takes 28 bars of one metal or two (OSRS Wiki), and each task
    gets its bars gathered right before it (the bot mines and smelts them: one ACQUIRE), at most steel:
    iron and steel from 30 Smithing and 30 Mining (coal), else bronze and iron (15). The task names the alloy
@@ -6377,7 +6404,7 @@ function consumeGF(S, level){
     gain -= k * ids.length * per;
   }
 }
-const barOres = id => { const k = Object.keys(BAR_ORES).find(n => n.toLowerCase() === id); return k ? BAR_ORES[k] : null; };
+const isBar = id => !!MADE_BY_ID[id] && / bar$/.test(id);
 /* Ironman Cooking 1 to 35 (then the Mess hall): raw fish bought at Frankie's Fishing Emporium (Port
    Piscarilius, OSRS Wiki) with ACQUIRE, then cooked with SKILL:COOKING:<level>:BANK (cooks the raw food in
    the bank, stops at the level): [raw name, XP, Cooking from, to, price, stop-burn level on a fire].
@@ -6425,7 +6452,9 @@ function acquireMinutes(S, raw){
     const have = (S.items || {})[id] || 0;
     if(have >= min) return;
     if(id === 'molten glass') t += (max - have) / 1500 * 60;
-    else if(barOres(id)) t += (max - have) * barOres(id)[1];
+    /* a bar's smelting, and mining whatever ore isn't banked yet */
+    else if(isBar(id)) t += (max - have) * SMELT_MIN + materialsFor(id, max - have).reduce((a, x) => a + Math.max(0, x.use - ((S.items || {})[x.id] || 0)) * ORE_MIN[x.id], 0);
+    else if(ORE_MIN[id]) t += (max - have) * ORE_MIN[id];
     else if(GLASS_IDS.has(id)) t += (max - have) / 1750 * 60;
     else if(COOK_FISH_IDS.has(id)) t += (max - have) / 2000 * 60;   /* buying (cooking is the Cooking task's time) */
     /* chopping the logs and fletching them: about 4,000 arrow shafts or 250 unstrung bows an hour */
@@ -6476,8 +6505,14 @@ function acquireXp(S, raw){
     const have = S.items[id] || 0;
     if(have >= min) return;   /* enough banked: the task does nothing */
     S.items[id] = max;
-    /* bars: the ores are mined first */
-    if(barOres(id)) S.xp.MINING += (max - have) * barOres(id)[0];
+    /* made from banked materials; a bar's ore that isn't banked is mined for it (lists from before each ore had its
+       own gather) */
+    for(const x of materialsFor(id, max - have)){
+      if(x.tool) continue;
+      const got = Math.min(S.items[x.id] || 0, x.get);
+      if(got) S.items[x.id] -= got;
+      if(isBar(id) && got < x.use) S.xp.MINING += (x.use - got) * GATHER_XP[x.name][1];
+    }
     const name = Object.keys(GATHER_XP).find(k => acquireName(k).toLowerCase() === id);
     if(!name) return;
     const [s, x] = GATHER_XP[name];
@@ -6838,9 +6873,16 @@ function addAcquires(list, start, o){
     const w = [...buys], first = ['rings of recoil', 'a staff of air', 'runes', 'items'].filter(x => w.includes(x));
     return {cost, words:first.length > 1 ? `${first.slice(0, -1).join(', ')} and ${first[first.length - 1]}` : first[0]};
   };
+  /* a quest item the bot makes, after what it's made from (MADE_FROM): bought or made parts here, with their coins;
+     ores and logs go in at the end (materialsFirst) */
+  const withParts = it => {
+    const id = acquireName(it.name).toLowerCase();
+    if(!MADE_BY_ID[id] || isBar(id) || !canAcquire(it.name, S) || spare(it.name) >= it.qty) return [it];
+    return materialsFor(id, it.qty + 1 + laterFor(it)).filter(x => !LOG_NAMES.has(x.name)).map(x => ({name:x.name, qty:x.get, use:`the ${it.name.toLowerCase().replace(/\(\d\)$/, '')}`})).concat([it]);
+  };
   const questGather = (p, prefix) => {
     const trip = [];
-    for(const it of (IRON_QUEST_ITEMS[p.entry.id] || [])){
+    for(const it of (IRON_QUEST_ITEMS[p.entry.id] || []).flatMap(withParts)){
       if(it.name === 'Coins') continue;
       if(it.trip){ if(canAcquire(it.name, S) && spare(it.name) < it.qty) trip.push(it); continue; }
       if(!canAcquire(it.name, S)){
@@ -7322,7 +7364,7 @@ function addAcquires(list, start, o){
     const m = raw.slice(8).split('&')[0].match(/^(.*),\s*\d+(?:\s*-\s*(\d+))?$/);
     if(!m) return null;
     const name = Object.keys(GATHER_XP).find(k => acquireName(k).toLowerCase() === m[1].trim().toLowerCase());
-    const sk = barOres(m[1].trim().toLowerCase()) ? 'MINING' : name && GATHER_XP[name][0];
+    const sk = isBar(m[1].trim().toLowerCase()) ? 'MINING' : name && GATHER_XP[name][0];
     return sk && STEEL_TOOL[sk] ? sk : null;
   };
   /* One gather per item, always: a later need for an item an earlier single-item gather already gets is
@@ -7472,7 +7514,7 @@ function addAcquires(list, start, o){
   /* a list that eats more cakes than Thieving steals, on the food task's note */
   if(foodTask && ranOut) foodTask.why += `. The list eats about ${ate.toLocaleString()} food in all: these run out around ${ranOut}, so have other food banked by then`;
   /* logs for Vale Totems chopped where their Woodcutting XP counts */
-  return bankAfterSailing(wydinTrip(beadsBeforeImpCatcher(gatherLevels(logsAsWoodcutting(out, start, o), start, o))), start, o);
+  return bankAfterSailing(wydinTrip(beadsBeforeImpCatcher(gatherLevels(materialsFirst(logsAsWoodcutting(out, start, o), start, o), start, o))), start, o);
 
   /* Last pass, whatever added the tasks: no quest, diary or milestone twice (the earliest stays), and one
      single-item ACQUIRE per item (later ones added to the earliest's amount; a repeated tool dropped; raw
@@ -7646,7 +7688,7 @@ function addAcquires(list, start, o){
       const gear = Object.keys(GF_MELT).filter(n => bars.includes(GF_MELT[n]) && stock(n) > 0);
       if(gear.length) gfGear.set(out.length, gear);
       if(parts.length) pushGather('ACQUIRE:' + parts.join('&'),
-        `${ACQUIRE_WHY}Giants' Foundry ${p.level}: ${words.join(' and ')}, mined and smelted (${unit} of each a sword, about ${per} XP a bar, 10% spare), for the ${alloy.toLowerCase().replace('_', ' and ')} alloy the task names`);
+        `${ACQUIRE_WHY}Giants' Foundry ${p.level}: ${words.join(' and ')}, smelted from the ore gathered first (${unit} of each a sword, about ${per} XP a bar, 10% spare), for the ${alloy.toLowerCase().replace('_', ' and ')} alloy the task names`);
       return alloy;
     }
     /* ironman training that burns or uses supplies: gather them right before the task */
@@ -7915,6 +7957,157 @@ function gatherLevels(list, start, o){
   }
   return out;
 }
+/* Every material before what it's made into (the user, 2026-12-30: ACQUIRE:Silver bar with no silver ore banked stops
+   the bot). Walks the finished list with what the bank holds: a gather of something the bot makes that is short of a
+   material gets that material's own gather right before it, or an earlier gather of the same ore made bigger (one
+   gather per item) unless training in between would use it up. Your own gathers get theirs too. */
+const MADE_HOW = {SMITHING:'smelted into', CRAFTING:'crafted into', HERBLORE:'mixed into', COOKING:'cooked into', FLETCHING:'fletched into'};
+function materialsFirst(list, start, o){
+  const parts = raw => /^ACQUIRE:/i.test(raw) ? raw.slice(8).split('&').map(x => x.match(/^(.*),\s*(\d+)\s*(?:-\s*(\d+))?$/)).filter(Boolean)
+    .map(m => ({id:m[1].trim().toLowerCase(), min:+m[2], max:Math.max(+m[2], +(m[3] || m[2]))})) : [];
+  if(!list.some(t => parts(t.raw).some(x => MADE_BY_ID[x.id]))) return list;
+  const auto = t => (t.why || '').startsWith(ACQUIRE_WHY);
+  const build = join => {
+    const S = cloneState(start), out = [], kept = {}, ores = new Set();
+    if(!S.items) S.items = {};
+    let joined = false;
+    /* ore from gathers still banked: what Motherlode Mine banks on top is only an estimate. And the first such task for
+       each ore, with the account as it starts it */
+    const dug = {}, mlm = {}, owed = {};   /* owed: what has been used of that estimate */
+    let at = 0;
+    /* what the quests further down take of an item that no gather of their own brings: already banked for them */
+    const reserved = id => {
+      let n = 0, most = 0;
+      for(let j = at + 1; j < list.length; j++){
+        const p = parseRaw(list[j].raw);
+        if(p.kind === 'QUEST' && p.entry && !S.done.has(p.key)){ for(const it of IRON_QUEST_ITEMS[p.entry.id] || []) if(acquireName(it.name).toLowerCase() === id && !TOOL_ITEMS.has(it.name)) n += it.qty; most = Math.max(most, n); }
+        else for(const x of parts(list[j].raw)) if(x.id === id) n -= x.max - x.min;
+      }
+      return most;
+    };
+    /* training that takes ore or logs out of the bank (the anvil to 30 only takes bars) */
+    const uses = (t, id) => { const p = parseRaw(t.raw); return p.methodId === 'VALE' ? VALE_LOGS.some(l => l[0].toLowerCase() === id) : p.kind === 'SKILL' && p.skill && consumesItem(p.skill, id) && !(p.skill === 'SMITHING' && p.level <= 30); };
+    /* the earliest gather of just this that nothing uses up before here: it gets n more */
+    const grow = (id, n, what) => {
+      const e = join ? out.findIndex((x, i) => { const q = parts(x.raw); return auto(x) && q.length === 1 && q[0].id === id && !out.slice(i + 1).some(y => uses(y, id)); }) : -1;
+      if(e < 0) return false;
+      const q = parts(out[e].raw)[0], name = out[e].raw.slice(8).replace(/,.*$/, ''), have = S.items[id] || 0;
+      out[e] = Object.assign({}, out[e], {raw:`ACQUIRE:${name},${q.min}-${q.max + n}`, why:`${out[e].why}; +${n} for ${what} (one gather for every use)`});
+      applyTask(S, parseRaw(`ACQUIRE:${name},${have + 1}-${have + n}`));
+      dug[id] = (dug[id] || 0) + n;
+      return joined = true;
+    };
+    const settle = id => { dug[id] -= owed[id] || 0; owed[id] = 0; };
+    const place = (t, fresh) => {
+      /* a quest's own gather of an ore gathered further up by now: joined to that one, or else counted from what's
+         banked (its old minimum is already there, so it would never start) */
+      const own = parts(t.raw);
+      if(!fresh && auto(t) && own.length === 1 && ores.has(own[0].id)){
+        const {id, min, max} = own[0], have = S.items[id] || 0, name = t.raw.slice(8).replace(/,.*$/, '');
+        if(grow(id, max - min, t.why.slice(ACQUIRE_WHY.length).split(':')[0])) return;
+        t = Object.assign({}, t, {raw:`ACQUIRE:${name},${have + 1}-${have + 1 + max - min}`, why:t.why.replace(/\d+ kept so it/, `${have + 1} kept so it`)});
+      }
+      /* a quest's own ore that was a level short when its gathers were made, and isn't now (the ores above are Mining
+         XP too: Elemental Workshop I's coal) */
+      const pq = own.length ? null : parseRaw(t.raw);
+      if(pq && pq.kind === 'QUEST' && pq.entry && !S.done.has(pq.key)) for(const it of IRON_QUEST_ITEMS[pq.entry.id] || []){
+        const id = acquireName(it.name).toLowerCase(), have = S.items[id] || 0;
+        if(!ORE_MIN[id] || have >= it.qty || !canAcquire(it.name, S)) continue;
+        ores.add(id);
+        if(!grow(id, it.qty, pq.entry.name)) place({raw:`ACQUIRE:${acquireName(it.name)},${have + 1}-${have + 1 + it.qty}`, why:`${ACQUIRE_WHY}${pq.entry.name}: ${it.qty} needed, ${have + 1} kept so it does not trigger again`}, true);
+      }
+      const need = new Map();
+      for(const x of parts(t.raw)){
+        const have = S.items[x.id] || 0;
+        if(have >= x.min) continue;
+        for(const m of materialsFor(x.id, x.max - have)){
+          const n = need.get(m.id) || {name:m.name, tool:m.tool, get:0, half:false, into:[], how:''};
+          n.get += m.get; n.half = n.half || m.half; n.into.push(MADE_BY_ID[x.id].name);
+          n.how = MADE_HOW[Object.keys(MADE_HOW).find(k => k !== 'SMITHING' && ACQUIRE_ITEMS[MADE_BY_ID[x.id].name].req[k])] || MADE_HOW.SMITHING;
+          need.set(m.id, n);
+        }
+      }
+      for(const [id, n] of need){
+        const have = S.items[id] || 0, raw$ = acquireName(n.name);
+        const res = n.tool ? 0 : reserved(id), free = have - (kept[id] || 0) - res, sure = ORE_MIN[id] ? Math.max(0, (dug[id] || 0) - 1 - res) : free;
+        /* (ore counted on from Motherlode Mine has to be half as much again) */
+        if(n.tool ? have > 0 : free >= n.get * (sure < n.get ? 1.5 : 1)) continue;
+        if(!(ACQUIRE_ITEMS[n.name] || {pre:['']}).pre.every(k => S.done.has(k))) continue;
+        const what = [...new Set(n.into)].map(x => x.toLowerCase().replace(/\(\d\)$/, '') + (/(s|tuna|\(u\))$/i.test(x) || n.tool ? '' : 's')).join(' and ');
+        const label = auto(t) ? t.why.slice(ACQUIRE_WHY.length).split(':')[0] : `your ${what}`;
+        if(n.tool){ place({raw:`ACQUIRE:${raw$},1-1`, why:`${ACQUIRE_WHY}${label}: ${n.name.toLowerCase()}${auto(t) ? ` for the ${what}` : ''}`}); continue; }
+        if(!MADE_BY_ID[id] && !SHOP_PRICE[n.name]){
+          ores.add(id);
+          const add = ORE_MIN[id] ? Math.ceil(n.get - sure + (owed[id] ? owed[id] + 1 : 0)) : n.get;
+          if(grow(id, add, auto(t) ? `${label}'s ${what}` : label)){ settle(id); continue; }
+          /* not enough from Motherlode Mine: gathered before it instead, while the bank has none and the amount is exact
+             (after it, the minimum would be a guess: too low and the gather never starts, too high and it runs again) */
+          const m = mlm[id];
+          if(join && m && canAcquire(n.name, m.S) && !out.slice(m.i).some(y => uses(y, id))){
+            const h = (m.S.items || {})[id] || 0;
+            out.splice(m.i, 0, {raw:`ACQUIRE:${raw$},${h + 1}-${h + 1 + add}`, why:`${ACQUIRE_WHY}${label}: ${add} ${n.name.toLowerCase()} to be ${n.how} ${what} later, ${h + 1} kept so it does not trigger again`});
+            Object.values(mlm).forEach(x => { if(x !== m && x.i >= m.i) x.i++; });
+            m.i++;
+            applyTask(S, parseRaw(`ACQUIRE:${raw$},${have + 1}-${have + add}`));
+            dug[id] = (dug[id] || 0) + add + 1;
+            settle(id);
+            joined = true;
+            continue;
+          }
+        }
+        place({raw:`ACQUIRE:${raw$},${have + 1}-${have + 1 + n.get}`, why:`${ACQUIRE_WHY}${label}: ${n.get} ${n.name.toLowerCase()}${/ bar$/.test(id) && n.get > 1 ? 's' : ''} to be ${n.how} ${what} next${n.half ? ' (about half is lost, a few spare)' : ''}, ${have + 1} kept so it does not trigger again`}, true);
+      }
+      parts(t.raw).forEach(x => { if((S.items[x.id] || 0) < x.min) kept[x.id] = x.min; });
+      const was = Object.keys(ORE_MIN).map(k => S.items[k] || 0);
+      const p = parseRaw(t.raw), S0 = p.methodId === 'MLM' ? cloneState(S) : null;
+      out.push(t);
+      applyTask(S, p);
+      Object.keys(ORE_MIN).forEach((k, i) => {
+        const d = (S.items[k] || 0) - was[i];
+        if(d < 0){ const mine = Math.min(dug[k] || 0, -d); dug[k] = (dug[k] || 0) - mine; if(mlm[k]) owed[k] = (owed[k] || 0) - d - mine; }
+        else if(own.length) dug[k] = (dug[k] || 0) + d;
+        else if(d > 0 && S0 && !mlm[k]) mlm[k] = {i:out.length - 1, S:S0};
+      });
+    };
+    list.forEach((t, i) => { at = i; place(t); });
+    return {out, joined};
+  };
+  const a = build(true);
+  /* ore mined earlier can miss the level it was counted on for: then each bar's ore stays right before it */
+  const next = a.joined && simulate(a.out, start, o).issues > simulate(list, start, o).issues ? build(false).out : a.out;
+  return next.length === list.length && next.every((t, i) => t === list[i]) ? list : next;
+}
+/* The last look at a list's gathers, wherever tasks were dropped or moved after they were made: every material still
+   there (a shorter Motherlode Mine task banks less coal), and no gather straight after a Sailing */
+const checkGathers = (list, start, o) => bankAfterSailing(materialsFirst(list, start, o), start, o);
+/* A quest whose items are a Mining or Woodcutting level short in the finished list (the gathers' own XP moved, or a
+   training they covered was dropped) gets that level right before it, and its gathers after that. From task `from` on */
+function questLevels(list, start, o, from){
+  const tried = new Set();
+  let out = list, s = simulate(out, start, o);
+  for(let g = 0; g < 6; g++){
+    let need = [];
+    const i = s.rows.findIndex((r, k) => {
+      if(k < (from || 0) || r.p.kind !== 'QUEST' || !r.p.entry || tried.has(r.p.key)) return false;
+      need = gatherNeeds(r.p.entry, s.states[k], o);
+      return need.length && need.every(n => LEVEL_SKILLS.includes(n.skill));
+    });
+    if(i < 0) break;
+    const e = s.rows[i].p.entry, S = cloneState(s.states[i]), add = [];
+    tried.add(s.rows[i].p.key);
+    for(const n of need) while(lvl(S, n.skill) < n.need){
+      let b = lvl(S, n.skill) + 1;
+      while(b < n.need && trainMinutes(S, n.skill, b + 1, o) <= (o.capMin || 120)) b++;
+      add.push({raw:`SKILL:${n.skill}:${b}`, why:`Gather ${n.gather} for ${e.name}: needs ${n.need} ${SKILL_LABEL(n.skill)}`});
+      applyTask(S, parseRaw(`SKILL:${n.skill}:${b}`));
+      if(lvl(S, n.skill) < b) break;
+    }
+    const next = addAcquires(out.slice(0, i).concat(add, out.slice(i)), start, o), n2 = simulate(next, start, o);
+    if(n2.issues > s.issues) continue;
+    out = next; s = n2;
+  }
+  return out;
+}
 function finishPlan(list, start, o, acquire){
   list = rogueOutfitEarly(list, start, o);
   if(acquire){
@@ -7927,7 +8120,7 @@ function finishPlan(list, start, o, acquire){
     }
   }
   list = tidyTraining(fixFarmWaits(list, start, o), start, o);
-  return assignOpenLamps(acquire ? bankAfterSailing(list, start, o) : list, start, o);
+  return assignOpenLamps(acquire ? checkGathers(list, start, o) : list, start, o);
 }
 
 </script>
@@ -8044,6 +8237,7 @@ const ITEM_SPRITES = {
   "Spice":"Spice", "Iron spear":"Iron_spear", "Mithril axe":"Mithril_axe", "Steel full helm":"Steel_full_helm",
   "Potato seed":"Potato_seed_5", "Onion seed":"Onion_seed_5", "Cabbage seed":"Cabbage_seed_5", "Marigold seed":"Marigold_seed_5",
   "Clay":"Clay", "Copper ore":"Copper_ore", "Tin ore":"Tin_ore", "Iron ore":"Iron_ore", "Coal":"Coal", "Gold ore":"Gold_ore",
+  "Silver ore":"Silver_ore", "Mithril ore":"Mithril_ore", "Raw bass":"Raw_bass", "Ring mould":"Ring_mould", "Holy mould":"Holy_mould", "Amulet mould":"Amulet_mould",
   "Granite":"Granite_(500g)", "Uncut opal":"Uncut_opal", "Bronze bar":"Bronze_bar", "Iron bar":"Iron_bar",
   "Silver bar":"Silver_bar", "Steel bar":"Steel_bar", "Gold bar":"Gold_bar", "Mithril bar":"Mithril_bar",
   "Steel nails":"Steel_nails", "Logs":"Logs", "Oak logs":"Oak_logs", "Willow logs":"Willow_logs", "Maple logs":"Maple_logs",
@@ -8855,7 +9049,7 @@ function taskSkills(p){
     for(const [k, v] of Object.entries(ACQUIRE_ITEMS)) if(acquireName(k).toLowerCase() === n) Object.keys(v.req).forEach(s => { if(SKILLS.includes(s)) out.add(s); });
     const g = Object.keys(GATHER_XP).find(k => acquireName(k).toLowerCase() === n);
     if(g) out.add(GATHER_XP[g][0]);
-    if(typeof barOres === 'function' && barOres(n)) out.add('MINING');
+    if(typeof isBar === 'function' && isBar(n)) out.add('MINING');
   });
   return [...out].map(s => SKILL_LABEL(s)).join(' ');
 }
@@ -9083,7 +9277,7 @@ function bindLampPrio(){
     const lampsOf = list => list.map(t => parseRaw(t.raw)).filter(p => (p.kind === 'QUEST' || p.kind === 'DIARY') && p.lampSkill).map(p => p.key + ':' + p.lampSkill);
     const beforeLamps = new Set(lampsOf(tasks)), beforeN = tasks.length, beforeT = tasks.length ? sim.total : 0;
     if(tasks.length){
-      const lamped = relampList(tasks, startState(), opts()), next = gathering() ? bankAfterSailing(lamped, startState(), opts()) : lamped;
+      const lamped = relampList(tasks, startState(), opts()), next = gathering() ? checkGathers(lamped, startState(), opts()) : lamped;
       if(next !== tasks) tasks = next;
     }
     const changed = lampsOf(tasks).filter(k => !beforeLamps.has(k)).length;
@@ -9772,9 +9966,10 @@ function spread(list, start, recent, over){
   }
   /* no run of one skill (coin Thieving included) past the Max task */
   list = breakRuns(list, start, opts());
+  if(gathering()) list = questLevels(list, start, opts());
   /* training that nothing needs any more (birdhouse Hunter XP, logs chopped with their XP) out */
   list = dropRedundant(list, start, opts());
-  return gathering() ? bankAfterSailing(list, start, opts()) : list;
+  return gathering() ? checkGathers(list, start, opts()) : list;
 }
 /* Max task changed: the list follows it at once. Training tasks longer than the new Max task are split
    (splitLong), the other skills are woven between the pieces (Alternate training skills on; the opener
@@ -9809,7 +10004,7 @@ function applyCap(){
   }
   /* runs of one skill back to back are broken up too (breakRuns) */
   list = breakRuns(list, start, o);
-  if(gathering()) list = bankAfterSailing(list, start, o);
+  if(gathering()) list = checkGathers(questLevels(list, start, o), start, o);
   if(list.length === tasks.length && list.every((t, i) => t === tasks[i])){ renderAll(); return; }
   pushUndo();
   tasks = list;
@@ -10081,7 +10276,7 @@ function planAndInsertNow({targets = [], skills = [], acts = [], label, at = nul
     const stop = below.size ? tasks.findIndex((t, i) => i > pos && below.has(t)) : -1;
     if(!below.size || stop > 0) tasks = goalToEnd(tasks, p => p.key ? keys.has(p.key) : !!p.skill && lv.get(p.skill) === p.level, pos, stop > 0 ? stop : tasks.length);
   }
-  if(settings.autofill && gathering()) tasks = bankAfterSailing(tasks, startState(), opts());
+  if(settings.autofill && gathering()) tasks = checkGathers(questLevels(tasks, startState(), opts(), pos), startState(), opts());
   highlightIdx = pos;
   renderAll();
   const earlier = settings.autofill ? sim.rows.slice(0, pos).filter(r => r.issues.length).length : 0;
@@ -10466,6 +10661,7 @@ function fixRow(i, L = MAIN_LIST){
     return !(r.p.kind === 'QUEST' || r.p.kind === 'DIARY' || r.p.kind === 'MILESTONE' || r.p.kind === 'SKILL');
   });
   tasks = dedupeList(tasks);
+  if(gathering()) tasks = materialsFirst(tasks, L.start(), opts());
   if(gathering() && sailThenGather(tasks) > sailThenGather(L.tasks)) tasks = bankAfterSailing(tasks, L.start(), opts());
   L.tasks = tasks;
   L.highlight = i;
@@ -10630,7 +10826,7 @@ function buildOptimized(){
     if(!simulate(list, start, o).rows.some(x => lvlIssues(x).length)) break;
   }
   list = tidyTraining(dedupeList(list), start, o);
-  return iron ? bankAfterSailing(list, start, o) : list;
+  return iron ? checkGathers(dropRedundant(questLevels(list, start, o), start, o), start, o) : list;
 }
 /* Turning Autofill on fills in a list built with it off: the skill levels its tasks are missing are planned
    just above them, as Optimize does (the user, 2026-12-10). Undo puts the list back. */
@@ -11036,9 +11232,10 @@ function acqInfo(name, S){
   const key = acqKey(n);
   if(!key) return {cls:'acq-unk', txt:'Not an item the bot can gather: pick one from the list'};
   const d = ACQUIRE_ITEMS[key], how = ACQ_HOW_ITEM[key] || (ACQ_HOW.find(([sk]) => d.req[sk]) || [null, 'Bought from a shop'])[1];
+  const from = (MADE_FROM[key] || []).map(m => m[0].toLowerCase()), made = from.length ? ` from ${from.length > 1 ? `${from.slice(0, -1).join(', ')} and ` : ''}${from[from.length - 1]}` : '';
   const need = Object.entries(d.req).filter(([sk, v]) => v > 1).map(([sk, v]) => `<em class="${lvl(S, sk) >= v ? 'rw-ok' : 'rw-bad'}">${skillImg(sk)}${v}</em>`)
     .concat(d.pre.map(k => `<em class="${S.done.has(k) ? 'rw-ok' : 'rw-bad'}">${esc(DB[k] ? DB[k].name : k)}</em>`));
-  return {cls:canAcquire(key, S) ? 'acq-ok' : 'acq-no', txt:`${how}${need.length ? ': ' + need.join(' ') : ''}`, key};
+  return {cls:canAcquire(key, S) ? 'acq-ok' : 'acq-no', txt:`${how}${made}${need.length ? ': ' + need.join(' ') : ''}`, key};
 }
 /* Every item the supported quests need that the bot's ACQUIRE can gather: its total over every quest (the
    quest cape's worth) and the quests that use it. Items it can't gather (milk, eggs, coins) are left out */
@@ -12016,7 +12213,7 @@ const acqString = list => list.length ? 'ACQUIRE:' + list.map(x => `${acquireNam
 const TOOL_GROUPS = [
   {name:'Farming tools', sub:'Farming shop', items:['Rake', 'Seed dibber', 'Secateurs', 'Watering can', 'Gardening trowel', 'Spade']},
   {name:'Skilling tools', sub:'General store and skill shops', items:['Hammer', 'Chisel', 'Knife', 'Saw', 'Tinderbox', 'Shears', 'Pestle and mortar',
-    'Cake tin', 'Iron spit', 'Needle', 'Ring mould', 'Necklace mould', 'Glassblowing pipe', 'Fishing rod', 'Fly fishing rod', 'Small fishing net',
+    'Cake tin', 'Iron spit', 'Needle', 'Ring mould', 'Necklace mould', 'Amulet mould', 'Holy mould', 'Glassblowing pipe', 'Fishing rod', 'Fly fishing rod', 'Small fishing net',
     'Lobster pot', 'Barbarian rod', 'Bird snare', 'Butterfly net'], match:/(^|\s)(axe|pickaxe)$/i},
   {name:'Desert clothing', sub:'Shantay Pass shop', items:['Desert shirt', 'Desert robe', 'Desert boots']},
   {name:'Quest equipment', sub:'Everything else', items:[]}];
@@ -12043,7 +12240,14 @@ function openShopping(){
   };
   L.questItems.filter(x => !x.tool).forEach(x => add(x.name, x.qty, x.quests));
   L.supplies.filter(x => x.qty >= 0.5).forEach(x => add(x.name, x.qty, [...x.src]));
-  const all = [...items.values()].map(x => Object.assign(x, {qty:Math.ceil(x.qty)})).sort((p, q) => p.name.localeCompare(q.name));
+  /* ironmen: what an item is made from is on the list too, ahead of it (the bot stops on a silver bar with no silver
+     ore banked): made items first here, so an amulet's gold bar brings its ore */
+  const stage = n => MADE_FROM[n] ? 1 + Math.max(...MADE_FROM[n].map(m => stage(m[0]))) : 0;
+  if(planMode() === 'iron') for(let k = Math.max(0, ...[...items.keys()].map(stage)); k > 0; k--)
+    for(const x of [...items.values()].filter(y => stage(y.name) === k))
+      for(const m of materialsFor(acquireName(x.name).toLowerCase(), Math.ceil(x.qty))) if(!m.tool || !items.has(m.name)) add(m.name, m.get, [x.name]);
+  const first = planMode() === 'iron' ? stage : () => 0;
+  const all = [...items.values()].map(x => Object.assign(x, {qty:Math.ceil(x.qty)})).sort((p, q) => first(p.name) - first(q.name) || p.name.localeCompare(q.name));
   const can = all.filter(x => ACQUIRE_ITEMS[x.name]), cant = all.filter(x => !ACQUIRE_ITEMS[x.name]);
   coins += all.reduce((t, x) => t + (SHOP_PRICE[x.name] || 0) * x.qty, 0);
   /* tools: quest tools, skilling tools and the tool upgrades the levels in the list reach */
@@ -12202,7 +12406,7 @@ function reorderRandomly(list, {from = 0, to = list.length, frac = 0.1, ms = 250
   let next = head.concat(order.flat(), tail);
   if(moved && !fixAcquire && gathering()){
     /* the gathers made again for the new order: kept only if that leaves the list as valid and quick */
-    next = bankAfterSailing(dropRedundant(addAcquires(next, start, o), start, o), start, o);
+    next = checkGathers(dropRedundant(addAcquires(next, start, o), start, o), start, o);
     const m1 = measure(next);
     if(m1.issues > m0.issues || m1.red > m0.red || m1.total > m0.total * 1.01 + 5) return {list, moved:0, m0, measure, shops:[]};
   }
@@ -12903,6 +13107,8 @@ function tlBuild({start, goal, goals = {}, quests, skills, style, include = [], 
   /* what was trimmed or broken up can leave a gather straight after a Sailing, or a task short of coins: made again,
      kept when it ends on the same total with nothing more unmet */
   if(iron){
+    const full = materialsFirst(list, start, o);
+    if(full !== list){ const n = simulate(full, start, o); if(n.issues <= s.issues){ list = full; s = n; } }
     const poor = l => sailThenGather(l) + l.filter(t => GP_SHORT_RE.test(t.why || '')).length;
     for(const fix of [l => bankAfterSailing(l, start, o), make, l => repairLevels(make(l), start, o, s.issues) || l]) if(poor(list)){
       const l = fix(list), n = simulate(l, start, o);

@@ -110,6 +110,7 @@ const ITEM_SPRITES = {
   "Spice":"Spice", "Iron spear":"Iron_spear", "Mithril axe":"Mithril_axe", "Steel full helm":"Steel_full_helm",
   "Potato seed":"Potato_seed_5", "Onion seed":"Onion_seed_5", "Cabbage seed":"Cabbage_seed_5", "Marigold seed":"Marigold_seed_5",
   "Clay":"Clay", "Copper ore":"Copper_ore", "Tin ore":"Tin_ore", "Iron ore":"Iron_ore", "Coal":"Coal", "Gold ore":"Gold_ore",
+  "Silver ore":"Silver_ore", "Mithril ore":"Mithril_ore", "Raw bass":"Raw_bass", "Ring mould":"Ring_mould", "Holy mould":"Holy_mould", "Amulet mould":"Amulet_mould",
   "Granite":"Granite_(500g)", "Uncut opal":"Uncut_opal", "Bronze bar":"Bronze_bar", "Iron bar":"Iron_bar",
   "Silver bar":"Silver_bar", "Steel bar":"Steel_bar", "Gold bar":"Gold_bar", "Mithril bar":"Mithril_bar",
   "Steel nails":"Steel_nails", "Logs":"Logs", "Oak logs":"Oak_logs", "Willow logs":"Willow_logs", "Maple logs":"Maple_logs",

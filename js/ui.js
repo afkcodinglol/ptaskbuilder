@@ -790,7 +790,7 @@ function taskSkills(p){
     for(const [k, v] of Object.entries(ACQUIRE_ITEMS)) if(acquireName(k).toLowerCase() === n) Object.keys(v.req).forEach(s => { if(SKILLS.includes(s)) out.add(s); });
     const g = Object.keys(GATHER_XP).find(k => acquireName(k).toLowerCase() === n);
     if(g) out.add(GATHER_XP[g][0]);
-    if(typeof barOres === 'function' && barOres(n)) out.add('MINING');
+    if(typeof isBar === 'function' && isBar(n)) out.add('MINING');
   });
   return [...out].map(s => SKILL_LABEL(s)).join(' ');
 }
@@ -1018,7 +1018,7 @@ function bindLampPrio(){
     const lampsOf = list => list.map(t => parseRaw(t.raw)).filter(p => (p.kind === 'QUEST' || p.kind === 'DIARY') && p.lampSkill).map(p => p.key + ':' + p.lampSkill);
     const beforeLamps = new Set(lampsOf(tasks)), beforeN = tasks.length, beforeT = tasks.length ? sim.total : 0;
     if(tasks.length){
-      const lamped = relampList(tasks, startState(), opts()), next = gathering() ? bankAfterSailing(lamped, startState(), opts()) : lamped;
+      const lamped = relampList(tasks, startState(), opts()), next = gathering() ? checkGathers(lamped, startState(), opts()) : lamped;
       if(next !== tasks) tasks = next;
     }
     const changed = lampsOf(tasks).filter(k => !beforeLamps.has(k)).length;
@@ -1707,9 +1707,10 @@ function spread(list, start, recent, over){
   }
   /* no run of one skill (coin Thieving included) past the Max task */
   list = breakRuns(list, start, opts());
+  if(gathering()) list = questLevels(list, start, opts());
   /* training that nothing needs any more (birdhouse Hunter XP, logs chopped with their XP) out */
   list = dropRedundant(list, start, opts());
-  return gathering() ? bankAfterSailing(list, start, opts()) : list;
+  return gathering() ? checkGathers(list, start, opts()) : list;
 }
 /* Max task changed: the list follows it at once. Training tasks longer than the new Max task are split
    (splitLong), the other skills are woven between the pieces (Alternate training skills on; the opener
@@ -1744,7 +1745,7 @@ function applyCap(){
   }
   /* runs of one skill back to back are broken up too (breakRuns) */
   list = breakRuns(list, start, o);
-  if(gathering()) list = bankAfterSailing(list, start, o);
+  if(gathering()) list = checkGathers(questLevels(list, start, o), start, o);
   if(list.length === tasks.length && list.every((t, i) => t === tasks[i])){ renderAll(); return; }
   pushUndo();
   tasks = list;
@@ -2016,7 +2017,7 @@ function planAndInsertNow({targets = [], skills = [], acts = [], label, at = nul
     const stop = below.size ? tasks.findIndex((t, i) => i > pos && below.has(t)) : -1;
     if(!below.size || stop > 0) tasks = goalToEnd(tasks, p => p.key ? keys.has(p.key) : !!p.skill && lv.get(p.skill) === p.level, pos, stop > 0 ? stop : tasks.length);
   }
-  if(settings.autofill && gathering()) tasks = bankAfterSailing(tasks, startState(), opts());
+  if(settings.autofill && gathering()) tasks = checkGathers(questLevels(tasks, startState(), opts(), pos), startState(), opts());
   highlightIdx = pos;
   renderAll();
   const earlier = settings.autofill ? sim.rows.slice(0, pos).filter(r => r.issues.length).length : 0;
@@ -2401,6 +2402,7 @@ function fixRow(i, L = MAIN_LIST){
     return !(r.p.kind === 'QUEST' || r.p.kind === 'DIARY' || r.p.kind === 'MILESTONE' || r.p.kind === 'SKILL');
   });
   tasks = dedupeList(tasks);
+  if(gathering()) tasks = materialsFirst(tasks, L.start(), opts());
   if(gathering() && sailThenGather(tasks) > sailThenGather(L.tasks)) tasks = bankAfterSailing(tasks, L.start(), opts());
   L.tasks = tasks;
   L.highlight = i;
@@ -2565,7 +2567,7 @@ function buildOptimized(){
     if(!simulate(list, start, o).rows.some(x => lvlIssues(x).length)) break;
   }
   list = tidyTraining(dedupeList(list), start, o);
-  return iron ? bankAfterSailing(list, start, o) : list;
+  return iron ? checkGathers(dropRedundant(questLevels(list, start, o), start, o), start, o) : list;
 }
 /* Turning Autofill on fills in a list built with it off: the skill levels its tasks are missing are planned
    just above them, as Optimize does (the user, 2026-12-10). Undo puts the list back. */
@@ -2971,9 +2973,10 @@ function acqInfo(name, S){
   const key = acqKey(n);
   if(!key) return {cls:'acq-unk', txt:'Not an item the bot can gather: pick one from the list'};
   const d = ACQUIRE_ITEMS[key], how = ACQ_HOW_ITEM[key] || (ACQ_HOW.find(([sk]) => d.req[sk]) || [null, 'Bought from a shop'])[1];
+  const from = (MADE_FROM[key] || []).map(m => m[0].toLowerCase()), made = from.length ? ` from ${from.length > 1 ? `${from.slice(0, -1).join(', ')} and ` : ''}${from[from.length - 1]}` : '';
   const need = Object.entries(d.req).filter(([sk, v]) => v > 1).map(([sk, v]) => `<em class="${lvl(S, sk) >= v ? 'rw-ok' : 'rw-bad'}">${skillImg(sk)}${v}</em>`)
     .concat(d.pre.map(k => `<em class="${S.done.has(k) ? 'rw-ok' : 'rw-bad'}">${esc(DB[k] ? DB[k].name : k)}</em>`));
-  return {cls:canAcquire(key, S) ? 'acq-ok' : 'acq-no', txt:`${how}${need.length ? ': ' + need.join(' ') : ''}`, key};
+  return {cls:canAcquire(key, S) ? 'acq-ok' : 'acq-no', txt:`${how}${made}${need.length ? ': ' + need.join(' ') : ''}`, key};
 }
 /* Every item the supported quests need that the bot's ACQUIRE can gather: its total over every quest (the
    quest cape's worth) and the quests that use it. Items it can't gather (milk, eggs, coins) are left out */
@@ -3951,7 +3954,7 @@ const acqString = list => list.length ? 'ACQUIRE:' + list.map(x => `${acquireNam
 const TOOL_GROUPS = [
   {name:'Farming tools', sub:'Farming shop', items:['Rake', 'Seed dibber', 'Secateurs', 'Watering can', 'Gardening trowel', 'Spade']},
   {name:'Skilling tools', sub:'General store and skill shops', items:['Hammer', 'Chisel', 'Knife', 'Saw', 'Tinderbox', 'Shears', 'Pestle and mortar',
-    'Cake tin', 'Iron spit', 'Needle', 'Ring mould', 'Necklace mould', 'Glassblowing pipe', 'Fishing rod', 'Fly fishing rod', 'Small fishing net',
+    'Cake tin', 'Iron spit', 'Needle', 'Ring mould', 'Necklace mould', 'Amulet mould', 'Holy mould', 'Glassblowing pipe', 'Fishing rod', 'Fly fishing rod', 'Small fishing net',
     'Lobster pot', 'Barbarian rod', 'Bird snare', 'Butterfly net'], match:/(^|\s)(axe|pickaxe)$/i},
   {name:'Desert clothing', sub:'Shantay Pass shop', items:['Desert shirt', 'Desert robe', 'Desert boots']},
   {name:'Quest equipment', sub:'Everything else', items:[]}];
@@ -3978,7 +3981,14 @@ function openShopping(){
   };
   L.questItems.filter(x => !x.tool).forEach(x => add(x.name, x.qty, x.quests));
   L.supplies.filter(x => x.qty >= 0.5).forEach(x => add(x.name, x.qty, [...x.src]));
-  const all = [...items.values()].map(x => Object.assign(x, {qty:Math.ceil(x.qty)})).sort((p, q) => p.name.localeCompare(q.name));
+  /* ironmen: what an item is made from is on the list too, ahead of it (the bot stops on a silver bar with no silver
+     ore banked): made items first here, so an amulet's gold bar brings its ore */
+  const stage = n => MADE_FROM[n] ? 1 + Math.max(...MADE_FROM[n].map(m => stage(m[0]))) : 0;
+  if(planMode() === 'iron') for(let k = Math.max(0, ...[...items.keys()].map(stage)); k > 0; k--)
+    for(const x of [...items.values()].filter(y => stage(y.name) === k))
+      for(const m of materialsFor(acquireName(x.name).toLowerCase(), Math.ceil(x.qty))) if(!m.tool || !items.has(m.name)) add(m.name, m.get, [x.name]);
+  const first = planMode() === 'iron' ? stage : () => 0;
+  const all = [...items.values()].map(x => Object.assign(x, {qty:Math.ceil(x.qty)})).sort((p, q) => first(p.name) - first(q.name) || p.name.localeCompare(q.name));
   const can = all.filter(x => ACQUIRE_ITEMS[x.name]), cant = all.filter(x => !ACQUIRE_ITEMS[x.name]);
   coins += all.reduce((t, x) => t + (SHOP_PRICE[x.name] || 0) * x.qty, 0);
   /* tools: quest tools, skilling tools and the tool upgrades the levels in the list reach */
@@ -4137,7 +4147,7 @@ function reorderRandomly(list, {from = 0, to = list.length, frac = 0.1, ms = 250
   let next = head.concat(order.flat(), tail);
   if(moved && !fixAcquire && gathering()){
     /* the gathers made again for the new order: kept only if that leaves the list as valid and quick */
-    next = bankAfterSailing(dropRedundant(addAcquires(next, start, o), start, o), start, o);
+    next = checkGathers(dropRedundant(addAcquires(next, start, o), start, o), start, o);
     const m1 = measure(next);
     if(m1.issues > m0.issues || m1.red > m0.red || m1.total > m0.total * 1.01 + 5) return {list, moved:0, m0, measure, shops:[]};
   }
