@@ -1074,8 +1074,26 @@ function consumeTraining(S, skill, gain){
     const ids = def.items.map(([n]) => acquireName(n).toLowerCase());
     if(ids.some(id => !(S.items[id] > 0))) ids.forEach(id => { if(m[id] && !Object.entries(SUPPLIES).some(([k2, d2]) => k2 !== k && k2.split('|')[0] === skill && (d2.items || []).length === 1 && acquireName(d2.items[0][0]).toLowerCase() === id)) delete m[id]; });
   }
-  /* Firemaking can only burn the logs its level allows (oak logs from 15) */
-  if(skill === 'FIREMAKING') FM_LOGS.forEach(([n, fl]) => { if(fl > lvl(S, 'FIREMAKING')) delete m[n.toLowerCase()]; });
+  /* Firemaking burns the best banked logs each level allows: oak from 15 on, also when it starts below 15 (before,
+     such a task burned normal logs all the way, the ones kept for later quests too) */
+  if(skill === 'FIREMAKING'){
+    let xp = S.xp.FIREMAKING;
+    const end = xp + gain, used = {}, left$ = id => (S.items[id] || 0) - (used[id] || 0);
+    while(xp < end){
+      const l = lvlOf(xp), hi = Math.min(end, XP[Math.min(99, l + 1)] || end);
+      let left = Math.max(1, hi - xp);
+      for(const [n, fl, , x] of FM_LOGS.slice().reverse()){
+        const id = n.toLowerCase();
+        if(left <= 0) break;
+        if(fl > l || left$(id) <= 0) continue;
+        const k = Math.min(left$(id), left / x);
+        used[id] = (used[id] || 0) + k; left -= k * x;
+      }
+      xp = hi;
+    }
+    for(const [id, u] of Object.entries(used)) S.items[id] = Math.max(0, S.items[id] - Math.ceil(u - 1e-9));
+    return;
+  }
   /* Fletching by level: headless arrows to 10 (a feather per XP, a log per 15 feathers, counted at the
      sizes gathered so nothing later relies on leftovers), longbows (u) from logs 10-20 (a log per 10 XP),
      stringing bows past 20 (the rest, below) */
@@ -1355,17 +1373,20 @@ function addAcquires(list, start, o){
   };
   /* a quest item the bot makes, after what it's made from (MADE_FROM): bought or made parts here, with their coins;
      ores and logs go in at the end (materialsFirst) */
-  const withParts = it => {
+  const withParts = (p, it) => {
     const id = acquireName(it.name).toLowerCase();
-    if(!MADE_BY_ID[id] || isBar(id) || !canAcquire(it.name, S) || spare(it.name) >= it.qty) return [it];
-    return materialsFor(id, it.qty + 1 + laterFor(it)).filter(x => !LOG_NAMES.has(x.name)).map(x => ({name:x.name, qty:x.get, use:`the ${it.name.toLowerCase().replace(/\(\d\)$/, '')}`})).concat([it]);
+    if(!MADE_BY_ID[id] || isBar(id) || !canGet(p, it) || spare(it.name) >= it.qty) return [it];
+    return materialsFor(id, it.qty + 1 + laterFor(it)).filter(x => !LOG_NAMES.has(x.name)).map(x => ({name:x.name, qty:x.get, sure:!canAcquire(it.name, S), use:`the ${it.name.toLowerCase().replace(/\(\d\)$/, '')}`})).concat([it]);
   };
+  /* the levels a quest's gathers go by: what the finished list has there (o.sure, from questLevels), as the ores mined
+     for bars add Mining XP only once they go in */
+  const canGet = (p, it) => canAcquire(it.name, S) || !!(o.sure && ACQUIRE_ITEMS[it.name] && (it.sure || o.sure.has(`${p.key}|${it.name}`)) && ACQUIRE_ITEMS[it.name].pre.every(k => S.done.has(k)));
   const questGather = (p, prefix) => {
     const trip = [];
-    for(const it of (IRON_QUEST_ITEMS[p.entry.id] || []).flatMap(withParts)){
+    for(const it of (IRON_QUEST_ITEMS[p.entry.id] || []).flatMap(it => withParts(p, it))){
       if(it.name === 'Coins') continue;
       if(it.trip){ if(canAcquire(it.name, S) && spare(it.name) < it.qty) trip.push(it); continue; }
-      if(!canAcquire(it.name, S)){
+      if(!canGet(p, it)){
         /* Magic logs below 75 Woodcutting: a Wintertodt session right before the quest */
         if(viaWintertodt(it.name, S, o) && !wtWithWc && lvl(S, 'WOODCUTTING') >= 50 && lvl(S, 'FIREMAKING') >= 50 && lvl(S, 'FIREMAKING') < 99){
           const cur = lvl(S, 'FIREMAKING');
@@ -1853,7 +1874,9 @@ function addAcquires(list, start, o){
      (Smithing to 20 smiths to 20, then stops), so the extra is still in the bank for the later need. A tool
      already gathered is not gathered again. Raw food is the one exception: a bank cook in between would
      cook all of it, so raw food after a bank cook gets its own gather. Mind runes are the other one: bought a few
-     quests at a time, when there are coins for them (STRIKE_BATCH). */
+     quests at a time, when there are coins for them (STRIKE_BATCH). Once a gather of several items has it too (Dragon
+     Slayer I's runes, a Foundry's bars), the need goes in that one: more in the earlier gather would leave the later
+     one's minimum already banked, so it would never start. */
   const mergeGather = (raw, why) => {
     const m = raw.match(/^ACQUIRE:([^,&]+),(\d+)-(\d+)$/i);
     if(!m) return false;
@@ -1864,10 +1887,17 @@ function addAcquires(list, start, o){
     const have = +m[2] - 1, add = +m[3] - have;
     if(add <= 0) return false;
     const price = (wiki ? SHOP_PRICE[wiki] : 0) * add;
+    const last = out.findLastIndex(t => (t.why || '').startsWith(ACQUIRE_WHY) && acqParts(t.raw).some(x => x.id === id));
+    if(!tool && last >= 0 && acqParts(out[last].raw).length > 1 && out[last].raw !== BIRDHOUSE_SEEDS){
+      out[last] = acqMore(out[last], id, add, why.startsWith(ACQUIRE_WHY) ? why.slice(ACQUIRE_WHY.length).split(':')[0] : 'a later task');
+      for(let j = last; j < balAt.length; j++) balAt[j] -= price;
+      applyTask(S, parseRaw(raw));
+      return true;
+    }
     for(let e = 0; e < out.length; e++){
       const em = out[e].raw.match(/^ACQUIRE:([^,&]+),(\d+)-(\d+)$/i);
       if(!em || em[1].trim().toLowerCase() !== id) continue;
-      if(tool) return true;
+      if(tool && add <= 1) return true;   /* (ten bronze axes for In Aid of the Myreque are more than the tool) */
       if(/^raw /.test(id) && out.slice(e + 1).some(t => /^SKILL:COOKING:\d+:BANK/i.test(t.raw))) continue;
       const what = why.startsWith(ACQUIRE_WHY) ? why.slice(ACQUIRE_WHY.length).split(':')[0] : 'a later task';
       out[e] = Object.assign({}, out[e], {raw:`ACQUIRE:${em[1]},${em[2]}-${+em[3] + add}`, why:`${out[e].why || ''}; +${add} for ${what} (one gather for every use)`});
@@ -1972,6 +2002,7 @@ function addAcquires(list, start, o){
   }
   finishUnlock();
   oneOfEach();
+  keepStocked(out, start, o, {pay:(i, c) => { for(let j = i; j < balAt.length; j++) balAt[j] -= c; }, coins:i => balAt[i], add:i => balAt.splice(i, 0, i ? balAt[i - 1] : coins), drop:i => balAt.splice(i, 1)});
   /* still short of coins: note it on the task where they run out */
   out.forEach((t, i) => { if(GP_SHORT_RE.test(t.why || '')) out[i] = Object.assign({}, t, {why:t.why.replace(GP_SHORT_RE, '')}); });
   const neg = unlocked ? -1 : balAt.findIndex(c => c < 0);
@@ -2437,6 +2468,101 @@ function gatherLevels(list, start, o){
   }
   return out;
 }
+/* The parts of an ACQUIRE: [{id, min, max}] */
+const acqParts = raw => /^ACQUIRE:/i.test(raw) ? raw.slice(8).split('&').map(x => x.match(/^(.*),\s*(\d+)\s*(?:-\s*(\d+))?$/)).filter(Boolean)
+  .map(m => ({id:m[1].trim().toLowerCase(), min:+m[2], max:Math.max(+m[2], +(m[3] || m[2]))})) : [];
+/* a gather with n more of one of its items (from: with a new minimum too) */
+function acqMore(t, id, n, what, from){
+  const raw = 'ACQUIRE:' + t.raw.slice(8).split('&').map(x => {
+    const m = x.match(/^([^,]+),(\d+)(?:-(\d+))?$/);
+    if(!m || m[1].trim().toLowerCase() !== id) return x;
+    const min = from || +m[2];
+    return `${m[1]},${min}-${+(m[3] || m[2]) + min - m[2] + n}`;
+  }).join('&');
+  return Object.assign({}, t, {raw}, n > 0 ? {why:`${t.why || ''}; +${n} for ${what} (one gather for every use)`} : {});
+}
+/* The last count of what is banked, over the whole list as it stands: a gather is sized when it goes in, and what joins
+   an earlier one after that (or training that uses more in the end) changes what is banked at every task below. Then
+   - a gather of several items whose minimum is already banked gets a minimum just above the bank, so it starts;
+   - a quest short of an item gets it from the last gather of that item before it, and logs, bars, glass and bones that training
+     would take below the gather's minimum too (the bot would go back and gather it all again): still one gather an item;
+   - a quest item that could only be gathered later when the gathers were made comes up to its quest.
+   book: the coins as each task starts (addAcquires); without it only what costs next to nothing is added. */
+function keepStocked(out, start, o, book){
+  const auto = t => (t.why || '').startsWith(ACQUIRE_WHY), tools = new Set([...TOOL_ITEMS].map(k => acquireName(k).toLowerCase()));
+  const priceOf = id => { const k = Object.keys(SHOP_PRICE).find(n => acquireName(n).toLowerCase() === id); return k ? SHOP_PRICE[k] : 0; };
+  const cheap = (id, n) => book || priceOf(id) * n <= 60;
+  const trains = id => / bar$|^(molten glass|dragon bones)$/.test(id) || [...LOG_NAMES].some(n => n.toLowerCase() === id);
+  const tried = new Set();
+  let changed = false;
+  for(let g = 0; g < 60; g++){
+    const S = cloneState(start), last = {};
+    if(!S.items) S.items = {};
+    let hit = null;
+    for(let i = 0; i < out.length && !hit; i++){
+      const p = parseRaw(out[i].raw), own = acqParts(out[i].raw);
+      for(const x of own){
+        const have = S.items[x.id] || 0;
+        if(have >= x.min && auto(out[i]) && own.length > 1 && x.max > x.min && / (bar|rune)$/.test(x.id)){
+          out[i] = acqMore(out[i], x.id, 0, '', have + 1); changed = true;
+          last[x.id] = {i, min:have + 1};
+        } else if(have < x.min) last[x.id] = auto(out[i]) ? {i, min:x.min} : null;
+      }
+      if(p.kind === 'QUEST' && p.entry && !S.done.has(p.key)) for(const it of IRON_QUEST_ITEMS[p.entry.id] || []){
+        const id = acquireName(it.name).toLowerCase(), have = S.items[id] || 0, L = last[id];
+        if(it.name === 'Coins' || TOOL_ITEMS.has(it.name) || have >= it.qty + (L ? L.min : 0) || NOT_BUYABLE[id] || !ACQUIRE_ITEMS[it.name] || tried.has(p.key + id)) continue;
+        /* training that uses an item it has no gather for (fly fishing's feathers): the bot refills the earlier gather
+           by itself, so only what one refill lacks is added */
+        if(L && !trains(id) && have < L.min){
+          const x = acqParts(out[L.i].raw).find(y => y.id === id), n = it.qty + L.min - x.max;
+          tried.add(p.key + id);
+          S.items[id] = Math.max(x.max, it.qty + L.min);
+          if(n > 0 && cheap(id, n)) hit = {id, n, i, L, what:p.entry.name};
+          if(hit) break;
+          continue;
+        }
+        /* (an amulet's sapphire and mould cost coins: questLevels has the whole gather made again for it instead) */
+        if(L ? !cheap(id, it.qty) : L === null || !canAcquire(it.name, S) || (it.trip && !book) || (MADE_FROM[it.name] || []).some(m => SHOP_PRICE[m[0]])) continue;
+        tried.add(p.key + id);
+        hit = {id, name:it.name, n:it.qty + (L ? L.min : 0) - have, i, L, have, what:p.entry.name, qty:it.qty};
+        break;
+      }
+      if(hit) break;
+      const S0 = p.skill && p.level && Object.keys(last).some(id => last[id] && trains(id)) ? cloneState(S) : null;
+      applyTask(S, p);
+      if(S0) for(const id of Object.keys(last)){
+        const L = last[id];
+        if(!L || !trains(id) || (S.items[id] || 0) >= L.min || tried.has(i + id)) continue;
+        /* what the task takes with plenty banked */
+        const T = cloneState(S0), lots = 1e6;
+        T.items[id] = (T.items[id] || 0) + lots;
+        applyTask(T, p);
+        const n = Math.ceil(L.min - (T.items[id] - lots));
+        tried.add(i + id);
+        if(n <= 0 || !cheap(id, n)) continue;
+        hit = {id, n, i, L, what:`${SKILL_LABEL(p.skill)} ${p.level}`};
+        break;
+      }
+    }
+    if(!hit) break;
+    changed = true;
+    const price = priceOf(hit.id);
+    if(hit.L){
+      out[hit.L.i] = acqMore(out[hit.L.i], hit.id, hit.n, hit.what);
+      if(book) book.pay(hit.L.i, price * hit.n);
+      continue;
+    }
+    /* no gather of it above: its own further down comes up here (never two), or a new one */
+    const j = out.findIndex((t, k) => k > hit.i && auto(t) && acqParts(t.raw).length === 1 && acqParts(t.raw)[0].id === hit.id && !/^raw /.test(hit.id));
+    const more = j < 0 ? 0 : acqParts(out[j].raw)[0].max - acqParts(out[j].raw)[0].min, min = hit.have + 1;
+    if(price && (!book ? price * (hit.qty + more) > 60 : book.coins(hit.i) < price * (hit.qty + more))) continue;
+    const label = j < 0 ? '' : out[j].why.slice(ACQUIRE_WHY.length).split(':')[0];
+    if(j >= 0){ out.splice(j, 1); if(book){ book.pay(j, -price * more); book.drop(j); } }
+    out.splice(hit.i, 0, {raw:`ACQUIRE:${acquireName(hit.name)},${min}-${min + hit.qty + more}`, why:`${ACQUIRE_WHY}${hit.what}: ${hit.qty} needed, ${min} kept so it does not trigger again${more ? `; +${more} for ${label} (one gather for every use)` : ''}`});
+    if(book){ book.add(hit.i); book.pay(hit.i, price * (hit.qty + more)); }
+  }
+  return changed;
+}
 /* Every material before what it's made into (the user, 2026-12-30: ACQUIRE:Silver bar with no silver ore banked stops
    the bot). Walks the finished list with what the bank holds: a gather of something the bot makes that is short of a
    material gets that material's own gather right before it, or an earlier gather of the same ore made bigger (one
@@ -2559,12 +2685,55 @@ function materialsFirst(list, start, o){
 }
 /* The last look at a list's gathers, wherever tasks were dropped or moved after they were made: every material still
    there (a shorter Motherlode Mine task banks less coal), and no gather straight after a Sailing */
-const checkGathers = (list, start, o) => bankAfterSailing(materialsFirst(list, start, o), start, o);
+function checkGathers(list, start, o){
+  let l = stockedList(list, start, o);
+  /* a quest moved ahead of the runes bought for it: they cost coins, so the gathers and coin tasks are made again */
+  const short = questShort(l, start, o);
+  if(short && !o.sure){
+    const next = stockedList(questLevels(addAcquires(l, start, o), start, o), start, o), a = simulate(l, start, o), b = simulate(next, start, o), red = s => s.rows.filter(r => r.redundant).length;
+    if(questShort(next, start, o) < short && b.issues <= a.issues && red(b) <= red(a)) l = next;
+  }
+  return bankAfterSailing(materialsFirst(l, start, o), start, o);
+}
+/* how many quest items that can be gathered come up short in a list (what the bot refills by itself isn't counted:
+   keepStocked) */
+function questShort(list, start, o){
+  const S = cloneState(start), last = {};
+  if(!S.items) S.items = {};
+  let n = 0;
+  for(const t of list){
+    const p = parseRaw(t.raw);
+    for(const x of acqParts(t.raw)) if((S.items[x.id] || 0) < x.min) last[x.id] = x;
+    if(p.kind === 'QUEST' && p.entry && !S.done.has(p.key)) for(const it of IRON_QUEST_ITEMS[p.entry.id] || []){
+      const id = acquireName(it.name).toLowerCase(), have = S.items[id] || 0, L = last[id];
+      if(it.name !== 'Coins' && !TOOL_ITEMS.has(it.name) && have < it.qty && !NOT_BUYABLE[id] && canAcquire(it.name, S) && (!L || / rune$/.test(id) || !(have < L.min && L.max >= it.qty))) n++;
+    }
+    applyTask(S, p);
+  }
+  return n;
+}
+function stockedList(list, start, o){
+  const next = list.slice();
+  return keepStocked(next, start, o) && simulate(next, start, o).issues <= simulate(list, start, o).issues ? next : list;
+}
 /* A quest whose items are a Mining or Woodcutting level short in the finished list (the gathers' own XP moved, or a
    training they covered was dropped) gets that level right before it, and its gathers after that. From task `from` on */
 function questLevels(list, start, o, from){
-  const tried = new Set();
+  const tried = new Set(), sure = new Set(o.sure || []);
   let out = list, s = simulate(out, start, o);
+  /* and one whose level is there in the finished list, but wasn't yet when its gathers were made, has them made again */
+  const ready = () => s.rows.flatMap((r, k) => k < (from || 0) || r.p.kind !== 'QUEST' || !r.p.entry || (s.states[k].done || new Set()).has(r.p.key) ? [] : (IRON_QUEST_ITEMS[r.p.entry.id] || [])
+    .filter(it => it.name !== 'Coins' && !it.trip && !TOOL_ITEMS.has(it.name) && !NOT_BUYABLE[acquireName(it.name).toLowerCase()] && !sure.has(`${r.p.key}|${it.name}`) && canAcquire(it.name, s.states[k])
+      && ((s.states[k].items || {})[acquireName(it.name).toLowerCase()] || 0) < it.qty && !out.slice(0, k).some(t => acqParts(t.raw).some(x => x.id === acquireName(it.name).toLowerCase())))
+    .map(it => `${r.p.key}|${it.name}`));
+  const remake = () => {
+    const more = ready();
+    if(!more.length) return;
+    more.forEach(k => sure.add(k));
+    const next = addAcquires(out, start, Object.assign({}, o, {sure})), n2 = simulate(next, start, o);
+    if(n2.issues <= s.issues){ out = next; s = n2; }
+  };
+  remake();
   for(let g = 0; g < 6; g++){
     let need = [];
     const i = s.rows.findIndex((r, k) => {
@@ -2582,10 +2751,11 @@ function questLevels(list, start, o, from){
       applyTask(S, parseRaw(`SKILL:${n.skill}:${b}`));
       if(lvl(S, n.skill) < b) break;
     }
-    const next = addAcquires(out.slice(0, i).concat(add, out.slice(i)), start, o), n2 = simulate(next, start, o);
+    const next = addAcquires(out.slice(0, i).concat(add, out.slice(i)), start, Object.assign({}, o, {sure})), n2 = simulate(next, start, o);
     if(n2.issues > s.issues) continue;
     out = next; s = n2;
   }
+  remake();
   return out;
 }
 function finishPlan(list, start, o, acquire){

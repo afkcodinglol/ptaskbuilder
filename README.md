@@ -338,6 +338,14 @@ slots with yellow text, orange and yellow Verdana. Buttons sink slightly when pr
   Ironman Crafting is a molten glass gather followed by `SKILL:CRAFTING`, which blows the banked glass (the
   backend crafts from what an ironman owns): the best glass item for each level, beer glass to light orb. Items the bot's ACQUIRE can't get (cooked trout and salmon, whose raw fish isn't in its fish
   shop; leather, which it doesn't tan; bow strings, as it picks flax but can't spin it; cakes, which it steals while training Thieving; law runes and unfinished potions) get no gather (the quest gets them itself), and an ACQUIRE for one is flagged.
+- **Quests never come up short**: once a list is made, what's banked is counted again from the first task to the
+  last (`keepStocked` in js/items.js), as training and later needs change what each gather was sized for. A quest that
+  would run short gets more from the last gather of that item above it, never a second gather. A need that comes after a
+  gather of several items (Dragon Slayer I's runes, a Foundry's bars) goes in that one, and its minimum always sits
+  just above the bank, so it starts. Logs, bars, molten glass and dragon bones that training uses up are counted too, so
+  the bank never drops below a gather's minimum and sets it off again. A quest whose item could only be gathered after
+  other gathers' XP has its gathers made again at the level it really has. Firemaking burns the best banked logs each
+  level allows (oak from 15). Left as they are: feathers that fly fishing uses up, as the bot refills them itself.
 - **Materials before what they're made into**: the bot stops on `ACQUIRE:Silver bar` with no silver ore banked, so on
   ironmen everything the bot makes comes after a gather of what it's made from (`MADE_FROM` in js/items.js): ores
   before bars, a mould, sapphire and gold bar before a sapphire amulet, vials, herbs and eyes of newt before potions, raw fish
